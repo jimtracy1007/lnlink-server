@@ -1,0 +1,121 @@
+version: "3.3"
+name: tapd-test-network
+services:
+  alice:
+    environment:
+      USERID: ${USERID:-1000}
+      GROUPID: ${GROUPID:-1000}
+    stop_grace_period: 2m
+    image: lightninglabs/lnd:v0.17.4-beta
+    container_name: alice-lnd
+    hostname: alice
+    command: >-
+      lnd 
+      --trickledelay=5000 
+      --alias=alice 
+      --externalip=alice
+      --tlsextradomain=alice 
+      --tlsextradomain=alice-lnd
+      --listen=0.0.0.0:9735 
+      --rpclisten=0.0.0.0:10009 
+      --restlisten=0.0.0.0:8080
+      --tlsautorefresh
+      --minchansize=2000
+      --bitcoin.active
+      --bitcoin.testnet
+      --bitcoin.node=bitcoind
+      --bitcoind.rpchost=${bitcoind_rpchost}
+      --bitcoind.rpcuser=${bitcoind_rpcuser}
+      --bitcoind.rpcpass=${bitcoind_rpcpass}
+      --bitcoind.zmqpubrawblock=${bitcoind_zmqpubrawblock}
+      --bitcoind.zmqpubrawtx=${bitcoind_zmqpubrawtx}
+
+      --feeurl=https://assets.nostrassets.com/btc-testnet-fee-estimates.json
+    restart: always
+    volumes:
+      - ./volumes/lnd/alice:/root/.lnd
+    expose:
+      - "8080"
+      - "10009"
+      - "9735"
+    ports:
+      - "18080:8080"
+      - "20009:10009"
+      - "19735:9735"
+    logging:
+      driver: "json-file"
+      options:
+        max-file: "3" # number of files or file count
+        max-size: "100m" # file size
+  bob:
+    environment:
+      USERID: ${USERID:-1000}
+      GROUPID: ${GROUPID:-1000}
+    stop_grace_period: 2m
+    image: lightninglabs/lnd:v0.17.4-beta
+    container_name: bob-lnd
+    hostname: bob
+    command: >-
+      lnd  
+      --trickledelay=5000 
+      --alias=bob 
+      --externalip=bob
+      --tlsextradomain=bob 
+      --tlsextradomain=bob-lnd
+      --listen=0.0.0.0:9735 
+      --rpclisten=0.0.0.0:10009 
+      --restlisten=0.0.0.0:8080
+      --minchansize=2000
+      --tlsautorefresh
+      --noseedbackup
+      --bitcoin.active
+      --bitcoin.testnet
+      --bitcoin.node=bitcoind
+      --bitcoind.rpchost=${bitcoind_rpchost}
+      --bitcoind.rpcuser=${bitcoind_rpcuser}
+      --bitcoind.rpcpass=${bitcoind_rpcpass}
+      --bitcoind.zmqpubrawblock=${bitcoind_zmqpubrawblock}
+      --bitcoind.zmqpubrawtx=${bitcoind_zmqpubrawtx}
+
+      --feeurl=https://assets.nostrassets.com/btc-testnet-fee-estimates.json
+    restart: always
+    volumes:
+      - ./volumes/lnd/bob:/root/.lnd
+    expose:
+      - "8080"
+      - "10009"
+      - "9735"
+    ports:
+      - "28080:8080"
+      - "30009:10009"
+      - "39735:9735"
+    logging:
+      driver: "json-file"
+      options:
+        max-file: "3" # number of files or file count
+        max-size: "100m" # file size
+  wrapper:
+    environment:
+      USERID: ${USERID:-1000}
+      GROUPID: ${GROUPID:-1000}
+      Wrappet_Owner: ${Wrapper_Owner}
+    stop_grace_period: 2m
+    build:
+      context: ./
+    container_name: wrapper
+    hostname: wrapper
+    command: >-
+      ./start.sh
+    restart: always
+    volumes:
+      - ../:/src
+      - ./volumes/lnd:/lnd
+    expose:
+      - "8088"
+    ports:
+      - "8088:8088"
+    logging:
+      driver: "json-file"
+      options:
+        max-file: "3" # number of files or file count
+        max-size: "100m" # file size

@@ -1,0 +1,33 @@
+@startuml
+title lnd api request
+actor User
+
+box "NostrServer" #LightBlue
+activate "NostrAssetsRelay"
+activate "Nostr command service"
+activate "Nostr parser service"
+end box
+box "DB" #Grey
+activate "LndDb service"
+end box
+
+box "LndGRPC" #DodgerBlue
+activate "LndGRPC service"
+end box
+
+User -> "NostrAssetsRelay" : request
+"NostrAssetsRelay" -> "Nostr command service" : listener&Decrypt
+"NostrAssetsRelay" -> "LndDb service" : AddCommand & eventId & set status=1(processing)
+"Nostr command service" -> "Nostr parser service" : request
+"Nostr parser service" -> "LndGRPC service" : request
+"LndGRPC service" -> "Nostr parser service" : response
+"LndGRPC service" -> "LndDb service" : updateCommand & set status=2(not replied)
+"Nostr parser service" -> "Nostr command service" :response
+"Nostr command service" -> "NostrAssetsRelay" : Encrypt&response
+"NostrAssetsRelay" -> User : response
+"NostrAssetsRelay"-> "LndDb service" : updateCommand & set status=3(replied)
+
+deactivate "NostrAssetsRelay"
+
+
+@enduml
