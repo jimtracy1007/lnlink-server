@@ -51,6 +51,7 @@ const walletUnlockerService = (client) => {
           reject(err)
           return
         }
+        //console.log('response', JSON.stringify(response))
         resolve(response)
       });
     })

@@ -3,8 +3,9 @@ const { nip19, getPublicKey, generateSecretKey, useWebSocketImplementation } = r
 const crypto = require('crypto')
 
 const { execSendMessage } = require('./utils/nostrPool.js')
-
-
+const { convertBuffers } = require('./utils/index.js')
+const fs = require('fs')
+const path = require('path')
 /* const getPublickKeysByPrivateKey = (privateKey) => {
     const decodePublicKey = getPublicKey(privateKey);
     return {
@@ -60,16 +61,23 @@ console.log("🚀 ~ passwordMd5:", passwordMd5) */
 test(); */
 
 const test = async () => {
-    const ret = await execSendMessage({
-        message: JSON.stringify({
-            name: 'wjl9',
-            picture: 'https://image.nostr.build/b7625112f6c55f096f79eb23faa21e5c10d5e0c3dc63d9fc91f821186a7a029e.png',
+    /*  const ret = await execSendMessage({
+         message: JSON.stringify({
+             name: 'wjl9',
+             picture: 'https://image.nostr.build/b7625112f6c55f096f79eb23faa21e5c10d5e0c3dc63d9fc91f821186a7a029e.png',
+ 
+         }),
+         kind: 0,
+         robotPrivatekey: 'c9113324edcf9ba9b1e27522e14c99df1de1191a5d6be47dfc17ee7f488c3d1b',
+     })
+     console.log('ret', ret) */
 
-        }),
-        kind: 0,
-        robotPrivatekey: 'c9113324edcf9ba9b1e27522e14c99df1de1191a5d6be47dfc17ee7f488c3d1b',
-    })
-    console.log('ret', ret)
+    /*  const res = { "admin_macaroon": { "type": "Buffer", "data": [2, 1, 3, 108, 110, 100, 2, 248, 1, 3, 10, 16, 209, 85, 10, 117, 110, 156, 88, 194, 17, 11, 173, 160, 126, 202, 187, 78, 18, 1, 48, 26, 22, 10, 7, 97, 100, 100, 114, 101, 115, 115, 18, 4, 114, 101, 97, 100, 18, 5, 119, 114, 105, 116, 101, 26, 19, 10, 4, 105, 110, 102, 111, 18, 4, 114, 101, 97, 100, 18, 5, 119, 114, 105, 116, 101, 26, 23, 10, 8, 105, 110, 118, 111, 105, 99, 101, 115, 18, 4, 114, 101, 97, 100, 18, 5, 119, 114, 105, 116, 101, 26, 33, 10, 8, 109, 97, 99, 97, 114, 111, 111, 110, 18, 8, 103, 101, 110, 101, 114, 97, 116, 101, 18, 4, 114, 101, 97, 100, 18, 5, 119, 114, 105, 116, 101, 26, 22, 10, 7, 109, 101, 115, 115, 97, 103, 101, 18, 4, 114, 101, 97, 100, 18, 5, 119, 114, 105, 116, 101, 26, 23, 10, 8, 111, 102, 102, 99, 104, 97, 105, 110, 18, 4, 114, 101, 97, 100, 18, 5, 119, 114, 105, 116, 101, 26, 22, 10, 7, 111, 110, 99, 104, 97, 105, 110, 18, 4, 114, 101, 97, 100, 18, 5, 119, 114, 105, 116, 101, 26, 20, 10, 5, 112, 101, 101, 114, 115, 18, 4, 114, 101, 97, 100, 18, 5, 119, 114, 105, 116, 101, 26, 24, 10, 6, 115, 105, 103, 110, 101, 114, 18, 8, 103, 101, 110, 101, 114, 97, 116, 101, 18, 4, 114, 101, 97, 100, 0, 0, 6, 32, 62, 106, 56, 187, 82, 251, 43, 172, 204, 15, 67, 16, 82, 253, 154, 244, 225, 93, 211, 145, 66, 130, 47, 102, 68, 155, 184, 116, 106, 66, 242, 217] } }
+     const mapRes = convertBuffers(res)
+     const macaroonPath = path.join(__dirname, './files/admin.macaroon');
+     const retRead = fs.readFileSync(macaroonPath).toString('hex')
+     console.log("🚀 ~ test ~ retRead:", retRead)
+     console.log("🚀 ~ test ~ mapRes:", mapRes) */
 }
 test();
 
