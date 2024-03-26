@@ -15,5 +15,5 @@ yarn-error.log
 docker/volumes
 TODO.txt
 files/*.macaroon.*
-files/lndconfig.*.json
+files/lndconfig.json
 lnd.db
