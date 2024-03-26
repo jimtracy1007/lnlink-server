@@ -22,10 +22,9 @@ function convertBuffers(obj) {
   if (Array.isArray(obj)) {
     return obj.map(convertBuffers);
   } else if (typeof obj === 'object' && !!obj) {
-
-    if (Buffer.isBuffer(obj)) {
-      //const buffer = Buffer.from(obj);
-      return obj.toString('hex');
+    if (obj.type === 'Buffer') {
+      const buffer = Buffer.from(obj.data);
+      return buffer.toString('hex');
     }
     if (obj instanceof Long) {
       return obj.toString();

@@ -6,7 +6,7 @@ var cors = require('cors');
 
 const bodyParser = require('body-parser');
 
-//var lndRouter = require('./routes/taproot')
+var lndRouter = require('./routes/lnd.js')
 var app = express();
 
 
@@ -18,7 +18,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 
-//app.use('/api/lnd', lndRouter);
+app.use('/api/lnd', lndRouter);
 
 app.use(function (req, res, next) {
   next(createError(404));

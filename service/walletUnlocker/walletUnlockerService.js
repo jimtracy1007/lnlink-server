@@ -12,10 +12,11 @@ const walletUnlockerService = (client) => {
         seed_entropy: seed_entropy
       }, function (err, response) {
         if (err) {
+          console.log(err)
           reject(err)
           return
         }
-        resolve(convertBuffers(response))
+        resolve(response)
       });
     })
   }
@@ -23,10 +24,11 @@ const walletUnlockerService = (client) => {
     return new Promise((resolve, reject) => {
       client.initWallet(initWalletRequest, function (err, response) {
         if (err) {
+          console.log("🚀 ~ err:", err?.message)
           reject(err)
           return
         }
-        resolve(convertBuffers(response))
+        resolve(response)
       });
     })
   }
@@ -37,7 +39,7 @@ const walletUnlockerService = (client) => {
           reject(err)
           return
         }
-        resolve(convertBuffers(response))
+        resolve(response)
       });
     })
   }
@@ -49,7 +51,7 @@ const walletUnlockerService = (client) => {
           reject(err)
           return
         }
-        resolve(convertBuffers(response))
+        resolve(response)
       });
     })
   }

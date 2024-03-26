@@ -1,6 +1,6 @@
 const lightningService = require('./lightningService.js');
 const { getClient } = require('./client.js')
-const { CLIENT_TYPE } = require('../../config/index.js')
+const { CLIENT_TYPE } = require('../../constants/index.js')
 
 class LND {
   constructor({ host, macaroonFilePath, macaroonStr, certFilePath }) {

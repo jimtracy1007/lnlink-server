@@ -2,12 +2,15 @@
 
 const { Relay, nip19, nip04, getPublicKey, useWebSocketImplementation } = require("nostr-tools")
 useWebSocketImplementation(require('ws'))
+const { insertCommand, updateCommand } = require('../db/lndSqliteService.js');
 const { relays, execSendMessage } = require("../../utils/nostrPool.js");
 //const fs = require('fs');
 const dayjs = require('dayjs');
-const lndMathodMap = require('./lndMethodMap.js');
-const { insertCommand, updateCommand } = require('../db/lndSqliteService.js');
-const { sleep } = require('../../utils/index.js');
+const { lndMathodMap } = require('./lndMethodMap.js');
+
+const fs = require('fs')
+const path = require('path')
+
 // parse message like:getinfo --parmasA paramsAalue --parmasB parmasBValue --parmasC paramsCValue
 const getRepayByMessage = async (message) => {
   const methodMap = lndMathodMap();
@@ -52,18 +55,30 @@ const isReadOnlyCommand = (command) => {
   const reg = /\s+/g;
   const formatCommand = lowerCaseCommand.replace(reg, ' ');
   const methodMap = lndMathodMap();
-
   const methodName = formatCommand === 'show command list' ? 'show command list' : formatCommand.split(' ')[1];
-
-
   if (methodName !== 'show command list' && methodMap[methodName]) {
     return methodMap[methodName]().readonly;
   }
   return true
 }
 const onSubevent = async () => {
-  const subFrom = nip19.decode(process.env.SUB_USER).data
-
+  const lndConfigFilePath = path.join(__dirname, '../../files/lndconfig.json')
+  const macaroonFilePath = path.join(__dirname, '../../files/admin.macaroon')
+  if (!fs.existsSync(lndConfigFilePath) || !fs.existsSync(macaroonFilePath)) {
+    console.log('You should init first.');
+    console.log(`
+    curl --location 'http://127.0.0.1:8088/api/lnd/init' \
+    --header 'Content-Type: application/json' \
+    --data '{
+        "username":"jim",
+        "password":"12345678",
+        "ownerNostrAddr":"npub12ly5v9tzkstz5gnhn40x72vc7ctpjgaxyeq2h8jmy2nen955erpqgfdvlc"
+    }'
+    `)
+    return
+  }
+  const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'));
+  const subFrom = nip19.decode(lndConfig.ownerNostrAddr).data
   const relayConnect = async () => {
     console.time('run')
     const relay = await Relay.connect(relays[0]);
@@ -83,7 +98,7 @@ const onSubevent = async () => {
 
         try {
           const content = event.content;
-          const decryptContent = await nip04.decrypt(process.env.MESSAGE_PRIVATE_KEY, subFrom, content);
+          const decryptContent = await nip04.decrypt(lndConfig.robotsk, subFrom, content);
           const npubSubFrom = nip19.npubEncode(subFrom);
           console.log("🚀 ~ onevent: ~ npubSubFrom:", decryptContent)
           const isReadOnly = isReadOnlyCommand(decryptContent);
@@ -109,7 +124,7 @@ const onSubevent = async () => {
                 console.log('update event status to 2 failed.')
               }
             }
-            await execSendMessage({ message: retMsg, sendToNostrAddress: subFrom, robotPrivatekey: process.env.MESSAGE_PRIVATE_KEY }).catch(e => {
+            await execSendMessage({ message: retMsg, sendToNostrAddress: subFrom, robotPrivatekey: lndConfig.robotsk }).catch(e => {
               console.log(e.message);
             });
             if (!isReadOnly) {
@@ -136,8 +151,6 @@ const onSubevent = async () => {
     console.log(e.message)
   });
 };
-
-onSubevent();
 module.exports = {
   onSubevent
 };

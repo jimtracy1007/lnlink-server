@@ -1,0 +1,1 @@
+# This directory contains admin.macaroon and lndconfig.json

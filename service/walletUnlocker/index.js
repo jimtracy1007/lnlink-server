@@ -1,7 +1,7 @@
 const walletUnlockerService = require('./walletUnlockerService.js');
 const walletStateService = require('./walletStateService.js');
 const getClient = require('./client.js')
-const { CLIENT_TYPE } = require('../../config/index.js')
+const { CLIENT_TYPE } = require('../../constants/index.js')
 class WalletUnlocker {
   constructor({ host, certFilePath }) {
     this.host = host

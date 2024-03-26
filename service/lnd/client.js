@@ -4,7 +4,7 @@ const fs = require('fs');
 const grpc = require('@grpc/grpc-js');
 const protoLoader = require('@grpc/proto-loader')
 const protoLightning = path.join(__dirname, '../../proto/lightning.proto')
-const { CLIENT_TYPE } = require('../../config/index.js')
+const { CLIENT_TYPE } = require('../../constants/index.js')
 
 const getClient = (clientType = CLIENT_TYPE.LN, { host, macaroonFilePath, macaroonStr, certFilePath }) => {
   const loaderOptions = {

@@ -124,6 +124,7 @@ const lightningService = (client) => {
     return new Promise((resolve, reject) => {
       client.getInfo(request, function (err, response) {
         if (err) {
+          console.log('err', err)
           reject(err)
           return
         }
@@ -355,8 +356,6 @@ const lightningService = (client) => {
           reject(err)
           return
         }
-
-        console.log(JSON.stringify(response))
         resolve(convertBuffers(response))
       });
     })

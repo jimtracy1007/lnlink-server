@@ -67,7 +67,6 @@ services:
       --restlisten=0.0.0.0:8080
       --minchansize=2000
       --tlsautorefresh
-      --noseedbackup
       --bitcoin.active
       --bitcoin.testnet
       --bitcoin.node=bitcoind

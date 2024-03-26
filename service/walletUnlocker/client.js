@@ -7,7 +7,7 @@ const protoLoader = require('@grpc/proto-loader')
 const protoLightning = path.join(__dirname, '../../proto/lightning.proto')
 const protoWallet = path.join(__dirname, '../../proto/walletunlocker.proto')
 const protoState = path.join(__dirname, '../../proto/stateservice.proto')
-const { CLIENT_TYPE } = require('../../config/index.js')
+const { CLIENT_TYPE } = require('../../constants/index.js')
 const getClient = (clientType, { host, certFilePath }) => {
   const loaderOptions = {
     keepCase: true,

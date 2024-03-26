@@ -3,28 +3,43 @@
 const path = require('path')
 const fs = require('fs');
 const LND = require('../lnd/index.js');
-const { WALLET_STATE } = require('../../config/index.js')
-const walletInstance = require('../walletUnlocker/instance.js');
-const walletUnlockerService = walletInstance.getWalletUnlockerService()
-const walletStateService = walletInstance.getStateService()
+const WalletUnlocker = require('../walletUnlocker/index.js')
+const { WALLET_STATE } = require('../../constants/index.js')
+let walletUnlocker = null;
+let walletUnlockerService = null;
+let walletStateService = null;
 let lightningService = null;
 let lndInstance = null;
 
 const macaroonPath = path.join(__dirname, '../../files/admin.macaroon')
+const host = process.env.GRPC_HOST || 'bob-lnd:10009'
+const certFilePath = process.env.CERT_FILE_PATH || '/lnd/bob/tls.cert'
+
+if (!walletUnlocker) {
+    walletUnlocker = new WalletUnlocker({
+        host: host,
+        certFilePath: certFilePath
+    })
+    walletUnlockerService = walletUnlocker.getWalletUnlockerService()
+    walletStateService = walletUnlocker.getStateService()
+}
+
 const isInitWallet = () => {
+
     const isExistMacaroon = fs.existsSync(macaroonPath);
     if (!isExistMacaroon) {
         return false
     }
     if (!lndInstance) {
-        const macaroonStr = fs.readFileSync(macaroonPath).toString();
+        const macaroonStr = fs.readFileSync(macaroonPath).toString('hex');
         lndInstance = new LND({
-            host: process.env.GRPC_HOST,
+            host: host,
             macaroonStr: macaroonStr,
-            certFilePath: process.env.CERT_FILE_PATH
+            certFilePath: certFilePath
         })
         lightningService = lndInstance.getLightningService();
     }
+
     return true
 }
 
@@ -37,29 +52,27 @@ const errorCallback = () => {
         readonly: true
     }
 }
-
+const wrapperState = async () => {
+    const ret = await walletStateService.getState()
+    return ret?.state !== undefined ? WALLET_STATE[ret.state] : 'GetState error. Please try again later'
+}
 const wrapperInitWallet = async (args) => {
     const { wallet_password } = args
-
     const genSeedRet = await walletUnlockerService.genSeed({
+    }).catch(e => {
+        console.log('🚀-->', e.message)
     })
-
     const ret = await walletUnlockerService.initWallet({
         wallet_password: Buffer.from(wallet_password),
-        cipher_seed_mnemonic: genSeedRet.cipher_seed_mnemonic,
+        cipher_seed_mnemonic: genSeedRet?.cipher_seed_mnemonic,
     })
     if (ret?.admin_macaroon) {
         fs.writeFileSync(macaroonPath, ret.admin_macaroon, { flag: 'w' })
 
     }
     return ret
-}
 
-const wrapperState = async () => {
-    console.log('call me')
-    const ret = await walletStateService.getState()
 
-    return ret?.state !== undefined ? WALLET_STATE[ret.state] : 'GetState error. Please try again later'
 }
 
 const wrapperStop = async () => {
@@ -373,4 +386,7 @@ const lndMathodMap = () => {
 
     }
 }
-module.exports = lndMathodMap;
+module.exports = {
+    lndMathodMap,
+    initWallet: wrapperInitWallet
+};

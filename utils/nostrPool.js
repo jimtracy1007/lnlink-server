@@ -64,12 +64,11 @@ async function execQueryNostrByCommand({ command, sendToNostrAddress, robotPriva
         return result;
     }
 }
-async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey }) {
-    console.log(relays)
-    const kind = 4
-    const tags = [
+async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey, kind = 4 }) {
+
+    const tags = sendToNostrAddress ? [
         ["p", sendToNostrAddress],
-    ]
+    ] : []
     const willSendEvent = await getWillSendEvent({
         message: message,
         kind: kind,
@@ -77,12 +76,24 @@ async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey })
         privateKey: robotPrivatekey,
         tags: tags,
     });
-    console.log(`eventSend:From ${nip19.npubEncode(getPublicKey(robotPrivatekey))} to ${nip19.npubEncode(sendToNostrAddress)}`)
     const publishPromises = pool.publish(relays, willSendEvent);
     await Promise.any(publishPromises).catch((e) => {
         console.log(e.message);
     });
 }
+
+async function setProfile({ name, robotsk }) {
+    await execSendMessage({
+        message: JSON.stringify({
+            name: name,
+            // picture: 'https://image.nostr.build/b7625112f6c55f096f79eb23faa21e5c10d5e0c3dc63d9fc91f821186a7a029e.png',
+        }),
+        kind: 0,
+        robotPrivatekey: robotsk,
+    })
+}
+
+//TODO SET ROBOT NICK
 /* 
   return pubs
 */
@@ -94,6 +105,7 @@ module.exports = {
     pool,
     publish,
     execQueryNostrByCommand,
-    execSendMessage
+    execSendMessage,
+    setProfile
 }
 

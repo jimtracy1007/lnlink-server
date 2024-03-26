@@ -1,2 +1,2 @@
 ls -la
-yarn && yarn start:nostr:dev
+yarn && yarn start
