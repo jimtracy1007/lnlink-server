@@ -55,6 +55,7 @@ services:
     image: lightninglabs/lnd:v0.17.4-beta
     container_name: bob-lnd
     hostname: bob
+
     command: >-
       lnd  
       --trickledelay=5000 
@@ -97,7 +98,7 @@ services:
     environment:
       USERID: ${USERID:-1000}
       GROUPID: ${GROUPID:-1000}
-      Wrappet_Owner: ${Wrapper_Owner}
+      Wrappet_Owner: ${wrapper_Owner}
     stop_grace_period: 2m
     build:
       context: ./
@@ -107,7 +108,7 @@ services:
       ./start.sh
     restart: always
     volumes:
-      - ../:/src
+      - ./:/src
       - ./volumes/lnd:/lnd
     expose:
       - "8088"

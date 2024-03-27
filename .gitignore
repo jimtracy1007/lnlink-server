@@ -12,8 +12,9 @@ build/
 yarn-error.log
 *.macaroon
 *.cert
-docker/volumes
+volumes
 TODO.txt
 files/*.macaroon.*
 files/lndconfig.json
 lnd.db
+files_bk

@@ -6,7 +6,7 @@ const { insertCommand, updateCommand } = require('../db/lndSqliteService.js');
 const { relays, execSendMessage } = require("../../utils/nostrPool.js");
 //const fs = require('fs');
 const dayjs = require('dayjs');
-const { lndMathodMap } = require('./lndMethodMap.js');
+const { lndMathodMap, walletState } = require('./lndMethodMap.js');
 
 const fs = require('fs')
 const path = require('path')
@@ -64,8 +64,10 @@ const isReadOnlyCommand = (command) => {
 const onSubevent = async () => {
   const lndConfigFilePath = path.join(__dirname, '../../files/lndconfig.json')
   const macaroonFilePath = path.join(__dirname, '../../files/admin.macaroon')
+
+
   if (!fs.existsSync(lndConfigFilePath) || !fs.existsSync(macaroonFilePath)) {
-    console.log('You should init first.');
+    console.log('You should init wallet first.');
     console.log(`
     curl --location 'http://127.0.0.1:8088/api/lnd/init' \
     --header 'Content-Type: application/json' \
@@ -77,6 +79,7 @@ const onSubevent = async () => {
     `)
     return
   }
+
   const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'));
   const subFrom = nip19.decode(lndConfig.ownerNostrAddr).data
   const relayConnect = async () => {
@@ -98,7 +101,7 @@ const onSubevent = async () => {
 
         try {
           const content = event.content;
-          const decryptContent = await nip04.decrypt(lndConfig.robotsk, subFrom, content);
+          const decryptContent = await nip04.decrypt(lndConfig.wrappersk, subFrom, content);
           const npubSubFrom = nip19.npubEncode(subFrom);
           console.log("🚀 ~ onevent: ~ npubSubFrom:", decryptContent)
           const isReadOnly = isReadOnlyCommand(decryptContent);
@@ -115,6 +118,7 @@ const onSubevent = async () => {
           const retMsg = await getRepayByMessage(decryptContent?.toLowerCase()).catch(e => {
             return e.message;
           });
+          console.log(`replay ${decryptContent} suc.`)
           if (retMsg) {
             if (!isReadOnly) {
               const retUpdateStep2 = await updateCommand(event.id, { replayMsg: retMsg, status: 2 })
@@ -124,7 +128,7 @@ const onSubevent = async () => {
                 console.log('update event status to 2 failed.')
               }
             }
-            await execSendMessage({ message: retMsg, sendToNostrAddress: subFrom, robotPrivatekey: lndConfig.robotsk }).catch(e => {
+            await execSendMessage({ message: retMsg, sendToNostrAddress: subFrom, robotPrivatekey: lndConfig.wrappersk }).catch(e => {
               console.log(e.message);
             });
             if (!isReadOnly) {

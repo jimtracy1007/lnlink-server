@@ -32,7 +32,7 @@ router.post('/init', async function (req, res) {
     const skBuffer = generateSecretKey();
     const sk = Buffer.from(skBuffer).toString('hex')
     await setProfile({
-      robotsk: sk,
+      wrappersk: sk,
       name: username
     }).catch(e => {
       console.log(`setProfile error: ${e.message}`)
@@ -44,9 +44,9 @@ router.post('/init', async function (req, res) {
       ownerNostrAddr
     }
     const pubkey = nip19.npubEncode(getPublicKey(sk));
-    data.robotNostrAddr = pubkey
-    data.robotsk = sk
-    data.robotnessk = nip19.nsecEncode(skBuffer);
+    data.wrapperNostrAddr = pubkey
+    data.wrappersk = sk
+    data.wrappernessk = nip19.nsecEncode(skBuffer);
     data.relayUri = process.env.NOSTR_RELAY_URI;
     const content = JSON.stringify(data, null, 2);
     fs.writeFileSync(lndConfigFilePath, content);

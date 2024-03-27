@@ -4,4 +4,4 @@ WORKDIR /src
 RUN yarn
 EXPOSE 8088
 # CMD "yarn install && yarn start:nostr:dev"
-CMD ["yarn","start"]
+CMD ["yarn","start:api:test"]

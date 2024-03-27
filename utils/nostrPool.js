@@ -82,14 +82,14 @@ async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey, k
     });
 }
 
-async function setProfile({ name, robotsk }) {
+async function setProfile({ name, wrappersk }) {
     await execSendMessage({
         message: JSON.stringify({
             name: name,
             // picture: 'https://image.nostr.build/b7625112f6c55f096f79eb23faa21e5c10d5e0c3dc63d9fc91f821186a7a029e.png',
         }),
         kind: 0,
-        robotPrivatekey: robotsk,
+        robotPrivatekey: wrappersk,
     })
 }
 

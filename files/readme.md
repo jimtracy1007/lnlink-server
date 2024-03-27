@@ -1,1 +1,1 @@
-# This directory contains admin.macaroon and lndconfig.json
+Init Wallet first.

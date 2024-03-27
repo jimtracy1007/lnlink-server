@@ -12,9 +12,8 @@ let lightningService = null;
 let lndInstance = null;
 
 const macaroonPath = path.join(__dirname, '../../files/admin.macaroon')
-const host = process.env.GRPC_HOST || 'bob-lnd:10009'
-const certFilePath = process.env.CERT_FILE_PATH || '/lnd/bob/tls.cert'
-
+const host = process.env.GRPC_HOST
+const certFilePath = process.env.CERT_FILE_PATH
 if (!walletUnlocker) {
     walletUnlocker = new WalletUnlocker({
         host: host,
@@ -388,5 +387,6 @@ const lndMathodMap = () => {
 }
 module.exports = {
     lndMathodMap,
+    walletState: wrapperState,
     initWallet: wrapperInitWallet
 };

@@ -1,2 +1,2 @@
 ls -la
-yarn && yarn start
+yarn && yarn start:api:test
