@@ -12,7 +12,7 @@ const walletUnlockerService = (client) => {
         seed_entropy: seed_entropy
       }, function (err, response) {
         if (err) {
-          console.log(err)
+          console.log("🚀 ~ err:", err?.message)
           reject(err)
           return
         }

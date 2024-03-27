@@ -65,23 +65,16 @@ const onSubevent = async () => {
   const lndConfigFilePath = path.join(__dirname, '../../files/lndconfig.json')
   const macaroonFilePath = path.join(__dirname, '../../files/admin.macaroon')
 
-
   if (!fs.existsSync(lndConfigFilePath) || !fs.existsSync(macaroonFilePath)) {
     console.log('You should init wallet first.');
     console.log(`
-    curl --location 'http://127.0.0.1:8088/api/lnd/init' \
-    --header 'Content-Type: application/json' \
-    --data '{
-        "username":"jim",
-        "password":"12345678",
-        "ownerNostrAddr":"npub12ly5v9tzkstz5gnhn40x72vc7ctpjgaxyeq2h8jmy2nen955erpqgfdvlc"
-    }'
+      click 'http://127.0.0.1:${process.env.PORT}' to init wallet
     `)
     return
   }
 
   const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'));
-  const subFrom = nip19.decode(lndConfig.ownerNostrAddr).data
+  const subFrom = nip19.decode(lndConfig.wrapperOwner).data
   const relayConnect = async () => {
     console.time('run')
     const relay = await Relay.connect(relays[0]);

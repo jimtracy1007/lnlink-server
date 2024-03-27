@@ -3,9 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "start:test":"docker-compose --env-file .env.test -f docker-compose-testnet.yml up",
-    "start:test:build":"docker-compose --env-file .env.test -f docker-compose-testnet.yml up --build",
-    "start:api:test": "dotenv -e .env.test nodemon ./bin/www"
+    "start:test":"docker-compose --env-file .env.testnet -f docker-compose-testnet.yml up",
+    "start:test:build":"docker-compose --env-file .env.testnet -f docker-compose-testnet.yml up --build",
+    "start:api:test": "dotenv -e .env.testnet node ./bin/www"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.9.1",

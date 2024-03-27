@@ -8,18 +8,18 @@ const { sendResponse } = require('../utils/index')
 const { onSubevent } = require('../service/nostr/nostrService')
 const { initWallet } = require('../service/nostr/lndMethodMap')
 const { setProfile } = require('../utils/nostrPool')
-router.post('/init', async function (req, res) {
-  const { username, password, ownerNostrAddr } = req.body
+
+const init = async function (username, password, wrapperOwner) {
   const passwordToStr = password?.toString()
   try {
     if (passwordToStr && passwordToStr.length < 8) {
       throw new Error('password length less than 8')
     }
-    if (!username?.trim() || !passwordToStr || !ownerNostrAddr?.trim()) {
-      throw new Error('username or password or ownerNostrAddr is required')
+    if (!username?.trim() || !passwordToStr || !wrapperOwner?.trim()) {
+      throw new Error('username or password or wrapperOwner is required')
     }
-    if (!/^npub[a-z0-9]{59,}$/.test(ownerNostrAddr)) {
-      throw new Error('ownerNostrAddr format error')
+    if (!/^npub[a-z0-9]{59,}$/.test(wrapperOwner)) {
+      throw new Error('wrapperOwner format error')
     }
     const lndConfigFilePath = path.join(__dirname, '../files/lndconfig.json')
     const macaroonPath = path.join(__dirname, '../files/admin.macaroon')
@@ -37,28 +37,83 @@ router.post('/init', async function (req, res) {
     }).catch(e => {
       console.log(`setProfile error: ${e.message}`)
     })
-    //const passwordMd5 = crypto.createHash('md5').update(passwordToStr).digest('hex')
+    const passwordMd5 = crypto.createHash('md5').update(passwordToStr).digest('hex')
+    const pubkey = nip19.npubEncode(getPublicKey(sk));
     const data = {
       username,
-      password: passwordToStr,
-      ownerNostrAddr
+      password: passwordMd5,
+      wrapperOwner: wrapperOwner,
+      wrapperNostrAddr: pubkey,
+      wrappersk: sk,
+      relayUri: process.env.NOSTR_RELAY_URI
     }
-    const pubkey = nip19.npubEncode(getPublicKey(sk));
-    data.wrapperNostrAddr = pubkey
-    data.wrappersk = sk
-    data.wrappernessk = nip19.nsecEncode(skBuffer);
-    data.relayUri = process.env.NOSTR_RELAY_URI;
+    // data.wrappernessk = nip19.nsecEncode(skBuffer);
     const content = JSON.stringify(data, null, 2);
     fs.writeFileSync(lndConfigFilePath, content);
-    const readFileToJsonObj = JSON.parse(fs.readFileSync(lndConfigFilePath));
-    sendResponse(res, 200, 'Init success', readFileToJsonObj)
-    onSubevent();
+    const ret = {
+      username: username,
+      wrapperOwner: wrapperOwner,
+      wrapperNostrAddr: pubkey,
+      relayUri: process.env.NOSTR_RELAY_URI
+    }
+    return ret;
   } catch (e) {
+    throw new Error(e.message)
+  }
+}
+const autoInit = async function () {
+  const isAuto = process.env.init_account;
+  if (!!Number(isAuto)) {
+    const username = process.env.username
+    const password = process.env.password
+    const wrapperOwner = process.env.wrapper_owner
+    if (username && password && wrapperOwner) {
+      const passwordToStr = password?.toString()
+      try {
+        const ret = await init(username, passwordToStr, wrapperOwner)
+        console.log(`Your wallet has been initialized successfully:${JSON.stringify(ret)}`)
+      } catch (e) {
+        console.error(`Failed to initialize the wallet:${e.message}`)
+      } finally {
+        onSubevent();
+      }
+    }
+  } else {
+    onSubevent();
+  }
+}
+autoInit();
+router.post('/init', async function (req, res) {
+  const { username, password, wrapperOwner } = req?.body
+  if (!username || !password || !wrapperOwner) {
+    console.error('username, password, or wrapperOwner is null.')
+    sendResponse(res, 500, 'Internal Server Error', null)
+    return
+  }
+  const passwordToStr = password?.toString()
+  try {
+    const ret = await init(username, passwordToStr, wrapperOwner)
+    sendResponse(res, 200, 'Init success', ret)
+  } catch (e) {
+    console.error('Unhandled exception in lnd init:', e)
     sendResponse(res, 500, e.message, null)
+  } finally {
+    onSubevent();
   }
 })
-setTimeout(() => {
-  onSubevent();
-}, 1000)
+// api get info
+router.get('/info', async function (req, res) {
+  const isInit = fs.existsSync(path.join(__dirname, '../files/lndconfig.json'))
+  if (!isInit) {
+    sendResponse(res, 500, 'Please initialize the wallet first', null)
+    return
+  }
+  const lndConfigFilePath = path.join(__dirname, '../files/lndconfig.json')
+  const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
+  const { username, wrapperOwner, wrapperNostrAddr, relayUri } = lndConfig
+  sendResponse(res, 200, 'success', {
+    username, wrapperOwner, wrapperNostrAddr, relayUri
+  })
+})
 
 module.exports = router;

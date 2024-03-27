@@ -5,7 +5,7 @@ var logger = require('morgan');
 var cors = require('cors');
 
 const bodyParser = require('body-parser');
-
+const path = require('path')
 var lndRouter = require('./routes/lnd.js')
 var app = express();
 
@@ -17,7 +17,10 @@ app.use(bodyParser.json());
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
-
+app.use(express.static('public'));
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public/index.html'))
+})
 app.use('/api/lnd', lndRouter);
 
 app.use(function (req, res, next) {
