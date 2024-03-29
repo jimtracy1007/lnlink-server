@@ -29,10 +29,10 @@ const testLnd = async () => {
   // bob node_pubkey:033bd7f4cc2269e91792c5f7b25c183f7d52c19b8e1a1da2bc936742a18b231985
 
 
-  const info = await lightningService.getInfo().catch(err => {
-    console.log(err.message)
-  })
-  console.log('info', info)
+  /*   const info = await lightningService.getInfo().catch(err => {
+      console.log(err.message)
+    })
+    console.log('info', info) */
 
   /* const info = await lightningService.getNodeInfo({
     pub_key: '03837e60d6dc628b72f13d45325cb9ec0a2acfa618075e549c5191d5f0451210e4'
@@ -150,8 +150,12 @@ const testLnd = async () => {
     console.log(e.message)
   })
   console.log("🚀 ~ testLnd ~ openChannelRet:", openChannelRet) */
-  const testRet = { "output_index": 0, "funding_txid_bytes": { "type": "Buffer", "data": [103, 192, 245, 236, 80, 187, 196, 239, 4, 87, 251, 26, 232, 2, 32, 244, 56, 175, 214, 21, 121, 8, 54, 51, 134, 9, 72, 21, 234, 209, 210, 75] }, "funding_txid": "funding_txid_bytes" }
-  console.log(convertBuffers(testRet))
+
+  //const trns = await lightningService.getTransactions()
+  //7a8cb372e2e2be721b5915ce82eb5b16bac45f97b5f38012c213d2f4cc679d7b
+  //console.log("🚀 ~ testLnd ~ trns:", trns.transactions[1])
+  //const testRet = { "output_index": 0, "funding_txid_bytes": { "type": "Buffer", "data": [103, 192, 245, 236, 80, 187, 196, 239, 4, 87, 251, 26, 232, 2, 32, 244, 56, 175, 214, 21, 121, 8, 54, 51, 134, 9, 72, 21, 234, 209, 210, 75] }, "funding_txid": "funding_txid_bytes" }
+  //console.log(convertBuffers(testRet))
   //console.log(hexString, bufferObj.toString('hex'));
   /* const pendingChannelsRet = await lightningService.pendingChannels().catch(e => {
     console.log(e.message)
@@ -192,5 +196,12 @@ const testLnd = async () => {
   console.log("🚀 ~ testLnd ~ listPermissionsRet:", JSON.stringify(listPermissionsRet.method_permissions)) */
 
 
+  const obj = { type: 'Buffer', data: [103, 192, 245, 236, 80, 187, 196, 239, 4, 87, 251, 26, 232, 2, 32, 244, 56, 175, 214, 21, 121, 8, 54, 51, 134, 9, 72, 21, 234, 209, 210, 75] }
+  const hex = obj.data.map(byte => {
+    return ('0' + byte.toString(16)).slice(-2);
+  }).join('');
+
+  console.log(hex);
+  console.log(Buffer.from(obj.data).toString('hex'))
 }
 testLnd();

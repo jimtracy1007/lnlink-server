@@ -356,6 +356,7 @@ const lightningService = (client) => {
           reject(err)
           return
         }
+        console.log('response', response)
         resolve(convertBuffers(response))
       });
     })
@@ -406,6 +407,18 @@ const lightningService = (client) => {
   const listPermissions = () => {
     return new Promise((resolve, reject) => {
       client.listPermissions({}, function (err, response) {
+        if (err) {
+          reject(err)
+          return
+        }
+        resolve(convertBuffers(response))
+      });
+    })
+  }
+
+  const getTransactions = () => {
+    return new Promise((resolve, reject) => {
+      client.getTransactions({}, function (err, response) {
         if (err) {
           reject(err)
           return
@@ -465,7 +478,8 @@ const lightningService = (client) => {
     pendingChannels,
     bakeMacaroon,
     listPermissions,
-    stopDaemon
+    stopDaemon,
+    getTransactions
   }
 
 }

@@ -81,36 +81,36 @@ const test = async () => {
        console.log("🚀 ~ test ~ retRead:", retRead)
        console.log("🚀 ~ test ~ mapRes:", mapRes) */
 
-    const obj = {
-        route_hints: [],
-        features: {
-            9: { name: "tlv-onion", is_required: false, is_known: true },
-            14: { name: "payment-addr", is_required: true, is_known: true },
-            17: { name: "multi-path-payments", is_required: false, is_known: true },
-        },
-        destination:
-            "038ed8092720ff65c2fb5330b40fdefb03d91deb7647c3a11ec5f0db30718d60e7",
-        payment_hash:
-            "2a25c3cd86981759d3fc20086ee91b94123cb6cf5e6a74f0490ff6f3cda4635c",
-        num_satoshis: { low: 1000, high: 0, unsigned: false },
-        timestamp: { low: 1711615364, high: 0, unsigned: false },
-        expiry: { low: 3600, high: 0, unsigned: false },
-        description:
-            "npub1sw0z0x0gpc0k0rx6kzke74gedlv0k7j8k64w84ty5xte6l3d5sksspc6pf_npub196ms9l8z22at9s4dgqwvhtm5umh5a0lrpavyv2yv5mcjhvvxy5xs4qlpcs",
-        description_hash: "",
-        fallback_addr: "",
-        cltv_expiry: { low: 80, high: 0, unsigned: false },
-        payment_addr: {
-            type: "Buffer",
-            data: [
-                164, 10, 155, 18, 33, 22, 221, 220, 13, 140, 61, 21, 35, 28, 189, 116,
-                106, 120, 78, 69, 187, 139, 28, 170, 188, 198, 204, 187, 172, 246, 238,
-                158,
-            ],
-        },
-        num_msat: { low: 1000000, high: 0, unsigned: false },
-    };
-    const ret = convertBuffers(obj);
-    console.log("🚀 ~ test ~ ret:", ret);
+    /*  const obj = {
+         route_hints: [],
+         features: {
+             9: { name: "tlv-onion", is_required: false, is_known: true },
+             14: { name: "payment-addr", is_required: true, is_known: true },
+             17: { name: "multi-path-payments", is_required: false, is_known: true },
+         },
+         destination:
+             "038ed8092720ff65c2fb5330b40fdefb03d91deb7647c3a11ec5f0db30718d60e7",
+         payment_hash:
+             "2a25c3cd86981759d3fc20086ee91b94123cb6cf5e6a74f0490ff6f3cda4635c",
+         num_satoshis: { low: 1000, high: 0, unsigned: false },
+         timestamp: { low: 1711615364, high: 0, unsigned: false },
+         expiry: { low: 3600, high: 0, unsigned: false },
+         description:
+             "npub1sw0z0x0gpc0k0rx6kzke74gedlv0k7j8k64w84ty5xte6l3d5sksspc6pf_npub196ms9l8z22at9s4dgqwvhtm5umh5a0lrpavyv2yv5mcjhvvxy5xs4qlpcs",
+         description_hash: "",
+         fallback_addr: "",
+         cltv_expiry: { low: 80, high: 0, unsigned: false },
+         payment_addr: {
+             type: "Buffer",
+             data: [
+                 164, 10, 155, 18, 33, 22, 221, 220, 13, 140, 61, 21, 35, 28, 189, 116,
+                 106, 120, 78, 69, 187, 139, 28, 170, 188, 198, 204, 187, 172, 246, 238,
+                 158,
+             ],
+         },
+         num_msat: { low: 1000000, high: 0, unsigned: false },
+     };
+     const ret = convertBuffers(obj);
+     console.log("🚀 ~ test ~ ret:", ret); */
 };
 test();

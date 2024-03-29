@@ -1,12 +1,12 @@
 //require('dotenv').config({ path: '../../.env.dev' })
 
 const { nip19, nip04 } = require("nostr-tools");
-const { insertCommand, updateCommand } = require('../db/lndSqliteService.js');
+const { insertCommand, updateCommand, getUnReplayEvents } = require('../db/lndSqliteService.js');
 const { relays, pool, execSendMessage } = require("../../utils/nostrPool.js");
 //const fs = require('fs');
 const dayjs = require('dayjs');
 const { lndMathodMap } = require('./lndService.js');
-
+const { EVENT_HANDLE_STATUS } = require('../../constants/index.js')
 const fs = require('fs')
 const path = require('path')
 
@@ -76,48 +76,73 @@ const isReadOnlyCommand = async (command) => {
   return true
 }
 
-const parseEvent = async (event, lndConfig, subFrom) => {
+const replayEvent = async (eventId, decryptContent, lndConfig, subFrom, isReadOnly) => {
   try {
-    const content = event.content;
-    const decryptContent = await nip04.decrypt(lndConfig.wrappersk, subFrom, content);
-    const npubSubFrom = nip19.npubEncode(subFrom);
-    console.log("🚀 ~ onevent: ~ npubSubFrom:", decryptContent)
-    const isReadOnly = await isReadOnlyCommand(decryptContent);
-
     if (!isReadOnly) {
-      const retInsert = await insertCommand(event.id, decryptContent, npubSubFrom).catch(e => {
-        console.log(e.message);
-      });
-      if (retInsert.changes === 1) {
-        console.log('insert success.')
-      }
+      await updateCommand(eventId, { status: EVENT_HANDLE_STATUS.REPLAYING })
+      // if (retUpdateStep2.changes) {
+      //   console.log('update event status to 2 success.')
+      // } else {
+      //   console.log('update event status to 2 failed.')
+      // }
     }
-
-    const retMsg = await getRepayByMessage(decryptContent?.toLowerCase()).catch(e => {
-      return e.message;
+    const retMsg = await getRepayByMessage(decryptContent?.toLowerCase()).catch(async e => {
+      if (!isReadOnly) {
+        console.log(`Replay ${decryptContent} error at ${Date.now()}:${e.message}`)
+        const retUpdateStep4 = await updateCommand(eventId, { status: EVENT_HANDLE_STATUS.ERROR, replayErr: e.message })
+        if (retUpdateStep4) {
+          console.log('update event status to 4 success.')
+        } else {
+          console.log('update event status to 4 failed.')
+        }
+      }
     });
     console.log(`Replay ${decryptContent} success at ${Date.now()}.`)
     if (retMsg) {
-      if (!isReadOnly) {
-        const retUpdateStep2 = await updateCommand(event.id, { replayMsg: retMsg, status: 2 })
-        if (retUpdateStep2.changes === 1) {
-          console.log('update event status to 2 success.')
-        } else {
-          console.log('update event status to 2 failed.')
-        }
-      }
-      await execSendMessage({ message: retMsg, sendToNostrAddress: subFrom, robotPrivatekey: lndConfig.wrappersk }).catch(e => {
+      const replayEvent = await execSendMessage({ message: retMsg, sendToNostrAddress: subFrom, robotPrivatekey: lndConfig.wrappersk }).catch(e => {
         console.log(e.message);
       });
       if (!isReadOnly) {
-        const retUpdateStep3 = await updateCommand(event.id, { status: 3 })
-        if (retUpdateStep3.changes === 1) {
+        const retUpdateStep3 = await updateCommand(eventId, { replayMsg: retMsg, replayEventId: replayEvent.id, status: EVENT_HANDLE_STATUS.SUCCESS })
+        if (retUpdateStep3) {
           console.log('update event status to 3 success.')
         } else {
           console.log('update event status to 3 failed.')
         }
       }
     }
+  } catch (e) {
+    console.log(`Replay ${decryptContent} error at ${Date.now()}:${e.message}`)
+    if (!isReadOnly) {
+      const retUpdateStep4 = await updateCommand(eventId, { status: EVENT_HANDLE_STATUS.ERROR, replayErr: e.message })
+      if (retUpdateStep4) {
+        console.log('update event status to 4 success.')
+      } else {
+        console.log('update event status to 4 failed.')
+      }
+    }
+  }
+
+}
+
+const parseEvent = async (event, lndConfig, subFrom) => {
+  try {
+    const content = event.content;
+    const eventTo = event.tags?.find(item => item[0] === 'p')?.[1];
+    const npubEventTo = eventTo ? nip19.npubEncode(eventTo) : null;
+    const decryptContent = await nip04.decrypt(lndConfig.wrappersk, subFrom, content);
+    console.log("🚀 ~ onevent: ~ npubSubFrom:", decryptContent);
+    const npubSubFrom = nip19.npubEncode(subFrom);
+    const isReadOnly = await isReadOnlyCommand(decryptContent);
+    if (!isReadOnly) {
+      const retInsert = await insertCommand(event.id, decryptContent, npubSubFrom, npubEventTo).catch(e => {
+        console.log(e.message);
+      });
+      if (retInsert.changes === 1) {
+        console.log('insert success.')
+      }
+    }
+    await replayEvent(event.id, decryptContent, lndConfig, subFrom, isReadOnly)
   } catch (e) {
     console.log("🚀 ~ onSubevent ~ e.message:", e?.message)
   }
@@ -135,6 +160,14 @@ const keepAlive = (lndConfig) => {
 
   process.on('beforeExit', () => clearInterval(heartbeatIntervalId));
 };
+
+const handleUnReplayEvents = async () => {
+  const unReplayEvents = await getUnReplayEvents();
+  console.log("🚀 ~ unReplayEvents:", unReplayEvents)
+  // for (const event of unReplayEvents) {
+  //   await replayEvent(event.event_id, event.decrypt_content, event.lnd_config, event.sub_from, event.is_readonly)
+}
+
 const onSubevent = async () => {
   const lndConfigFilePath = path.join(__dirname, '../../files/lndconfig.json')
   const macaroonFilePath = path.join(__dirname, '../../files/admin.macaroon')
@@ -150,6 +183,7 @@ const onSubevent = async () => {
   const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'));
   const subFrom = nip19.decode(lndConfig.wrapperOwner).data
   const p = nip19.decode(lndConfig.wrapperNostrAddr).data
+  let timer = null;
   const relayConnect = async () => {
     pool.subscribeMany([...relays], [{
       kinds: [4],
@@ -165,11 +199,12 @@ const onSubevent = async () => {
       },
       onclose: (reason) => {
         console.log(`relay connection closed at ${Date.now()}:${reason}`);
-        setTimeout(async () => {
+        clearTimeout(timer);
+        timer = setTimeout(async () => {
           await relayConnect().catch(e => {
             console.log(e.message)
           });
-        }, 0);
+        }, 50);
       },
     })
   }
@@ -177,6 +212,7 @@ const onSubevent = async () => {
     console.log(e.message)
   });
   keepAlive(lndConfig);
+  //handleUnReplayEvents();
 };
 module.exports = {
   onSubevent

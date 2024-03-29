@@ -33,8 +33,15 @@ const WALLET_STATE = {
         label: 'WAITING_TO_START'
     }
 }
+const EVENT_HANDLE_STATUS = {
+    NO_HANDLE: 1,
+    REPLAYING: 2,
+    SUCCESS: 3,
+    ERROR: 4
+}
 module.exports = {
     ASSET_TYPE,
     CLIENT_TYPE,
-    WALLET_STATE
+    WALLET_STATE,
+    EVENT_HANDLE_STATUS
 }
