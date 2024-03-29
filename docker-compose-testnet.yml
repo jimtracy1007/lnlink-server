@@ -94,28 +94,3 @@ services:
       options:
         max-file: "3" # number of files or file count
         max-size: "100m" # file size
-  wrapper:
-    environment:
-      USERID: ${USERID:-1000}
-      GROUPID: ${GROUPID:-1000}
-      Wrappet_Owner: ${wrapper_owner}
-    stop_grace_period: 2m
-    build:
-      context: ./
-    container_name: wrapper
-    hostname: wrapper
-    command: >-
-      ./start.sh
-    restart: always
-    volumes:
-      - ./:/src
-      - ./volumes/lnd:/lnd
-    expose:
-      - "8088"
-    ports:
-      - "8088:8088"
-    logging:
-      driver: "json-file"
-      options:
-        max-file: "3" # number of files or file count
-        max-size: "100m" # file size

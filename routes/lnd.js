@@ -6,7 +6,7 @@ const fs = require('fs')
 const { nip19, getPublicKey, generateSecretKey } = require('nostr-tools')
 const { sendResponse } = require('../utils/index')
 const { onSubevent } = require('../service/nostr/nostrService')
-const { initWallet } = require('../service/nostr/lndMethodMap')
+const { initWallet } = require('../service/nostr/lndService')
 const { setProfile } = require('../utils/nostrPool')
 
 const init = async function (username, password, wrapperOwner) {

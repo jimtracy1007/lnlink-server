@@ -18,3 +18,4 @@ files/*.macaroon.*
 files/lndconfig.json
 lnd.db
 files_bk
+docker-compose-testnet copy.yml

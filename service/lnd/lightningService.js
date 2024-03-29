@@ -190,14 +190,14 @@ const lightningService = (client) => {
    * @throws {Error} If an error occurs while retrieving the channels.
    */
   const listChannels = ({
-    active_only = true,
+    active_only = false,
     inactive_only = false,
     public_only = false,
     private_only = false,
     peer = null,
     peer_alias_lookup = false,
   }) => {
-    let request = { active_only, inactive_only, public_only, private_only, peer, peer_alias_lookup }
+    let request = {}
     return new Promise((resolve, reject) => {
       client.listChannels(request, function (err, response) {
         if (err) {
@@ -269,6 +269,7 @@ const lightningService = (client) => {
           reject(err)
           return
         }
+        console.log('response', JSON.stringify(response))
         resolve(convertBuffers(response))
       });
     })

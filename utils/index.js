@@ -21,13 +21,14 @@ function base64ToHex(base64Str) {
 function convertBuffers(obj) {
   if (Array.isArray(obj)) {
     return obj.map(convertBuffers);
-  } else if (typeof obj === 'object' && !!obj) {
-    if (obj.type === 'Buffer') {
-      const buffer = Buffer.from(obj.data);
+  }
+  else if (typeof obj === 'object' && obj) {
+    if (Buffer.isBuffer(obj)) {
+      const buffer = Buffer.from(obj);
       return buffer.toString('hex');
     }
-    if (obj instanceof Long) {
-      return obj.toString();
+    if (obj.low !== undefined) {
+      return new Long(obj.low, obj.high).toString();
     }
     else {
       const result = {};

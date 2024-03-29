@@ -1,11 +1,12 @@
-//require('websocket-polyfill')
+
+// const NostrTools = require('../lib/nostr-tools/index');
 const { SimplePool, nip19, nip04, getPublicKey, useWebSocketImplementation, finalizeEvent } = require('nostr-tools')
 useWebSocketImplementation(require('ws'))
 const dayjs = require("dayjs");
 //const { nip19, nip04, getEventHash, getPublicKey, getSignature } = require("nostr-tools")
-const pool = new SimplePool({ getTimeout: 6 * 1000 })
+const pool = new SimplePool({ getTimeout: 20 * 1000 })
 
-let relays = [process.env.NOSTR_RELAY_URI]
+let relays = ['wss://dev-relay.nostrassets.com', ' wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.snort.social']
 
 const getWillSendEvent = async ({ message, kind = 4, targetPubkey, privateKey, tags }) => {
     if (!message) {
