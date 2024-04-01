@@ -18,14 +18,26 @@ function hexToBase64(hexStr) {
 function base64ToHex(base64Str) {
   return Buffer.from(base64Str, 'base64').toString('hex');
 }
-function convertBuffers(obj) {
+function bytesToTxHash(bytes) {
+  if (!bytes.length) {
+    return ''
+  }
+  const hexString = bytes.reduce((result, byte) => result + byte.toString(16).padStart(2, '0'), '');
+  const txHash = hexString.match(/.{1,2}/g).reverse().join('');
+  return txHash;
+}
+function convertBuffers(obj, key) {
   if (Array.isArray(obj)) {
     return obj.map(convertBuffers);
   }
   else if (typeof obj === 'object' && obj) {
     if (Buffer.isBuffer(obj)) {
+      if (key && (key.includes('txid'))) {
+        const buffer = Buffer.from(obj);
+        return bytesToTxHash(Array.from(buffer))
+      }
       const buffer = Buffer.from(obj);
-      return buffer.toString('hex');
+      return buffer.toString('hex')
     }
     if (obj.low !== undefined) {
       return new Long(obj.low, obj.high).toString();
@@ -33,7 +45,12 @@ function convertBuffers(obj) {
     else {
       const result = {};
       Object.keys(obj).forEach(key => {
-        result[key] = convertBuffers(obj[key]);
+        /* if ((key.includes('tx_id') || key.includes('tx_hash')) && Buffer.isBuffer(obj[key])) {
+          result[key] = bytesToTxHash(Array.from(obj[key]));
+        } else {
+        } */
+
+        result[key] = convertBuffers(obj[key], key);
       });
       return result;
     }

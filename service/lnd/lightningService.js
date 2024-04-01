@@ -40,6 +40,7 @@ const lightningService = (client) => {
           reject(err)
           return
         }
+        console.log(JSON.stringify(response.invoices[0]))
         resolve(convertBuffers(response))
       });
     })
@@ -356,7 +357,8 @@ const lightningService = (client) => {
           reject(err)
           return
         }
-        console.log('response', response)
+        console.log('response', response.funding_txid_bytes)
+        console.log('response', JSON.stringify(response))
         resolve(convertBuffers(response))
       });
     })
