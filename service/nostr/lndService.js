@@ -5,7 +5,7 @@ const fs = require('fs');
 const getWalletInstance = require('../walletUnlocker/instance.js')
 const getlndInstance = require('../lnd/instance.js');
 const { WALLET_STATE } = require('../../constants/index.js');
-const { send, receive } = require('./nostrAssetsService.js')
+const { send, receive, getNSTNodeInfo, getNSTOpenChannelList, getNSTPendingChannelList, getNSTClosedChannelList } = require('./nostrAssetsService.js')
 let lightningService = null;
 let lndInstance = null;
 const macaroonPath = path.join(__dirname, '../../files/admin.macaroon')
@@ -315,6 +315,7 @@ const lndMathodMap = () => {
                 readonly: true
             }
         }),
+
         // send to nostrassets
         send: withCheckWallet(() => {
             return {
@@ -330,7 +331,37 @@ const lndMathodMap = () => {
                 argNames: ['memo', 'value'],
                 readonly: false
             }
-        })
+        }),
+        getnstinfo: async () => {
+            return {
+                method: getNSTNodeInfo,
+                argNames: [],
+                readonly: true
+            }
+        },
+        getnstchannels: async () => {
+            return {
+                method: getNSTOpenChannelList,
+                argNames: [],
+                readonly: true
+            }
+        },
+        getnstpendingchannels: async () => {
+            return {
+                method: getNSTPendingChannelList,
+                argNames: [],
+                readonly: true
+            }
+        },
+        getnstclosedchannels: async () => {
+            return {
+                method: getNSTClosedChannelList,
+                argNames: [],
+                readonly: true
+            }
+        }
+
+
     }
 }
 module.exports = {

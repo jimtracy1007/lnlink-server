@@ -59,7 +59,7 @@ const getRepayByMessage = async (message) => {
   const callRet = await willExecCommand.method(paramsObj).catch(e => {
     return e.message
   })
-  return typeof callRet === 'object' ? JSON.stringify(callRet, null, 2) : callRet
+  return typeof callRet === 'object' ? JSON.stringify({ code: 0, data: callRet, msg: 'success' }, null, 2) : JSON.stringify({ code: 500, data: null, msg: callRet })
 };
 
 const isReadOnlyCommand = async (command) => {

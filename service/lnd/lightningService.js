@@ -198,7 +198,7 @@ const lightningService = (client) => {
     peer = null,
     peer_alias_lookup = false,
   }) => {
-    let request = {}
+    let request = { active_only, inactive_only, public_only, private_only, peer, peer_alias_lookup }
     return new Promise((resolve, reject) => {
       client.listChannels(request, function (err, response) {
         if (err) {
@@ -383,6 +383,18 @@ const lightningService = (client) => {
     })
   }
 
+  const closedChannels = (request = { include_raw_tx: true }) => {
+    return new Promise((resolve, reject) => {
+      client.closedChannels(request, function (err, response) {
+        if (err) {
+          reject(err)
+          return
+        }
+        resolve(convertBuffers(response))
+      });
+    })
+  }
+
   /**
    * Opens multiple channels in batch.
    *
@@ -478,6 +490,7 @@ const lightningService = (client) => {
     listPeers,
     batchOpenChannel,
     pendingChannels,
+    closedChannels,
     bakeMacaroon,
     listPermissions,
     stopDaemon,
