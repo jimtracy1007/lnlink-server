@@ -80,11 +80,6 @@ const replayEvent = async (eventId, decryptContent, lndConfig, subFrom, isReadOn
   try {
     if (!isReadOnly) {
       await updateCommand(eventId, { status: EVENT_HANDLE_STATUS.REPLAYING })
-      // if (retUpdateStep2.changes) {
-      //   console.log('update event status to 2 success.')
-      // } else {
-      //   console.log('update event status to 2 failed.')
-      // }
     }
     const retMsg = await getRepayByMessage(decryptContent?.toLowerCase()).catch(async e => {
       if (!isReadOnly) {
@@ -97,11 +92,12 @@ const replayEvent = async (eventId, decryptContent, lndConfig, subFrom, isReadOn
         }
       }
     });
-    console.log(`Replay ${decryptContent} success at ${Date.now()}.`)
+    console.log(`Replay success at ${Date.now()}.`)
     if (retMsg) {
-      const replayEvent = await execSendMessage({ message: retMsg, sendToNostrAddress: subFrom, robotPrivatekey: lndConfig.wrappersk }).catch(e => {
+      const replayEvent = await execSendMessage({ message: retMsg, sendToNostrAddress: subFrom, robotPrivatekey: lndConfig.wrappersk, replayEventId: eventId }).catch(e => {
         console.log(e.message);
       });
+
       if (!isReadOnly) {
         const retUpdateStep3 = await updateCommand(eventId, { replayMsg: retMsg, replayEventId: replayEvent.id, status: EVENT_HANDLE_STATUS.SUCCESS })
         if (retUpdateStep3) {
@@ -127,11 +123,13 @@ const replayEvent = async (eventId, decryptContent, lndConfig, subFrom, isReadOn
 
 const parseEvent = async (event, lndConfig, subFrom) => {
   try {
+
     const content = event.content;
     const eventTo = event.tags?.find(item => item[0] === 'p')?.[1];
+    const replayProxyAddr = event.tags?.find(item => item?.[0] === 'a')?.[1]
+
     const npubEventTo = eventTo ? nip19.npubEncode(eventTo) : null;
     const decryptContent = await nip04.decrypt(lndConfig.wrappersk, subFrom, content);
-    console.log("🚀 ~ onevent: ~ npubSubFrom:", decryptContent);
     const npubSubFrom = nip19.npubEncode(subFrom);
     const isReadOnly = await isReadOnlyCommand(decryptContent);
     if (!isReadOnly) {
@@ -142,7 +140,8 @@ const parseEvent = async (event, lndConfig, subFrom) => {
         console.log('insert success.')
       }
     }
-    await replayEvent(event.id, decryptContent, lndConfig, subFrom, isReadOnly)
+    const relpayTo = replayProxyAddr ? replayProxyAddr : subFrom
+    await replayEvent(event.id, decryptContent, lndConfig, relpayTo, isReadOnly)
   } catch (e) {
     console.log("🚀 ~ onSubevent ~ e.message:", e?.message)
   }
@@ -187,7 +186,7 @@ const onSubevent = async () => {
   const relayConnect = async () => {
     pool.subscribeMany([...relays], [{
       kinds: [4],
-      since: dayjs().unix() - 1,
+      since: dayjs().unix(),
       authors: [subFrom],
       '#p': [p]
     }], {
@@ -201,10 +200,8 @@ const onSubevent = async () => {
         console.log(`relay connection closed at ${Date.now()}:${reason}`);
         clearTimeout(timer);
         timer = setTimeout(async () => {
-          await relayConnect().catch(e => {
-            console.log(e.message)
-          });
-        }, 50);
+          relayConnect()
+        }, 100);
       },
     })
   }

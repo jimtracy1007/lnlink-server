@@ -25,13 +25,17 @@ const getWalletService = () => {
 const getNSTNodeInfo = async () => {
     const lndconfig = require('../../files/lndconfig.json');
     const lightningService = getLightningService();
-    const nodeinfo = await lightningService.getInfo()
+    const nodeinfo = await lightningService.getInfo().catch(e => {
+        return null
+    })
     const walletService = getWalletService();
     const state = await walletService.walletStateService.getState()
-    const balance = await lightningService.walletBalance()
+    const balance = await lightningService.walletBalance().catch(e => {
+        return 0
+    })
     const data = {
-        pubkey: nodeinfo.identity_pubkey,
-        name: nodeinfo.alias,
+        pubkey: nodeinfo?.identity_pubkey,
+        name: nodeinfo?.alias,
         status: state,
         owner: lndconfig?.wrapperOwner,
         balance: balance
@@ -40,32 +44,6 @@ const getNSTNodeInfo = async () => {
 
 }
 
-const getNSTOpenChannelList = async () => {
-    const lightningService = getLightningService();
-    const channelListRet = await lightningService.listChannels({});
-    //console.log("🚀 ~ getNSTOpenChannelList ~ channelListRet:", channelListRet)
-    const channelPromises = channelListRet?.channels?.map(async channel => {
-        let obj = {
-            channelId: channel.chan_id,
-            remotePubkey: channel.remote_pubkey,
-            channelPoint: channel.channel_point,
-            capacity: channel.capacity,
-            localBalance: channel.local_balance,
-            remoteBalance: channel.remote_balance,
-            active: channel.active
-        }
-        const channleDetail = await bitcoin?.lightning?.getChannel({ id: channel.chan_id })
-        obj.createTime = channleDetail?.created ? new Date(channleDetail?.created).getTime() / 1000 : null;
-        return obj
-    })
-    const channelList = await Promise.all(channelPromises)
-    return channelList
-}
-const getNSTPendingChannelList = async () => {
-    const lightningService = getLightningService();
-    const channelPendingListRet = await lightningService.listChannels({});
-    return channelPendingListRet
-}
 const getNSTClosedChannelList = async () => {
     const lightningService = getLightningService();
     const channelClosedListRet = await lightningService.closedChannels({});
@@ -90,6 +68,44 @@ const getNSTClosedChannelList = async () => {
     const channelList = await Promise.all(channelPromises)
     return channelList
 }
+const getNSTChannelList = async () => {
+    const lightningService = getLightningService();
+    const channelListRet = await lightningService.listChannels({});
+    //console.log("🚀 ~ getNSTOpenChannelList ~ channelListRet:", channelListRet)
+    const channelPromises = channelListRet?.channels?.map(async channel => {
+        let obj = {
+            channelId: channel.chan_id,
+            remotePubkey: channel.remote_pubkey,
+            channelPoint: channel.channel_point,
+            capacity: channel.capacity,
+            localBalance: channel.local_balance,
+            remoteBalance: channel.remote_balance,
+            active: channel.active
+        }
+        const channleDetail = await bitcoin?.lightning?.getChannel({ id: channel.chan_id }).catch(e => {
+
+        })
+        obj.createTime = channleDetail?.created ? new Date(channleDetail?.created).getTime() / 1000 : null;
+        return obj
+    })
+    const channelList = await Promise.all(channelPromises).catch(e => {
+        return []
+    })
+
+    const channelPendingListRet = await lightningService.pendingChannels({});
+    const closedChannelList = await getNSTClosedChannelList();
+    return {
+        openChannelList: channelList,
+        pendingChannelList: channelPendingListRet,
+        closedChannelList
+    }
+}
+const getNSTPendingChannelList = async () => {
+    const lightningService = getLightningService();
+    const channelPendingListRet = await lightningService.pendingChannels({});
+    return channelPendingListRet
+}
+
 const send = async (args) => {
     const { invoice } = args
     const lightningService = getLightningService();
@@ -102,11 +118,17 @@ const receive = async (args) => {
     const ret = await lightningService.addInvoice({ memo, value })
     return ret
 }
+
+const nstOpenChannel = async () => {
+
+}
+
 module.exports = {
     send,
     receive,
     getNSTNodeInfo,
-    getNSTOpenChannelList,
+    getNSTChannelList,
     getNSTPendingChannelList,
-    getNSTClosedChannelList
+    getNSTClosedChannelList,
+    nstOpenChannel
 }

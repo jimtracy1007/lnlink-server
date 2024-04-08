@@ -3,7 +3,7 @@ const { SimplePool, nip04, useWebSocketImplementation, finalizeEvent } = require
 useWebSocketImplementation(require('ws'))
 const dayjs = require("dayjs");
 const pool = new SimplePool({ getTimeout: 20 * 1000 })
-let relays = ['wss://dev-relay.nostrassets.com', 'wss://relay.damus.io', 'wss://nos.lol']
+let relays = ['wss://dev-relay.nostrassets.com']
 
 // 构建event
 
@@ -27,11 +27,14 @@ const buildEvent = async ({ message, kind = 4, targetPubkey, privateKey, tags })
 
     return finalizeEvent(event, privateKey);
 }
-async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey, kind = 4 }) {
+async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey, kind = 4, replayEventId }) {
 
     const tags = sendToNostrAddress ? [
         ["p", sendToNostrAddress],
     ] : []
+    if (replayEventId) {
+        tags.push(["e", replayEventId])
+    }
     const event = await buildEvent({
         message: message,
         kind: kind,

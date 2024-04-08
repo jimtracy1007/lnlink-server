@@ -5,13 +5,11 @@ const fs = require('fs');
 const getWalletInstance = require('../walletUnlocker/instance.js')
 const getlndInstance = require('../lnd/instance.js');
 const { WALLET_STATE } = require('../../constants/index.js');
-const { send, receive, getNSTNodeInfo, getNSTOpenChannelList, getNSTPendingChannelList, getNSTClosedChannelList } = require('./nostrAssetsService.js')
+const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelList, getNSTClosedChannelList, nstOpenChannel } = require('./nostrAssetsService.js')
 let lightningService = null;
 let lndInstance = null;
-const macaroonPath = path.join(__dirname, '../../files/admin.macaroon')
 const walletUnlockerService = getWalletInstance().getWalletUnlockerService()
 const walletStateService = getWalletInstance().getStateService()
-
 const wrapperState = async () => {
     const ret = await walletStateService.getState()
     return ret?.state !== undefined ? WALLET_STATE[ret.state] : 'GetState error. Please try again later'
@@ -341,7 +339,7 @@ const lndMathodMap = () => {
         },
         getnstchannels: async () => {
             return {
-                method: getNSTOpenChannelList,
+                method: getNSTChannelList,
                 argNames: [],
                 readonly: true
             }
@@ -358,6 +356,13 @@ const lndMathodMap = () => {
                 method: getNSTClosedChannelList,
                 argNames: [],
                 readonly: true
+            }
+        },
+        nstopenchannel: async () => {
+            return {
+                method: nstOpenChannel,
+                argNames: ['node_pubkey', 'local_funding_amount', 'push_sat', 'private', 'close_address', 'host'],
+                readonly: false
             }
         }
 
