@@ -12,15 +12,15 @@ const voltageMacaroonstr = '0201036c6e6402f801030a10e5dd285ab80c2895a51bd141d785
 const lnd = new LND({
   /* host: 'tapd.nostrassets.com:10029',
   macaroonFilePath: path.join(__dirname, '../../taprootAssets/admin.macaroon') */
-  host: '127.0.0.1:10001',
-  macaroonFilePath: '/Users/wjl/.polar/networks/2/volumes/lnd/alice/data/chain/bitcoin/regtest/admin.macaroon',
-  certFilePath: '/Users/wjl/.polar/networks/2/volumes/lnd/alice/tls.cert'
+  host: '127.0.0.1:10004',
+  macaroonFilePath: '/Users/wjl/.polar/networks/2/volumes/lnd/carol/data/chain/bitcoin/regtest/admin.macaroon',
+  certFilePath: '/Users/wjl/.polar/networks/2/volumes/lnd/carol/tls.cert'
   /*  host: 'test-lnd-3.t.voltageapp.io:10009',
    macaroonStr: voltageMacaroonstr */
 
 })
 const lightningService = lnd.getLightningService();
-
+const walletKitService = lnd.getWalletKitService();
 
 const testLnd = async () => {
 
@@ -29,10 +29,10 @@ const testLnd = async () => {
   // bob node_pubkey:033bd7f4cc2269e91792c5f7b25c183f7d52c19b8e1a1da2bc936742a18b231985
 
 
-  /*   const info = await lightningService.getInfo().catch(err => {
-      console.log(err.message)
-    })
-    console.log('info', info) */
+  /*  const info = await lightningService.getInfo().catch(err => {
+     console.log(err.message)
+   })
+   console.log('info', info) */
 
   /* const info = await lightningService.getNodeInfo({
     pub_key: '03837e60d6dc628b72f13d45325cb9ec0a2acfa618075e549c5191d5f0451210e4'
@@ -129,6 +129,10 @@ const testLnd = async () => {
   })
   console.log("🚀 ~ testLnd ~ closeChannelRet:", closeChannelRet) */
 
+  /*  const retListPeers = await lightningService.listPeers({}).catch(e => {
+     console.log(e.message)
+   })
+   console.log("🚀 ~ testLnd ~ retListPeers:", retListPeers) */
 
   /* const connectPeerRet = await lightningService.connectPeer({
     addr: {
@@ -146,14 +150,13 @@ const testLnd = async () => {
   /* const walletBalanceRet = await lightningService.walletBalance()
   console.log('walletBalance', walletBalanceRet) */
 
-  const openChannelRet = await lightningService.openChannelSync({ node_pubkey: '02283f3c0378279b4f13821e7b97adfdf84007a4c8fea6f53e5c64dc8fff6cffde', local_funding_amount: 20000 }).catch(e => {
+  /* const openChannelRet = await lightningService.openChannelSync({ node_pubkey: '02283f3c0378279b4f13821e7b97adfdf84007a4c8fea6f53e5c64dc8fff6cffde', local_funding_amount: 20000 }).catch(e => {
     console.log(e.message)
   })
   console.log("🚀 ~ testLnd ~ openChannelRet:", openChannelRet)
 
 
-  const trns = await lightningService.getTransactions()
-  console.log("🚀 ~ testLnd ~ trns:", trns.transactions[0])
+  */
   //7a8cb372e2e2be721b5915ce82eb5b16bac45f97b5f38012c213d2f4cc679d7b
   //
   //const testRet = { "output_index": 0, "funding_txid_bytes": { "type": "Buffer", "data": [103, 192, 245, 236, 80, 187, 196, 239, 4, 87, 251, 26, 232, 2, 32, 244, 56, 175, 214, 21, 121, 8, 54, 51, 134, 9, 72, 21, 234, 209, 210, 75] }, "funding_txid": "funding_txid_bytes" }
@@ -202,5 +205,10 @@ const testLnd = async () => {
  
    console.log(Buffer.from(obj.data).toString('hex')) */
 
+
+  const ret = await walletKitService.getTransaction({ txid: '443b1da316709e85f22008db449f47b37c028273176e931a59a104a7dab2109c' }).catch(e => {
+    console.log(e.message)
+  })
+  console.log("🚀 ~ testLnd ~ ret:", ret)
 }
 testLnd();

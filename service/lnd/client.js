@@ -4,6 +4,8 @@ const fs = require('fs');
 const grpc = require('@grpc/grpc-js');
 const protoLoader = require('@grpc/proto-loader')
 const protoLightning = path.join(__dirname, '../../proto/lightning.proto')
+const walletkitProto = path.join(__dirname, '../../proto/walletkit.proto')
+const signerProto = path.join(__dirname, '../../proto/signrpc/signer.proto')
 const { CLIENT_TYPE } = require('../../constants/index.js')
 
 const getClient = (clientType = CLIENT_TYPE.LN, { host, macaroonFilePath, macaroonStr, certFilePath }) => {
@@ -16,11 +18,7 @@ const getClient = (clientType = CLIENT_TYPE.LN, { host, macaroonFilePath, macaro
   };
   process.env.GRPC_SSL_CIPHER_SUITES = 'HIGH+ECDSA';
   const tlsCert = certFilePath ? fs.readFileSync(certFilePath) : '';
-  const sslCreds = grpc.credentials.createSsl(tlsCert, null, null, {
-    checkServerIdentity: (ret) => {
-      console.log('ret', ret)
-    }
-  });
+  const sslCreds = grpc.credentials.createSsl(tlsCert);
   if (!macaroonFilePath && !macaroonStr) {
     throw new Error('macaroonFilePath or macaroonStr is required')
   }
@@ -31,15 +29,22 @@ const getClient = (clientType = CLIENT_TYPE.LN, { host, macaroonFilePath, macaro
     callback(null, metadata);
   });
   let creds = grpc.credentials.combineChannelCredentials(sslCreds, macaroonCreds);
-  let packageDefinition = null
-  let client = null;
+
+  let client;
+  console.log('clientType', clientType)
   switch (clientType) {
     case CLIENT_TYPE.LN:
-      packageDefinition = protoLoader.loadSync(protoLightning, loaderOptions);
-      const rpc = grpc.loadPackageDefinition(packageDefinition).lnrpc;
-      client = new rpc.Lightning(host, creds);
+      const lnPackageDefinition = protoLoader.loadSync(protoLightning, loaderOptions);
+      const lnrpc = grpc.loadPackageDefinition(lnPackageDefinition).lnrpc;
+      client = new lnrpc.Lightning(host, creds);
+      break;
+    case CLIENT_TYPE.WALLET_KIT:
+      const walletKitPackageDefinition = protoLoader.loadSync([protoLightning, walletkitProto, signerProto], loaderOptions);
+      const walletrpc = grpc.loadPackageDefinition(walletKitPackageDefinition).walletrpc;
+      client = new walletrpc.WalletKit(host, creds);
       break;
   }
   return client
+
 }
 module.exports = { getClient }

@@ -1,11 +1,12 @@
 const ASSET_TYPE = {
     NORMAL: 0,
-    COLLECTIBLE: 1
+    COLLECTIBLE: 1,
 }
 const CLIENT_TYPE = {
     LN: 1,
     WALLET_UNLOCKER: 2,
-    STATE: 3
+    STATE: 3,
+    WALLET_KIT: 4
 }
 const WALLET_STATE = {
     0: {

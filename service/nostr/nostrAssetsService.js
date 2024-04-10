@@ -2,6 +2,8 @@
 const getlndInstance = require('../lnd/instance');
 const getWalletInstance = require('../walletUnlocker/instance');
 const bitcoin = require('../../utils/mempool')
+const fs = require('fs');
+const path = require('path')
 let lndInstance = null;
 let lightningService = null;
 let walletInstance = null;
@@ -22,28 +24,6 @@ const getWalletService = () => {
     }
     return { walletUnlockerService, walletStateService }
 }
-const getNSTNodeInfo = async () => {
-    const lndconfig = require('../../files/lndconfig.json');
-    const lightningService = getLightningService();
-    const nodeinfo = await lightningService.getInfo().catch(e => {
-        return null
-    })
-    const walletService = getWalletService();
-    const state = await walletService.walletStateService.getState()
-    const balance = await lightningService.walletBalance().catch(e => {
-        return 0
-    })
-    const data = {
-        pubkey: nodeinfo?.identity_pubkey,
-        name: nodeinfo?.alias,
-        status: state,
-        owner: lndconfig?.wrapperOwner,
-        balance: balance
-    }
-    return data
-
-}
-
 const getNSTClosedChannelList = async () => {
     const lightningService = getLightningService();
     const channelClosedListRet = await lightningService.closedChannels({});
@@ -68,10 +48,9 @@ const getNSTClosedChannelList = async () => {
     const channelList = await Promise.all(channelPromises)
     return channelList
 }
-const getNSTChannelList = async () => {
+const getOpenedChannelList = async () => {
     const lightningService = getLightningService();
     const channelListRet = await lightningService.listChannels({});
-    //console.log("🚀 ~ getNSTOpenChannelList ~ channelListRet:", channelListRet)
     const channelPromises = channelListRet?.channels?.map(async channel => {
         let obj = {
             channelId: channel.chan_id,
@@ -91,36 +70,137 @@ const getNSTChannelList = async () => {
     const channelList = await Promise.all(channelPromises).catch(e => {
         return []
     })
+    return channelList
+}
+const getNSTChannelList = async () => {
+    const lightningService = getLightningService();
 
-    const channelPendingListRet = await lightningService.pendingChannels({});
-    const closedChannelList = await getNSTClosedChannelList();
+    // const channelList = await getOpenedChannelList();
+
+    // const channelPendingListRet = await lightningService.pendingChannels({});
+    // const closedChannelList = await getNSTClosedChannelList();
+    const rets = await Promise.allSettled([getOpenedChannelList(), lightningService.pendingChannels({}), getNSTClosedChannelList()])
+
+    const channelList = rets[0].value
+    const channelPendingListRet = rets[1].value
+    const closedChannelList = rets[2].value
     return {
         openChannelList: channelList,
         pendingChannelList: channelPendingListRet,
         closedChannelList
     }
 }
+const getNSTNodeInfo = async () => {
+    const lndconfig = require('../../files/lndconfig.json');
+    const lightningService = getLightningService();
+    const walletService = getWalletService();
+    /* const nodeinfo = await lightningService.getInfo().catch(e => {
+        return null
+    })
+    const state = await walletService.walletStateService.getState()
+    const balance = await lightningService.walletBalance().catch(e => {
+        return 0
+    }) */
+    const rets = await Promise.allSettled([lightningService.getInfo(), walletService.walletStateService.getState(), lightningService.walletBalance(), getNSTChannelList()])
+    //console.log("🚀 ~ getNSTNodeInfo ~ rets:", rets)
+
+    const nodeinfo = rets[0].value
+    const state = rets[1].value
+    const balance = rets[2].value
+    const channelList = rets[3].value
+    const data = {
+        pubkey: nodeinfo?.identity_pubkey,
+        name: nodeinfo?.alias,
+        status: state,
+        owner: lndconfig?.wrapperOwner,
+        balance: balance,
+        channelList
+    }
+    return data
+}
+
+
+
 const getNSTPendingChannelList = async () => {
     const lightningService = getLightningService();
     const channelPendingListRet = await lightningService.pendingChannels({});
     return channelPendingListRet
 }
 
+const isConnectPeer = async ({ node_pubkey }) => {
+    const retListpeers = await lightningService.listPeers({});
+    return retListpeers?.peers?.find(peer => peer.pub_key === node_pubkey)
+}
+
 const send = async (args) => {
-    const { invoice } = args
+    console.log('args---->', args)
+    const { invoice, node_pubkey, host } = args
     const lightningService = getLightningService();
+    const hadConnect = await isConnectPeer({ node_pubkey });
+    if (!hadConnect) {
+        await lightningService.connectPeer({
+            addr: {
+                pubkey: node_pubkey,
+                host: host
+            },
+            perm: false,
+            timeout: 30
+        })
+    }
     const ret = await lightningService.sendPaymentSync({ payment_request: invoice })
     return ret
 }
 const receive = async (args) => {
-    const { memo, value } = args
+    const { memo, value, node_pubkey, host } = args
     const lightningService = getLightningService();
+    const hadConnect = await isConnectPeer({ node_pubkey });
+    if (!hadConnect) {
+        await lightningService.connectPeer({
+            addr: {
+                pubkey: node_pubkey,
+                host: host
+            },
+            perm: false,
+            timeout: 30
+        })
+    }
     const ret = await lightningService.addInvoice({ memo, value })
     return ret
 }
 
-const nstOpenChannel = async () => {
+const nstOpenChannel = async (args) => {
+    const { node_pubkey, host, amount } = args
+    const lightningService = getLightningService();
 
+    const hadConnect = await isConnectPeer();
+    if (!hadConnect) {
+        await lightningService.connectPeer({
+            addr: {
+                pubkey: node_pubkey,
+                host: host
+            },
+            perm: false,
+            timeout: 30
+        })
+    }
+
+    const ret = await lightningService.openChannelSync({
+        node_pubkey: node_pubkey,
+        local_funding_amount: amount
+    })
+    return ret
+}
+
+const getNSTNodeConfig = async () => {
+    const lndconfigPath = path.join(__dirname, '../../files/lndconfig.json')
+    const lndconfigJson = fs.existsSync(lndconfigPath) ? JSON.parse(fs.readFileSync(lndconfigPath, 'utf8')) : null
+    if (lndconfigJson) {
+        return {
+            username: lndconfigJson.username,
+            wrapperOwner: lndconfigJson.wrapperOwner,
+            wrapperNostrAddr: lndconfigJson.wrapperNostrAddr,
+        }
+    }
 }
 
 module.exports = {
@@ -130,5 +210,6 @@ module.exports = {
     getNSTChannelList,
     getNSTPendingChannelList,
     getNSTClosedChannelList,
-    nstOpenChannel
+    nstOpenChannel,
+    getNSTNodeConfig
 }

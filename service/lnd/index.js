@@ -1,4 +1,5 @@
 const lightningService = require('./lightningService.js');
+const walletKitService = require('./walletkitService.js');
 const { getClient } = require('./client.js')
 const { CLIENT_TYPE } = require('../../constants/index.js')
 
@@ -9,16 +10,20 @@ class LND {
     this.certFilePath = certFilePath
     this.macaroonStr = macaroonStr
   }
-  _setClientType(clientType) {
+  getCurrentClient(clientType) {
     const host = this.host
     const macaroonFilePath = this.macaroonFilePath
     const certFilePath = this.certFilePath
     const macaroonStr = this.macaroonStr
-    this.client = getClient(clientType, { host: host, macaroonFilePath: macaroonFilePath, macaroonStr: macaroonStr, certFilePath: certFilePath })
+    return getClient(clientType, { host: host, macaroonFilePath: macaroonFilePath, macaroonStr: macaroonStr, certFilePath: certFilePath })
   }
   getLightningService() {
-    this._setClientType(CLIENT_TYPE.LN)
-    return lightningService(this.client)
+    const client = this.getCurrentClient(CLIENT_TYPE.LN)
+    return lightningService(client)
+  }
+  getWalletKitService() {
+    const client = this.getCurrentClient(CLIENT_TYPE.WALLET_KIT)
+    return walletKitService(client)
   }
 }
 

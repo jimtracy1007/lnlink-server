@@ -83,7 +83,7 @@ const replayEvent = async (eventId, decryptContent, lndConfig, subFrom, isReadOn
     }
     const retMsg = await getRepayByMessage(decryptContent?.toLowerCase()).catch(async e => {
       if (!isReadOnly) {
-        console.log(`Replay ${decryptContent} error at ${Date.now()}:${e.message}`)
+        console.log(`Replay ${decryptContent} error at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}:${e.message}`)
         const retUpdateStep4 = await updateCommand(eventId, { status: EVENT_HANDLE_STATUS.ERROR, replayErr: e.message })
         if (retUpdateStep4) {
           console.log('update event status to 4 success.')
@@ -92,7 +92,7 @@ const replayEvent = async (eventId, decryptContent, lndConfig, subFrom, isReadOn
         }
       }
     });
-    console.log(`Replay success at ${Date.now()}.`)
+    console.log(`Replay success at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}.`)
     if (retMsg) {
       const replayEvent = await execSendMessage({ message: retMsg, sendToNostrAddress: subFrom, robotPrivatekey: lndConfig.wrappersk, replayEventId: eventId }).catch(e => {
         console.log(e.message);
@@ -108,7 +108,7 @@ const replayEvent = async (eventId, decryptContent, lndConfig, subFrom, isReadOn
       }
     }
   } catch (e) {
-    console.log(`Replay ${decryptContent} error at ${Date.now()}:${e.message}`)
+    console.log(`Replay ${decryptContent} error at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}:${e.message}`)
     if (!isReadOnly) {
       const retUpdateStep4 = await updateCommand(eventId, { status: EVENT_HANDLE_STATUS.ERROR, replayErr: e.message })
       if (retUpdateStep4) {
@@ -123,13 +123,14 @@ const replayEvent = async (eventId, decryptContent, lndConfig, subFrom, isReadOn
 
 const parseEvent = async (event, lndConfig, subFrom) => {
   try {
-
     const content = event.content;
     const eventTo = event.tags?.find(item => item[0] === 'p')?.[1];
     const replayProxyAddr = event.tags?.find(item => item?.[0] === 'a')?.[1]
-
     const npubEventTo = eventTo ? nip19.npubEncode(eventTo) : null;
     const decryptContent = await nip04.decrypt(lndConfig.wrappersk, subFrom, content);
+    if (!decryptContent.includes('password')) {
+      console.log(`Get ${decryptContent} at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}.`)
+    }
     const npubSubFrom = nip19.npubEncode(subFrom);
     const isReadOnly = await isReadOnlyCommand(decryptContent);
     if (!isReadOnly) {
@@ -155,7 +156,7 @@ const keepAlive = (lndConfig) => {
     } catch (error) {
       console.error('Failed to send heartbeat:', error);
     }
-  }, 80 * 1000);
+  }, 60 * 1000);
 
   process.on('beforeExit', () => clearInterval(heartbeatIntervalId));
 };
@@ -190,6 +191,7 @@ const onSubevent = async () => {
       authors: [subFrom],
       '#p': [p]
     }], {
+
       onevent: async (event) => {
         parseEvent(event, lndConfig, subFrom)
       },
@@ -197,11 +199,11 @@ const onSubevent = async () => {
         console.log(err.message)
       },
       onclose: (reason) => {
-        console.log(`relay connection closed at ${Date.now()}:${reason}`);
+        console.log(`relay connection closed at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}:${reason}`);
         clearTimeout(timer);
         timer = setTimeout(async () => {
           relayConnect()
-        }, 100);
+        }, 50);
       },
     })
   }

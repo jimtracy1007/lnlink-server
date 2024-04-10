@@ -302,10 +302,15 @@ const lightningService = (client) => {
       call.on('error', function (err) {
         ret.code = err.code
         ret.message = err.message
-        resolve(ret)
+        reject(err)
+
       })
       call.on('end', function () {
-        resolve(ret)
+        if (ret.code === 0) {
+          resolve(ret.data)
+        } else {
+          reject(ret.message)
+        }
       })
     })
   }
