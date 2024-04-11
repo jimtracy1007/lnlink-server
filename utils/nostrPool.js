@@ -43,9 +43,7 @@ async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey, k
         tags: tags,
     });
     const publishPromises = pool.publish(relays, event);
-    await Promise.any(publishPromises).catch((e) => {
-        console.log(e.message);
-    });
+    await Promise.any(publishPromises)
     return event
 }
 

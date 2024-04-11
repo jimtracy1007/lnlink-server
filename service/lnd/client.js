@@ -31,7 +31,6 @@ const getClient = (clientType = CLIENT_TYPE.LN, { host, macaroonFilePath, macaro
   let creds = grpc.credentials.combineChannelCredentials(sslCreds, macaroonCreds);
 
   let client;
-  console.log('clientType', clientType)
   switch (clientType) {
     case CLIENT_TYPE.LN:
       const lnPackageDefinition = protoLoader.loadSync(protoLightning, loaderOptions);

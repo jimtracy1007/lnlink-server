@@ -133,36 +133,41 @@ const isConnectPeer = async ({ node_pubkey }) => {
 }
 
 const send = async (args) => {
-    console.log('args---->', args)
+
     const { invoice, node_pubkey, host } = args
     const lightningService = getLightningService();
-    const hadConnect = await isConnectPeer({ node_pubkey });
-    if (!hadConnect) {
-        await lightningService.connectPeer({
-            addr: {
-                pubkey: node_pubkey,
-                host: host
-            },
-            perm: false,
-            timeout: 30
-        })
+    if (node_pubkey && host) {
+        const hadConnect = await isConnectPeer({ node_pubkey });
+        if (!hadConnect) {
+            await lightningService.connectPeer({
+                addr: {
+                    pubkey: node_pubkey,
+                    host: host
+                },
+                perm: false,
+                timeout: 30
+            })
+        }
     }
+
     const ret = await lightningService.sendPaymentSync({ payment_request: invoice })
     return ret
 }
 const receive = async (args) => {
     const { memo, value, node_pubkey, host } = args
     const lightningService = getLightningService();
-    const hadConnect = await isConnectPeer({ node_pubkey });
-    if (!hadConnect) {
-        await lightningService.connectPeer({
-            addr: {
-                pubkey: node_pubkey,
-                host: host
-            },
-            perm: false,
-            timeout: 30
-        })
+    if (node_pubkey, host) {
+        const hadConnect = await isConnectPeer({ node_pubkey });
+        if (!hadConnect) {
+            await lightningService.connectPeer({
+                addr: {
+                    pubkey: node_pubkey,
+                    host: host
+                },
+                perm: false,
+                timeout: 30
+            })
+        }
     }
     const ret = await lightningService.addInvoice({ memo, value })
     return ret

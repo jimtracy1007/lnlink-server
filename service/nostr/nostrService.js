@@ -147,11 +147,14 @@ const parseEvent = async (event, lndConfig, subFrom) => {
     console.log("🚀 ~ onSubevent ~ e.message:", e?.message)
   }
 }
-const keepAlive = (lndConfig) => {
+const keepAlive = (lndConfig, h) => {
   const heartbeatMessage = { type: 'ping' };
   setInterval(async () => {
     try {
-      await execSendMessage({ kind: 1, message: JSON.stringify(heartbeatMessage), robotPrivatekey: lndConfig.wrappersk });
+      await execSendMessage({ kind: 1, message: JSON.stringify(heartbeatMessage), robotPrivatekey: lndConfig.wrappersk }).catch(e => {
+        console.log('Failed to send heartbeat,relayConnect', e.message);
+        h?.close();
+      });
       console.log(`Sent heartbeat at ${Date.now()}.`);
     } catch (error) {
       console.error('Failed to send heartbeat:', error);
@@ -184,8 +187,9 @@ const onSubevent = async () => {
   const subFrom = nip19.decode(lndConfig.wrapperOwner).data
   const p = nip19.decode(lndConfig.wrapperNostrAddr).data
   let timer = null;
+  let h = null;
   const relayConnect = async () => {
-    pool.subscribeMany([...relays], [{
+    h = pool.subscribeMany([...relays], [{
       kinds: [4],
       since: dayjs().unix(),
       authors: [subFrom],
@@ -196,7 +200,11 @@ const onSubevent = async () => {
         parseEvent(event, lndConfig, subFrom)
       },
       onerror: async (err) => {
-        console.log(err.message)
+        console.log(`Relay connection error at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}:${err.message}`);
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          relayConnect()
+        }, 50);
       },
       onclose: (reason) => {
         console.log(`relay connection closed at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}:${reason}`);
@@ -208,9 +216,9 @@ const onSubevent = async () => {
     })
   }
   await relayConnect().catch(e => {
-    console.log(e.message)
+    console.log('relayConnect error', e.message)
   });
-  keepAlive(lndConfig);
+  keepAlive(lndConfig, h);
   //handleUnReplayEvents();
 };
 module.exports = {
