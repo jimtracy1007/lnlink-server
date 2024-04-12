@@ -62,11 +62,11 @@ const init = async function (username, password, wrapperOwner) {
   }
 }
 const autoInit = async function () {
-  const isAuto = process.env.init_account;
+  const isAuto = process.env.INIT_ACCOUNT;
   if (!!Number(isAuto)) {
-    const username = process.env.username
-    const password = process.env.password
-    const wrapperOwner = process.env.wrapper_owner
+    const username = process.env.USERNAME
+    const password = process.env.PASSWORD
+    const wrapperOwner = process.env.WRAPPER_OWNER
     if (username && password && wrapperOwner) {
       const passwordToStr = password?.toString()
       try {

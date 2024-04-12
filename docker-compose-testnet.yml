@@ -1,8 +1,8 @@
 version: "3.3"
-name: lnd-test-network
+name: ${USERNAME}-lnd-test-network
 services:
   tor:
-    container_name: tor-service
+    container_name: ${USERNAME}-tor-service
     hostname: tor-service
     build:
       dockerfile: ./docker/Dockerfile-tor-service
@@ -10,12 +10,9 @@ services:
     expose:
       - "9050"
       - "9051"
-    ports:
-      - "9050:9050"
-      - "9051:9051"
     volumes:
       - ./docker/torrc:/etc/tor/torrc
-      - ./docker/volumes/tor:/root/.tor
+      - ./docker/volumes/${USERNAME}/tor:/root/.tor
     networks:
       - wrapper_network
   alice:
@@ -24,14 +21,14 @@ services:
       GROUPID: ${GROUPID:-1000}
     stop_grace_period: 2m
     image: lightninglabs/lnd:v0.17.4-beta
-    container_name: alice-lnd
-    hostname: alice-lnd
+    container_name: ${USERNAME}-lnd
+    hostname: ${USERNAME}-lnd
     command: >-
       lnd 
       --trickledelay=5000 
       --alias=alice 
       --tlsextradomain=alice 
-      --tlsextradomain=alice-lnd
+      --tlsextradomain=${USERNAME}-lnd
       --listen=0.0.0.0:9735 
       --rpclisten=0.0.0.0:10009 
       --restlisten=0.0.0.0:8080
@@ -40,11 +37,11 @@ services:
       --bitcoin.active
       --bitcoin.testnet
       --bitcoin.node=bitcoind
-      --bitcoind.rpchost=${bitcoind_rpchost}
-      --bitcoind.rpcuser=${bitcoind_rpcuser}
-      --bitcoind.rpcpass=${bitcoind_rpcpass}
-      --bitcoind.zmqpubrawblock=${bitcoind_zmqpubrawblock}
-      --bitcoind.zmqpubrawtx=${bitcoind_zmqpubrawtx}
+      --bitcoind.rpchost=${BITCOIND_RPCHOST}
+      --bitcoind.rpcuser=${BITCOIND_RPCUSER}
+      --bitcoind.rpcpass=${BITCOIND_RPCPASS}
+      --bitcoind.zmqpubrawblock=${BITCOIND_ZMQPUBRAWBLOCK}
+      --bitcoind.zmqpubrawtx=${BITCOIND_ZMQPUBRAWTX}
       --debuglevel=debug
 
       --tor.active
@@ -56,16 +53,12 @@ services:
       --feeurl=https://assets.nostrassets.com/btc-testnet-fee-estimates.json
     restart: always
     volumes:
-      - ./docker/volumes/lnd/alice:/root/.lnd
-      - ./docker/volumes/tor/control_auth_cookie:/root/.tor/control_auth_cookie
+      - ./docker/volumes/${USERNAME}/lnd/alice:/root/.lnd
+      - ./docker/volumes/${USERNAME}/tor/control_auth_cookie:/root/.tor/control_auth_cookie
     expose:
       - "8080"
       - "10009"
       - "9735"
-    ports:
-      - "18080:8080"
-      - "20009:10009"
-      - "19735:9735"
     networks:
       - wrapper_network
     depends_on:
@@ -79,22 +72,22 @@ services:
     environment:
       USERID: ${USERID:-1000}
       GROUPID: ${GROUPID:-1000}
-      Wrappet_Owner: ${wrapper_owner}
+      Wrappet_Owner: ${WRAPPER_OWNER}
     stop_grace_period: 2m
     build:
       dockerfile: ./docker/Dockerfile
     command: yarn start:api:test
-    container_name: wrapper
+    container_name: ${USERNAME}-wrapper
     networks:
       - wrapper_network
     hostname: wrapper
     restart: always
     volumes:
-      - ./docker/volumes/lnd:/lnd
+      - ./docker/volumes/${USERNAME}/lnd:/lnd
     expose:
-      - "8089"
+      - "${PORT}"
     ports:
-      - "8089:8089"
+      - "${PORT}:${PORT}"
     logging:
       driver: "json-file"
       options:
