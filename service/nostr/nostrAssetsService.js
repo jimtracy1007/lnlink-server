@@ -1,7 +1,7 @@
 
 const getlndInstance = require('../lnd/instance');
 const getWalletInstance = require('../walletUnlocker/instance');
-const bitcoin = require('../../utils/mempool')
+//const bitcoin = require('../../utils/mempool')
 const fs = require('fs');
 const path = require('path')
 let lndInstance = null;
@@ -24,6 +24,15 @@ const getWalletService = () => {
     }
     return { walletUnlockerService, walletStateService }
 }
+const getChannelDetailFromMemopool = async (chan_id) => {
+    const lightningService = getLightningService();
+    const refInfo = await lightningService.getInfo();
+    const isTestnet = refInfo?.testnet || retInfo?.chains?.[0]?.network === 'testnet'
+    const url = isTestnet ? 'https://mempool.space/testnet/api/v1/lightning/channels' : 'https://mempool.space/api/v1/lightning/channels'
+    const ret = await (await fetch(`${url}/${chan_id}`)).json();
+    return ret
+
+}
 const getNSTClosedChannelList = async () => {
     const lightningService = getLightningService();
     const channelClosedListRet = await lightningService.closedChannels({});
@@ -39,9 +48,7 @@ const getNSTClosedChannelList = async () => {
             open_initiator: channel.open_initiator,
             close_initiator: channel.close_initiator,
         }
-        const channleDetail = await bitcoin?.lightning?.getChannel({ id: channel.chan_id }).catch(e => {
-            return null
-        })
+        const channleDetail = await getChannelDetailFromMemopool(channel.chan_id);
         obj.closingDate = channleDetail?.closing_date ? new Date(channleDetail?.created).getTime() / 1000 : null;
         return obj
     })
@@ -61,9 +68,7 @@ const getOpenedChannelList = async () => {
             remoteBalance: channel.remote_balance,
             active: channel.active
         }
-        const channleDetail = await bitcoin?.lightning?.getChannel({ id: channel.chan_id }).catch(e => {
-
-        })
+        const channleDetail = await getChannelDetailFromMemopool(channel.chan_id);
         obj.createTime = channleDetail?.created ? new Date(channleDetail?.created).getTime() / 1000 : null;
         return obj
     })
@@ -74,13 +79,7 @@ const getOpenedChannelList = async () => {
 }
 const getNSTChannelList = async () => {
     const lightningService = getLightningService();
-
-    // const channelList = await getOpenedChannelList();
-
-    // const channelPendingListRet = await lightningService.pendingChannels({});
-    // const closedChannelList = await getNSTClosedChannelList();
     const rets = await Promise.allSettled([getOpenedChannelList(), lightningService.pendingChannels({}), getNSTClosedChannelList()])
-
     const channelList = rets[0].value
     const channelPendingListRet = rets[1].value
     const closedChannelList = rets[2].value
