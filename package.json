@@ -3,8 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "start:test": "docker-compose --env-file .env.testnet -f docker-compose-testnet.yml up",
-    "start:test:build": "docker-compose --env-file .env.testnet -f docker-compose-testnet.yml up --build",
+    "start:test": "docker-compose --env-file .env.testnet -f ./docker/docker-compose-testnet.yml up",
+    "test:build": "docker-compose --env-file .env.testnet -f ./docker-compose-testnet.yml up --build",
     "start:api:test": "dotenv -e .env.testnet node ./bin/www",
     "start:dev": "dotenv -e .env.dev nodemon ./bin/www"
   },

@@ -1,2 +1,1 @@
-ls -la
-yarn && yarn start:api:test
+docker-compose --env-file .env.testnet -f ./docker/docker-compose-testnet.yml up --build --no-cache

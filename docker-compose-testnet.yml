@@ -1,0 +1,105 @@
+version: "3.3"
+name: lnd-test-network
+services:
+  tor:
+    container_name: tor-service
+    hostname: tor-service
+    build:
+      dockerfile: ./docker/Dockerfile-tor-service
+    restart: always
+    expose:
+      - "9050"
+      - "9051"
+    ports:
+      - "9050:9050"
+      - "9051:9051"
+    volumes:
+      - ./docker/torrc:/etc/tor/torrc
+      - ./docker/volumes/tor:/root/.tor
+    networks:
+      - wrapper_network
+  alice:
+    environment:
+      USERID: ${USERID:-1000}
+      GROUPID: ${GROUPID:-1000}
+    stop_grace_period: 2m
+    image: lightninglabs/lnd:v0.17.4-beta
+    container_name: alice-lnd
+    hostname: alice-lnd
+    command: >-
+      lnd 
+      --trickledelay=5000 
+      --alias=alice 
+      --tlsextradomain=alice 
+      --tlsextradomain=alice-lnd
+      --listen=0.0.0.0:9735 
+      --rpclisten=0.0.0.0:10009 
+      --restlisten=0.0.0.0:8080
+      --tlsautorefresh
+      --minchansize=2000
+      --bitcoin.active
+      --bitcoin.testnet
+      --bitcoin.node=bitcoind
+      --bitcoind.rpchost=${bitcoind_rpchost}
+      --bitcoind.rpcuser=${bitcoind_rpcuser}
+      --bitcoind.rpcpass=${bitcoind_rpcpass}
+      --bitcoind.zmqpubrawblock=${bitcoind_zmqpubrawblock}
+      --bitcoind.zmqpubrawtx=${bitcoind_zmqpubrawtx}
+      --debuglevel=debug
+
+      --tor.active
+      --tor.v3
+      --tor.streamisolation
+      --tor.socks=tor-service:9050
+      --tor.control=tor-service:9051
+
+      --feeurl=https://assets.nostrassets.com/btc-testnet-fee-estimates.json
+    restart: always
+    volumes:
+      - ./docker/volumes/lnd/alice:/root/.lnd
+      - ./docker/volumes/tor/control_auth_cookie:/root/.tor/control_auth_cookie
+    expose:
+      - "8080"
+      - "10009"
+      - "9735"
+    ports:
+      - "18080:8080"
+      - "20009:10009"
+      - "19735:9735"
+    networks:
+      - wrapper_network
+    depends_on:
+      - tor
+    logging:
+      driver: "json-file"
+      options:
+        max-file: "3" # number of files or file count
+        max-size: "100m" # file size
+  wrapper:
+    environment:
+      USERID: ${USERID:-1000}
+      GROUPID: ${GROUPID:-1000}
+      Wrappet_Owner: ${wrapper_owner}
+    stop_grace_period: 2m
+    build:
+      dockerfile: ./docker/Dockerfile
+    command: yarn start:api:test
+    container_name: wrapper
+    networks:
+      - wrapper_network
+    hostname: wrapper
+    restart: always
+    volumes:
+      - ./docker/volumes/lnd:/lnd
+    expose:
+      - "8089"
+    ports:
+      - "8089:8089"
+    logging:
+      driver: "json-file"
+      options:
+        max-file: "3" # number of files or file count
+        max-size: "100m" # file size
+networks:
+  wrapper_network:
+    driver: bridge
