@@ -1,5 +1,0 @@
-SOCKSPort tor-service:9050
-Log notice stdout
-ControlPort tor-service:9051
-CookieAuthentication 1
-CookieAuthFileGroupReadable 1
