@@ -1,5 +1,5 @@
 version: "3.3"
-name: ${USERNAME}-lnd-test-network
+name: ${USERNAME}-micro-${NETWORK}-network
 services:
   tor:
     container_name: ${USERNAME}-tor-service
@@ -15,7 +15,7 @@ services:
       - ./docker/volumes/${USERNAME}/tor:/root/.tor
     networks:
       - wrapper_network
-  alice:
+  lnd:
     environment:
       USERID: ${USERID:-1000}
       GROUPID: ${GROUPID:-1000}
@@ -26,22 +26,23 @@ services:
     command: >-
       lnd 
       --trickledelay=5000 
-      --alias=alice 
-      --tlsextradomain=alice 
+      --alias=lnd
+      --tlsextradomain=lnd 
       --tlsextradomain=${USERNAME}-lnd
       --listen=0.0.0.0:9735 
       --rpclisten=0.0.0.0:10009 
       --restlisten=0.0.0.0:8080
-      --tlsautorefresh
       --minchansize=2000
+
       --bitcoin.active
-      --bitcoin.testnet
+      --bitcoin.${NETWORK}
       --bitcoin.node=bitcoind
       --bitcoind.rpchost=${BITCOIND_RPCHOST}
       --bitcoind.rpcuser=${BITCOIND_RPCUSER}
       --bitcoind.rpcpass=${BITCOIND_RPCPASS}
       --bitcoind.zmqpubrawblock=${BITCOIND_ZMQPUBRAWBLOCK}
       --bitcoind.zmqpubrawtx=${BITCOIND_ZMQPUBRAWTX}
+      
       --debuglevel=debug
 
       --tor.active
@@ -50,11 +51,10 @@ services:
       --tor.socks=tor-service:9050
       --tor.control=tor-service:9051
 
-      --feeurl=https://assets.nostrassets.com/btc-testnet-fee-estimates.json
     restart: always
     volumes:
-      - ./docker/volumes/${USERNAME}/lnd/alice:/root/.lnd
-      - ./docker/volumes/${USERNAME}/tor/control_auth_cookie:/root/.tor/control_auth_cookie
+      - ./docker/volumes/${USERNAME}/lnd:/root/.lnd
+      - ./docker/volumes/${USERNAME}/tor:/root/.tor
     expose:
       - "8080"
       - "10009"
@@ -75,8 +75,7 @@ services:
       Wrappet_Owner: ${WRAPPER_OWNER}
     stop_grace_period: 2m
     build:
-      dockerfile: ./docker/Dockerfile
-    command: yarn start:api:test
+      dockerfile: ./docker/Dockerfile-wrapper
     container_name: ${USERNAME}-wrapper
     networks:
       - wrapper_network
