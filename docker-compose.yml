@@ -1,8 +1,8 @@
 version: "3.3"
-name: ${USERNAME}-micro-${NETWORK}-network
+name: ${SERVICENAME}-micro-${NETWORK}
 services:
   tor:
-    container_name: ${USERNAME}-tor-service
+    container_name: ${SERVICENAME}-tor-service
     hostname: tor-service
     build:
       dockerfile: ./docker/Dockerfile-tor-service
@@ -12,7 +12,7 @@ services:
       - "9051"
     volumes:
       - ./docker/torrc:/etc/tor/torrc
-      - ./docker/volumes/${USERNAME}/tor:/root/.tor
+      - ./docker/volumes/${SERVICENAME}/tor:/root/.tor
     networks:
       - wrapper_network
   lnd:
@@ -21,14 +21,14 @@ services:
       GROUPID: ${GROUPID:-1000}
     stop_grace_period: 2m
     image: lightninglabs/lnd:v0.17.4-beta
-    container_name: ${USERNAME}-lnd
-    hostname: ${USERNAME}-lnd
+    container_name: ${SERVICENAME}-lnd
+    hostname: lnd-service
     command: >-
       lnd 
       --trickledelay=5000 
       --alias=lnd
       --tlsextradomain=lnd 
-      --tlsextradomain=${USERNAME}-lnd
+      --tlsextradomain=${SERVICENAME}-lnd
       --listen=0.0.0.0:9735 
       --rpclisten=0.0.0.0:10009 
       --restlisten=0.0.0.0:8080
@@ -53,8 +53,8 @@ services:
 
     restart: always
     volumes:
-      - ./docker/volumes/${USERNAME}/lnd:/root/.lnd
-      - ./docker/volumes/${USERNAME}/tor:/root/.tor
+      - ./docker/volumes/${SERVICENAME}/lnd:/root/.lnd
+      - ./docker/volumes/${SERVICENAME}/tor:/root/.tor
     expose:
       - "8080"
       - "10009"
@@ -76,13 +76,13 @@ services:
     stop_grace_period: 2m
     build:
       dockerfile: ./docker/Dockerfile-wrapper
-    container_name: ${USERNAME}-wrapper
+    container_name: ${SERVICENAME}-wrapper
     networks:
       - wrapper_network
     hostname: wrapper
     restart: always
     volumes:
-      - ./docker/volumes/${USERNAME}/lnd:/lnd
+      - ./docker/volumes/${SERVICENAME}/lnd:/lnd
     expose:
       - "${PORT}"
     ports:
