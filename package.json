@@ -3,8 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "start": "dotenv -e ./docker/.env node ./bin/www",
-    "start:local": "dotenv -e ./docker/.env.dev node ./bin/www"
+    "start:local": "dotenv -e .env.dev node ./bin/www"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.9.1",

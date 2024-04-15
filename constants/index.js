@@ -6,7 +6,8 @@ const CLIENT_TYPE = {
     LN: 1,
     WALLET_UNLOCKER: 2,
     STATE: 3,
-    WALLET_KIT: 4
+    WALLET_KIT: 4,
+    SINGER: 5
 }
 const WALLET_STATE = {
     0: {

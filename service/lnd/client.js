@@ -42,6 +42,11 @@ const getClient = (clientType = CLIENT_TYPE.LN, { host, macaroonFilePath, macaro
       const walletrpc = grpc.loadPackageDefinition(walletKitPackageDefinition).walletrpc;
       client = new walletrpc.WalletKit(host, creds);
       break;
+    case CLIENT_TYPE.SINGER:
+      const signerPackageDefinition = protoLoader.loadSync([protoLightning, signerProto], loaderOptions);
+      const signrpc = grpc.loadPackageDefinition(signerPackageDefinition).signrpc;
+      client = new signrpc.Signer(host, creds);
+      break;
   }
   return client
 

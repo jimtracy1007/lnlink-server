@@ -1,5 +1,6 @@
 const lightningService = require('./lightningService.js');
 const walletKitService = require('./walletkitService.js');
+const singerService = require('./singerService.js')
 const { getClient } = require('./client.js')
 const { CLIENT_TYPE } = require('../../constants/index.js')
 
@@ -24,6 +25,10 @@ class LND {
   getWalletKitService() {
     const client = this.getCurrentClient(CLIENT_TYPE.WALLET_KIT)
     return walletKitService(client)
+  }
+  getSingerService() {
+    const client = this.getCurrentClient(CLIENT_TYPE.SINGER)
+    return singerService(client)
   }
 }
 

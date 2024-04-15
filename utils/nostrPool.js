@@ -47,6 +47,28 @@ async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey, k
     return event
 }
 
+
+async function execSendMessageAndWait({ message, sendToNostrAddress, robotPrivatekey, kind = 4, replayEventId }) {
+
+    const tags = sendToNostrAddress ? [
+        ["p", sendToNostrAddress],
+    ] : []
+    if (replayEventId) {
+        tags.push(["e", replayEventId])
+    }
+    const event = await buildEvent({
+        message: message,
+        kind: kind,
+        targetPubkey: sendToNostrAddress,
+        privateKey: robotPrivatekey,
+        tags: tags,
+    });
+    const publishPromises = pool.publish(relays, event);
+    await Promise.any(publishPromises)
+    return event
+}
+
+
 async function setProfile({ name, wrappersk }) {
     await execSendMessage({
         message: JSON.stringify({

@@ -1,28 +1,68 @@
 // @ts-nocheck
 const Long = require("long");
 const path = require('path')
-
-
+const { execSendMessage } = require('../../utils/nostrPool.js')
+const { nip19, nip04 } = require("nostr-tools");
 const LND = require('./index.js');
-const { convertBuffers } = require("../../utils/index.js");
-const certFilePath = path.join(__dirname, '../../files/tls.cert');
-const macaroonFilePath = path.join(__dirname, '../../files/admin.macaroon');
+// const { convertBuffers } = require("../../utils/index.js");
+// const certFilePath = path.join(__dirname, '../../files/tls.cert');
+// const macaroonFilePath = path.join(__dirname, '../../files/admin.macaroon');
 
-const voltageMacaroonstr = '0201036c6e6402f801030a10e5dd285ab80c2895a51bd141d785b7c11201301a160a0761646472657373120472656164120577726974651a130a04696e666f120472656164120577726974651a170a08696e766f69636573120472656164120577726974651a210a086d616361726f6f6e120867656e6572617465120472656164120577726974651a160a076d657373616765120472656164120577726974651a170a086f6666636861696e120472656164120577726974651a160a076f6e636861696e120472656164120577726974651a140a057065657273120472656164120577726974651a180a067369676e6572120867656e65726174651204726561640000062051f901b7b768b467c1d2a5e86a3cb06bc40a6583d682b423a8267997513e02a4'
+
 const lnd = new LND({
-  /* host: 'tapd.nostrassets.com:10029',
-  macaroonFilePath: path.join(__dirname, '../../taprootAssets/admin.macaroon') */
-  host: '127.0.0.1:10004',
-  macaroonFilePath: '/Users/wjl/.polar/networks/2/volumes/lnd/carol/data/chain/bitcoin/regtest/admin.macaroon',
-  certFilePath: '/Users/wjl/.polar/networks/2/volumes/lnd/carol/tls.cert'
-  /*  host: 'test-lnd-3.t.voltageapp.io:10009',
-   macaroonStr: voltageMacaroonstr */
+
+  host: 'localhost:10009',
+  macaroonFilePath: '/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/files/admin.macaroon',
+  certFilePath: '/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/docker/volumes/lightning/lnd/tls.cert'
+
 
 })
 const lightningService = lnd.getLightningService();
-const walletKitService = lnd.getWalletKitService();
+
 
 const testLnd = async () => {
+  const nodepubkey = `0238455e90b15a7dd00ed370e99ad56ab2dccba63fbc3d14ed33450a61f232af35`
+  const user = require('../../files/lndconfig.json')
+  const sk = user.wrappersk
+  const owner = user.wrapperOwner
+  const wrapper = user.wrapperNostrAddr
+  const name = user.username
+  const signatureRet = await lightningService.signMessage({
+    msg: Buffer.from(`${nodepubkey}_${wrapper}_${owner}_${name}`),
+  }).catch(e => {
+    console.log(e.message)
+  })
+
+  const signature = signatureRet?.signature
+
+  const sendTo = nip19.decode('npub1ueec2ulzrd3446gveyn3dtv54cltea8ha0h64vq3w8gy644tjrnq2zktcp').data;
+  const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
+
+  console.log("🚀 ~ testLnd ~ message:", message)
+
+
+  const registerRet = await execSendMessage({
+
+    message: message,
+    sendToNostrAddress: sendTo,
+    robotPrivatekey: sk,
+    kind: 4
+  }).catch(e => {
+    console.log(e.message)
+  })
+  console.log('registerRet', registerRet)
+
+  /* const willValidMsg = Buffer.from(`${nodepubkey}_${wrapper}_${owner}_${name}`)
+  console.log("🚀 ~ testLnd ~ willValidMsg:", `${nodepubkey}_${wrapper}_${owner}_${name}`)
+  const verifyRet = await lightningService.verifyMessage({
+    msg: willValidMsg,
+    signature: 'rnifc3yubjdzueoemni4ygzcw1xt4h4ts9s6qcudw6t4cw4dckje1poakg9xqce1sx4dxeduauo4g4ifknwjcrw9o5iqsw6umocf63nm',
+
+  }).catch(e => {
+    console.log(e.message)
+  })
+  console.log("🚀 ~ testLnd ~ verifyRet:", verifyRet) */
+
 
 
   // alice node_pubkey:0236e5f29d0144bfba4425bb5d0d8a318cf1a4765af56944037e8d3d50488fbf27
@@ -206,9 +246,9 @@ const testLnd = async () => {
    console.log(Buffer.from(obj.data).toString('hex')) */
 
 
-  const ret = await walletKitService.getTransaction({ txid: '443b1da316709e85f22008db449f47b37c028273176e931a59a104a7dab2109c' }).catch(e => {
+  /* const ret = await walletKitService.getTransaction({ txid: '443b1da316709e85f22008db449f47b37c028273176e931a59a104a7dab2109c' }).catch(e => {
     console.log(e.message)
   })
-  console.log("🚀 ~ testLnd ~ ret:", ret)
+  console.log("🚀 ~ testLnd ~ ret:", ret) */
 }
 testLnd();

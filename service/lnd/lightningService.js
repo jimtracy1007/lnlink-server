@@ -471,6 +471,30 @@ const lightningService = (client) => {
       });
     })
   }
+  const signMessage = (request) => {
+    return new Promise((resolve, reject) => {
+      client.signMessage(request, function (err, response) {
+        if (err) {
+          reject(err)
+          return
+        }
+        resolve(convertBuffers(response))
+      });
+    })
+  }
+
+  const verifyMessage = (request) => {
+    return new Promise((resolve, reject) => {
+      client.verifyMessage(request, function (err, response) {
+        if (err) {
+          reject(err)
+          return
+        }
+        resolve(convertBuffers(response))
+      });
+    })
+  }
+
   return {
     addInvoice,
     listInvoices,
@@ -495,7 +519,9 @@ const lightningService = (client) => {
     bakeMacaroon,
     listPermissions,
     stopDaemon,
-    getTransactions
+    getTransactions,
+    signMessage,
+    verifyMessage
   }
 
 }

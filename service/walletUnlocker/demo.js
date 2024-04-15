@@ -4,12 +4,12 @@ const path = require('path')
 
 
 const WalletUnlocker = require('./index')
-const certFilePath = path.join(__dirname, '../../files/tls.cert');
+const certFilePath = '/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/docker/volumes/lightning/lnd/tls.cert'
 
 
 const walletUnlocker = new WalletUnlocker({
-  host: '172.27.0.3:10009',
-  certFilePath: ''
+  host: 'localhost:10009',
+  certFilePath: certFilePath
 })
 //const lightningService = lnd.getLightningService();
 const walletUnlockerService = walletUnlocker.getWalletUnlockerService();
