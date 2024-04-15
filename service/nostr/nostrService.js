@@ -173,7 +173,7 @@ const handleUnReplayEvents = async () => {
 
 const onSubevent = async () => {
   const lndConfigFilePath = path.join(__dirname, '../../files/lndconfig.json')
-  const macaroonFilePath = path.join(__dirname, '../../files/admin.macaroon')
+  const macaroonFilePath = process.env.MACAROON_FILE_PATH || path.join(__dirname, '../../files/admin.macaroon')
 
   if (!fs.existsSync(lndConfigFilePath) || !fs.existsSync(macaroonFilePath)) {
     console.log('You should init wallet first.');

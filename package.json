@@ -3,10 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "start:test": "docker-compose --env-file .env.testnet -f ./docker/docker-compose-testnet.yml up",
-    "test:build": "docker-compose --env-file .env.testnet -f ./docker-compose-testnet.yml up --build",
-    "start:api:test": "dotenv -e .env.testnet node ./bin/www",
-    "start:dev": "dotenv -e .env.dev nodemon ./bin/www"
+    "start": "dotenv -e ./docker/.env node ./bin/www",
+    "start:local": "dotenv -e ./docker/.env.dev node ./bin/www"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.9.1",

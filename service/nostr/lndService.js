@@ -10,7 +10,7 @@ let lightningService = null;
 let lndInstance = null;
 const walletUnlockerService = getWalletInstance().getWalletUnlockerService()
 const walletStateService = getWalletInstance().getStateService()
-const macaroonPath = path.join(__dirname, '../../files/admin.macaroon')
+const macaroonPath = process.env.MACAROON_FILE_PATH || path.join(__dirname, '../../files/admin.macaroon')
 const wrapperState = async () => {
     const ret = await walletStateService.getState()
     return ret?.state !== undefined ? WALLET_STATE[ret.state] : 'GetState error. Please try again later'

@@ -1,1 +1,1 @@
-docker-compose --env-file .env.testnet -f ./docker/docker-compose-testnet.yml up --build --no-cache
+docker-compose --env-file ./docker/.env  -f ./docker-compose.yml up --build

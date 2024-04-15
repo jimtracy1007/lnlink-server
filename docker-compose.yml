@@ -1,0 +1,103 @@
+version: "3.3"
+name: ${SERVICENAME}-micro-${NETWORK}
+services:
+  tor:
+    container_name: ${SERVICENAME}-tor-service
+    hostname: tor-service
+    build:
+      dockerfile: ./docker/Dockerfile-tor-service
+    restart: always
+    expose:
+      - "9050"
+      - "9051"
+    volumes:
+      - ./docker/torrc:/etc/tor/torrc
+      - ./docker/volumes/${SERVICENAME}/tor:/root/.tor
+    networks:
+      - wrapper_network
+  lnd:
+    environment:
+      USERID: ${USERID:-1000}
+      GROUPID: ${GROUPID:-1000}
+    stop_grace_period: 2m
+    image: lightninglabs/lnd:v0.17.4-beta
+    container_name: ${SERVICENAME}-lnd
+    hostname: lnd-service
+    command: >-
+      lnd 
+      --trickledelay=5000 
+      --alias=lnd
+      --tlsextradomain=lnd 
+      --tlsextradomain=${SERVICENAME}-lnd
+      --listen=0.0.0.0:9735 
+      --rpclisten=0.0.0.0:10009 
+      --restlisten=0.0.0.0:8080
+      --minchansize=2000
+
+      --bitcoin.active
+      --bitcoin.${NETWORK}
+      --bitcoin.node=bitcoind
+      --bitcoind.rpchost=${BITCOIND_RPCHOST}
+      --bitcoind.rpcuser=${BITCOIND_RPCUSER}
+      --bitcoind.rpcpass=${BITCOIND_RPCPASS}
+      --bitcoind.zmqpubrawblock=${BITCOIND_ZMQPUBRAWBLOCK}
+      --bitcoind.zmqpubrawtx=${BITCOIND_ZMQPUBRAWTX}
+
+      --debuglevel=debug
+
+      --tor.active
+      --tor.v3
+      --tor.streamisolation
+      --tor.socks=tor-service:9050
+      --tor.control=tor-service:9051
+
+    restart: always
+    volumes:
+      - ./docker/volumes/${SERVICENAME}/lnd:/root/.lnd
+      - ./docker/volumes/${SERVICENAME}/tor:/root/.tor
+    expose:
+      - "8080"
+      - "10009"
+      - "9735"
+    networks:
+      - wrapper_network
+    depends_on:
+      - tor
+    logging:
+      driver: "json-file"
+      options:
+        max-file: "3" # number of files or file count
+        max-size: "100m" # file size
+  wrapper:
+    environment:
+      USERID: ${USERID:-1000}
+      GROUPID: ${GROUPID:-1000}
+      WRAPPER_OWNER: ${WRAPPER_OWNER}
+      GRPC_HOST: ${GRPC_HOST:-${SERVICENAME}-lnd:10009}
+      CERT_FILE_PATH: ${CERT_FILE_PATH:-/lnd/tls.cert}
+      MACAROON_FILE_PATH: ${MACAROON_FILE_PATH}
+      NOSTR_RELAY_URI: ${NOSTR_RELAY_URI:-wss://dev-relay.nostrassets.com}
+      NETWORK: ${NETWORK}
+      PORT: ${PORT}
+    stop_grace_period: 2m
+    build:
+      dockerfile: ./docker/Dockerfile-wrapper
+    container_name: ${SERVICENAME}-wrapper
+    networks:
+      - wrapper_network
+    hostname: wrapper
+    restart: always
+    volumes:
+      - ./docker/volumes/${SERVICENAME}/lnd:/lnd
+    expose:
+      - "${PORT}"
+    ports:
+      - "${PORT}:${PORT}"
+    logging:
+      driver: "json-file"
+      options:
+        max-file: "3" # number of files or file count
+        max-size: "100m" # file size
+networks:
+  wrapper_network:
+    driver: bridge
