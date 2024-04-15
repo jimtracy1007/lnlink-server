@@ -28,6 +28,16 @@ server.listen(port);
 server.on('error', onError);
 server.on('listening', onListening);
 
+process.on('SIGINT', function () {
+  console.log('Received SIGINT. Press Control-D to exit.');
+  process.exit();
+});
+
+process.on('SIGTERM', function () {
+  console.log('Received SIGTERM. Shutting down gracefully.');
+  process.exit();
+});
+
 /**
  * Normalize a port into a number, string, or false.
  */
