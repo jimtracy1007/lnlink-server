@@ -48,14 +48,11 @@ async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey, k
 }
 
 
-async function execSendMessageAndWait({ message, sendToNostrAddress, robotPrivatekey, kind = 4, replayEventId }) {
-
+async function execSendMessageAndReturn({ message, from, sendToNostrAddress, robotPrivatekey, kind = 4 }) {
     const tags = sendToNostrAddress ? [
         ["p", sendToNostrAddress],
+        ["r", "json"]
     ] : []
-    if (replayEventId) {
-        tags.push(["e", replayEventId])
-    }
     const event = await buildEvent({
         message: message,
         kind: kind,
@@ -63,9 +60,34 @@ async function execSendMessageAndWait({ message, sendToNostrAddress, robotPrivat
         privateKey: robotPrivatekey,
         tags: tags,
     });
-    const publishPromises = pool.publish(relays, event);
-    await Promise.any(publishPromises)
-    return event
+
+    await Promise.any(pool.publish(relays, event))
+
+    const filter = {
+        kinds: [kind],
+        since: dayjs().unix() - 300,
+        '#p': [from]
+    };
+
+    const retEvent = await pool.get([...relays], filter, { maxWait: 3000 }).catch((e) => {
+        console.log('e.message---->', e.message)
+        return null;
+    });
+
+    if (!retEvent) {
+        return null;
+    }
+    const content = retEvent.content;
+    const decryptContent = await nip04.decrypt(robotPrivatekey, sendToNostrAddress, content);
+    if (decryptContent) {
+        try {
+            result = JSON.parse(decryptContent);
+        } catch (error) {
+            console.log("🚀 ~ execSendMessageAndReturn ~ error:", error)
+            return null
+        }
+        return result;
+    }
 }
 
 
@@ -78,6 +100,7 @@ async function setProfile({ name, wrappersk }) {
         kind: 0,
         robotPrivatekey: wrappersk,
     })
+
 }
 
 const publish = (newEvent) => {
@@ -88,6 +111,7 @@ module.exports = {
     pool,
     publish,
     execSendMessage,
+    execSendMessageAndReturn,
     setProfile
 }
 

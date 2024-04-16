@@ -74,6 +74,7 @@ services:
     environment:
       USERID: ${USERID:-1000}
       GROUPID: ${GROUPID:-1000}
+      SERVICENAME: ${SERVICENAME:-lightning}
       WRAPPER_OWNER: ${WRAPPER_OWNER}
       GRPC_HOST: ${GRPC_HOST:-${SERVICENAME}-lnd:10009}
       CERT_FILE_PATH: ${CERT_FILE_PATH:-/lnd/tls.cert}
@@ -81,6 +82,7 @@ services:
       NOSTR_RELAY_URI: ${NOSTR_RELAY_URI:-wss://dev-relay.nostrassets.com}
       NETWORK: ${NETWORK}
       PORT: ${PORT}
+      NOSTR_REGISTER_ROBOT: ${NOSTR_REGISTER_ROBOT}
     stop_grace_period: 2m
     build:
       dockerfile: ./docker/Dockerfile-wrapper
@@ -91,6 +93,7 @@ services:
     restart: always
     volumes:
       - ./docker/volumes/${SERVICENAME}/lnd:/lnd
+      - ./docker/volumes/${SERVICENAME}/wrapper:/wrapper
     expose:
       - "${PORT}"
     ports:

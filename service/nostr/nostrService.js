@@ -9,7 +9,7 @@ const { lndMathodMap } = require('./lndService.js');
 const { EVENT_HANDLE_STATUS } = require('../../constants/index.js')
 const fs = require('fs')
 const path = require('path')
-
+const { getConfigFilePath } = require('../../utils/index.js')
 // parse message like:getinfo --parmasA paramsAalue --parmasB parmasBValue --parmasC paramsCValue
 const getRepayByMessage = async (message) => {
   const methodMap = lndMathodMap();
@@ -172,8 +172,9 @@ const handleUnReplayEvents = async () => {
 }
 
 const onSubevent = async () => {
-  const lndConfigFilePath = path.join(__dirname, '../../files/lndconfig.json')
-  const macaroonFilePath = process.env.MACAROON_FILE_PATH || path.join(__dirname, '../../files/admin.macaroon')
+  const { lndConfigFilePath, macaroonPath } = getConfigFilePath()
+
+  const macaroonFilePath = process.env.MACAROON_FILE_PATH || macaroonPath
 
   if (!fs.existsSync(lndConfigFilePath) || !fs.existsSync(macaroonFilePath)) {
     console.log('You should init wallet first.');

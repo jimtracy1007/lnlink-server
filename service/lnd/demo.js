@@ -21,7 +21,7 @@ const lightningService = lnd.getLightningService();
 
 
 const testLnd = async () => {
-  const nodepubkey = `0238455e90b15a7dd00ed370e99ad56ab2dccba63fbc3d14ed33450a61f232af35`
+  const nodepubkey = `02cca4676a3d5377d7bf41b9c1f3bbef3291c5f9159ddacdd4965cb20197c49a0e`
   const user = require('../../files/lndconfig.json')
   const sk = user.wrappersk
   const owner = user.wrapperOwner
@@ -41,27 +41,27 @@ const testLnd = async () => {
   console.log("🚀 ~ testLnd ~ message:", message)
 
 
-  const registerRet = await execSendMessage({
+  /*  const registerRet = await execSendMessage({
+ 
+     message: message,
+     sendToNostrAddress: sendTo,
+     robotPrivatekey: sk,
+     kind: 4
+   }).catch(e => {
+     console.log(e.message)
+   })
+   console.log('registerRet', registerRet) */
 
-    message: message,
-    sendToNostrAddress: sendTo,
-    robotPrivatekey: sk,
-    kind: 4
-  }).catch(e => {
-    console.log(e.message)
-  })
-  console.log('registerRet', registerRet)
-
-  /* const willValidMsg = Buffer.from(`${nodepubkey}_${wrapper}_${owner}_${name}`)
+  const willValidMsg = Buffer.from(`${nodepubkey}_${wrapper}_${owner}_${name}`)
   console.log("🚀 ~ testLnd ~ willValidMsg:", `${nodepubkey}_${wrapper}_${owner}_${name}`)
   const verifyRet = await lightningService.verifyMessage({
     msg: willValidMsg,
-    signature: 'rnifc3yubjdzueoemni4ygzcw1xt4h4ts9s6qcudw6t4cw4dckje1poakg9xqce1sx4dxeduauo4g4ifknwjcrw9o5iqsw6umocf63nm',
+    signature: 'rnhwowqk1schcfq3uwq164pdifzq897kogroo8dur95xgx9cprf4r3mb9tkwe5u89ndgxc8oounrpy4ahkm7knsdk15ykrnjxbbmrgoj',
 
   }).catch(e => {
     console.log(e.message)
   })
-  console.log("🚀 ~ testLnd ~ verifyRet:", verifyRet) */
+  console.log("🚀 ~ testLnd ~ verifyRet:", verifyRet)
 
 
 

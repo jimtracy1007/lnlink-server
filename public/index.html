@@ -15,26 +15,31 @@
         }
     </style>
     <script>
+        const getInfo = async () => {
+            const list = document.getElementById('info-list')
+            const form = document.getElementById('initForm');
+            const res = await fetch('/api/lnd/info').then(res => {
+                return res.json()
+            })
+            if (res.code == 200) {
+                form.style.display = 'none'
+                if (res.data)
+                    if (res.data.registe === true) {
+                        document.getElementById('btn_registe').style.display = 'none'
+                    } else {
+                        document.getElementById('btn_registe').style.display = 'block'
+                    }
+                list.innerHTML = ''
+                for (let key in res.data) {
+                    const li = ` <li class="list-group-item"><label style="font-weight:bold;padding-right:10px">${key}: </label><span>${res.data[key]}</span></li>`
+                    list.innerHTML += li
+                }
+            }
+        }
         window.onload = async function () {
             //call getinfo
             const form = document.getElementById('initForm');
-            const list = document.getElementById('info-list')
-            const getInfo = async () => {
-                const res = await fetch('/api/lnd/info').then(res => {
-                    return res.json()
-                })
-                console.log("🚀 ~ res:", res)
-                if (res.code == 200) {
-                    form.style.display = 'none'
-                    if (res.data)
-                        for (let key in res.data) {
-                            const li = ` <li class="list-group-item"><label style="font-weight:bold;padding-right:10px">${key}: </label><span>${res.data[key]}</span></li>`
-                            list.innerHTML += li
-                            // li.innerText = `${key}: ${res.data[key]}`
-                            // list.appendChild(li)
-                        }
-                }
-            }
+
             getInfo();
 
             // Fetch all the forms we want to apply custom Bootstrap validation styles to
@@ -82,6 +87,30 @@
             }, false)
 
         }
+        const myHeaders = new Headers();
+        myHeaders.append("Content-Type", "application/json");
+        const requestOptions = {
+            method: "POST",
+            headers: myHeaders,
+            redirect: "follow"
+        };
+        const registe = async function () {
+            try {
+                document.getElementById('btn_registe').setAttribute('disabled', 'disabled')
+                const res = await fetch('/api/lnd/register', requestOptions).then(res => {
+                    return res.json()
+                })
+                await getInfo();
+                alert(res?.data?.data || res?.data?.message)
+            }
+
+            catch (err) {
+                alert(err.message)
+            }
+            finally {
+                document.getElementById('btn_registe').removeAttribute('disabled');
+            }
+        }
 
 
 
@@ -128,11 +157,17 @@
                     </div>
                 </div>
             </div>
-            <div class="row mb-3 d-flex justify-content-center">
+            <div class="row mb-3 d-flex justify-content-center" style="display:none">
                 <button type="submit" id="btn_submit" class="btn btn-primary" style="width:200px">Submit</button>
             </div>
 
         </form>
+
+        <div class="row mb-3  d-flex justify-content-center" style="margin-top:20px">
+            <button type="button" id="btn_registe" onclick="registe()" id="btn_registe" class="btn btn-primary"
+                style="width:200px">Registe</button>
+        </div>
+
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"

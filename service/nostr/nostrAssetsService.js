@@ -3,12 +3,16 @@ const getlndInstance = require('../lnd/instance');
 const getWalletInstance = require('../walletUnlocker/instance');
 //const bitcoin = require('../../utils/mempool')
 const fs = require('fs');
-const path = require('path')
+const { nip19 } = require('nostr-tools')
+const { getConfigFilePath } = require('../../utils/index.js')
+const { execSendMessageAndReturn } = require('../../utils/nostrPool.js')
 let lndInstance = null;
 let lightningService = null;
 let walletInstance = null;
 let walletUnlockerService = null;
 let walletStateService = null;
+const { lndConfigFilePath } = getConfigFilePath()
+
 const getLightningService = () => {
     if (lightningService == null) {
         lndInstance = getlndInstance();
@@ -90,18 +94,12 @@ const getNSTChannelList = async () => {
     }
 }
 const getNSTNodeInfo = async () => {
-    const lndconfig = require('../../files/lndconfig.json');
+    const lndconfig = fs.existsSync(lndConfigFilePath) ? JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8')) : null
     const lightningService = getLightningService();
     const walletService = getWalletService();
-    /* const nodeinfo = await lightningService.getInfo().catch(e => {
-        return null
-    })
-    const state = await walletService.walletStateService.getState()
-    const balance = await lightningService.walletBalance().catch(e => {
-        return 0
-    }) */
+
     const rets = await Promise.allSettled([lightningService.getInfo(), walletService.walletStateService.getState(), lightningService.walletBalance(), getNSTChannelList()])
-    //console.log("🚀 ~ getNSTNodeInfo ~ rets:", rets)
+
 
     const nodeinfo = rets[0].value
     const state = rets[1].value
@@ -117,7 +115,6 @@ const getNSTNodeInfo = async () => {
     }
     return data
 }
-
 
 
 const getNSTPendingChannelList = async () => {
@@ -196,8 +193,8 @@ const nstOpenChannel = async (args) => {
 }
 
 const getNSTNodeConfig = async () => {
-    const lndconfigPath = path.join(__dirname, '../../files/lndconfig.json')
-    const lndconfigJson = fs.existsSync(lndconfigPath) ? JSON.parse(fs.readFileSync(lndconfigPath, 'utf8')) : null
+
+    const lndconfigJson = fs.existsSync(lndConfigFilePath) ? JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8')) : null
     if (lndconfigJson) {
         return {
             username: lndconfigJson.username,
@@ -205,6 +202,42 @@ const getNSTNodeConfig = async () => {
             wrapperNostrAddr: lndconfigJson.wrapperNostrAddr,
         }
     }
+}
+
+const registerNode = async () => {
+    const user = fs.existsSync(lndConfigFilePath) ? JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8')) : null
+
+    const lightningService = getLightningService();
+
+    const refInfo = await lightningService.getInfo();
+    const nodepubkey = refInfo?.identity_pubkey
+
+    const sk = user.wrappersk
+    const owner = user.wrapperOwner
+    const wrapper = user.wrapperNostrAddr
+    const name = user.username
+
+    const msgStr = `${nodepubkey}_${wrapper}_${owner}_${name}`
+
+    const signatureRet = await lightningService.signMessage({
+        msg: Buffer.from(msgStr),
+    }).catch(e => {
+        console.log(e.message)
+    })
+    const signature = signatureRet?.signature
+
+    const sendTo = nip19.decode(process.env.NOSTR_REGISTER_ROBOT).data;
+    const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
+
+    const registerRet = await execSendMessageAndReturn({
+        message: message,
+        sendToNostrAddress: sendTo,
+        robotPrivatekey: sk,
+        kind: 4,
+        from: nip19.decode(wrapper).data
+    })
+    return registerRet
+
 }
 
 module.exports = {
@@ -215,5 +248,6 @@ module.exports = {
     getNSTPendingChannelList,
     getNSTClosedChannelList,
     nstOpenChannel,
-    getNSTNodeConfig
+    getNSTNodeConfig,
+    registerNode
 }

@@ -5,12 +5,14 @@ const fs = require('fs');
 const getWalletInstance = require('../walletUnlocker/instance.js')
 const getlndInstance = require('../lnd/instance.js');
 const { WALLET_STATE } = require('../../constants/index.js');
+const { getConfigFilePath } = require('../../utils/index.js')
 const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelList, getNSTClosedChannelList, nstOpenChannel, getNSTNodeConfig } = require('./nostrAssetsService.js')
 let lightningService = null;
 let lndInstance = null;
 const walletUnlockerService = getWalletInstance().getWalletUnlockerService()
 const walletStateService = getWalletInstance().getStateService()
-const macaroonPath = process.env.MACAROON_FILE_PATH || path.join(__dirname, '../../files/admin.macaroon')
+const { macaroonPath } = getConfigFilePath()
+
 const wrapperState = async () => {
     const ret = await walletStateService.getState()
     return ret?.state !== undefined ? WALLET_STATE[ret.state] : 'GetState error. Please try again later'

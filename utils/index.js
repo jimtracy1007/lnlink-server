@@ -1,4 +1,6 @@
 const Long = require("long");
+const fs = require('fs')
+const path = require('path')
 function isHex(str) {
   return /^[0-9A-Fa-f]+$/g.test(str);
 }
@@ -128,6 +130,17 @@ const formatJson = (json) => {
   }
   return formatted;
 };
+
+const getConfigFilePath = () => {
+  const relativeConfigPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/lndconfig.json`) : '/wrapper/lndconfig.json';
+  const relativeMacaroonPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/admin.macaroon`) : '/wrapper/admin.macaroon';
+  const lndConfigFilePath = relativeConfigPath
+  const macaroonPath = process.env.MACAROON_FILE_PATH || relativeMacaroonPath
+  return {
+    lndConfigFilePath,
+    macaroonPath
+  }
+}
 module.exports = {
   convertBuffers,
   sendResponse,
@@ -137,5 +150,6 @@ module.exports = {
   base64ToHex,
   convertHexObjToBase64Obj,
   sleep,
-  formatJson
+  formatJson,
+  getConfigFilePath
 }
