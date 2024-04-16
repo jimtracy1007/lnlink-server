@@ -60,7 +60,7 @@ services:
       - "10009"
       - "9735"
     ports:
-      - "10009:10009"
+      - "${GRPC_PORT}:10009"
     networks:
       - wrapper_network
     depends_on:

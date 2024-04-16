@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const path = require('path')
 const fs = require('fs')
 const { nip19, getPublicKey, generateSecretKey } = require('nostr-tools')
-const { sendResponse, getConfigFilePath } = require('../utils/index')
+const { sendResponse, getConfigFilePath, sleep } = require('../utils/index')
 const { onSubevent } = require('../service/nostr/nostrService')
 const { initWallet } = require('../service/nostr/lndService')
 const { setProfile } = require('../utils/nostrPool')
@@ -40,7 +40,6 @@ const init = async function (username, password, wrapperOwner) {
     const pubkey = nip19.npubEncode(getPublicKey(sk));
     // registe
     console.log('start regite node to nostrassets')
-    const retRegiste = await registerNode();
     const data = {
       username,
       password: passwordMd5,
@@ -48,11 +47,14 @@ const init = async function (username, password, wrapperOwner) {
       wrapperNostrAddr: pubkey,
       wrappersk: sk,
       relayUri: process.env.NOSTR_RELAY_URI,
-      registe: retRegiste?.code === 0
+      registe: false
     }
-    // data.wrappernessk = nip19.nsecEncode(skBuffer);
     const content = JSON.stringify(data, null, 2);
     fs.writeFileSync(lndConfigFilePath, content);
+    const retRegiste = await registerNode();
+    data.registe = retRegiste?.code === 0
+    fs.writeFileSync(lndConfigFilePath, JSON.stringify(data, null, 2));
+    // data.wrappernessk = nip19.nsecEncode(skBuffer);
     const ret = {
       username: username,
       wrapperOwner: wrapperOwner,

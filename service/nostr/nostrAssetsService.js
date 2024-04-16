@@ -4,7 +4,7 @@ const getWalletInstance = require('../walletUnlocker/instance');
 //const bitcoin = require('../../utils/mempool')
 const fs = require('fs');
 const { nip19 } = require('nostr-tools')
-const { getConfigFilePath } = require('../../utils/index.js')
+const { getConfigFilePath, sleep } = require('../../utils/index.js')
 const { execSendMessageAndReturn } = require('../../utils/nostrPool.js')
 let lndInstance = null;
 let lightningService = null;
@@ -205,37 +205,61 @@ const getNSTNodeConfig = async () => {
 }
 
 const registerNode = async () => {
-    const user = fs.existsSync(lndConfigFilePath) ? JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8')) : null
-
     const lightningService = getLightningService();
+    const walletService = getWalletService();
+    const callRegiste = async () => {
+        const user = fs.existsSync(lndConfigFilePath) ? JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8')) : null
+        const refInfo = await lightningService.getInfo();
+        const nodepubkey = refInfo?.identity_pubkey
 
-    const refInfo = await lightningService.getInfo();
-    const nodepubkey = refInfo?.identity_pubkey
+        const sk = user.wrappersk
+        const owner = user.wrapperOwner
+        const wrapper = user.wrapperNostrAddr
+        const name = user.username
 
-    const sk = user.wrappersk
-    const owner = user.wrapperOwner
-    const wrapper = user.wrapperNostrAddr
-    const name = user.username
+        const msgStr = `${nodepubkey}_${wrapper}_${owner}_${name}`
 
-    const msgStr = `${nodepubkey}_${wrapper}_${owner}_${name}`
+        const signatureRet = await lightningService.signMessage({
+            msg: Buffer.from(msgStr),
+        })
+        const signature = signatureRet?.signature
 
-    const signatureRet = await lightningService.signMessage({
-        msg: Buffer.from(msgStr),
-    }).catch(e => {
-        console.log(e.message)
-    })
-    const signature = signatureRet?.signature
+        const sendTo = nip19.decode(process.env.NOSTR_REGISTER_ROBOT).data;
+        const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
 
-    const sendTo = nip19.decode(process.env.NOSTR_REGISTER_ROBOT).data;
-    const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
-
-    const registerRet = await execSendMessageAndReturn({
-        message: message,
-        sendToNostrAddress: sendTo,
-        robotPrivatekey: sk,
-        kind: 4,
-        from: nip19.decode(wrapper).data
-    })
+        const registerRet = await execSendMessageAndReturn({
+            message: message,
+            sendToNostrAddress: sendTo,
+            robotPrivatekey: sk,
+            kind: 4,
+            from: nip19.decode(wrapper).data
+        })
+        if (!registerRet) {
+            await sleep(3000)
+            return await callRegiste();
+        }
+        return registerRet
+    }
+    let callTimes = 0;
+    let registerRet = null
+    while (true) {
+        callTimes++;
+        if (callTimes > 5) {
+            break;
+        }
+        const walletState = await walletService.walletStateService.getState();
+        if (walletState?.state > 2) {
+            registerRet = await callRegiste();
+            break;
+        }
+        await sleep(5000);
+    }
+    if (!registerRet) {
+        registerRet = {
+            code: 500,
+            message: 'Wallet not ready'
+        }
+    }
     return registerRet
 
 }
