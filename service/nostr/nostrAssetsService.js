@@ -173,7 +173,7 @@ const nstOpenChannel = async (args) => {
     const { node_pubkey, host, amount } = args
     const lightningService = getLightningService();
 
-    const hadConnect = await isConnectPeer();
+    const hadConnect = await isConnectPeer({ node_pubkey });
     if (!hadConnect) {
         await lightningService.connectPeer({
             addr: {
