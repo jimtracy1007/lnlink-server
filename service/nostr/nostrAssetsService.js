@@ -104,7 +104,7 @@ const getNSTNodeInfo = async () => {
     const channelList = rets[2].value
     const data = {
         pubkey: lndconfig?.pubkey,
-        name: pubkey?.username,
+        name: lndconfig?.username,
         status: state,
         owner: lndconfig?.wrapperOwner,
         balance: balance,
@@ -202,67 +202,73 @@ const getNSTNodeConfig = async () => {
 }
 
 const registerNode = async () => {
-    const lightningService = getLightningService();
-    const walletService = getWalletService();
-    const callRegiste = async () => {
-        const user = fs.existsSync(lndConfigFilePath) ? JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8')) : null
-        const refInfo = await lightningService.getInfo();
-        const nodepubkey = refInfo?.identity_pubkey
+    try {
+        console.log('start register node')
+        const lightningService = getLightningService();
+        const walletService = getWalletService();
+        const callRegiste = async () => {
+            const user = fs.existsSync(lndConfigFilePath) ? JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8')) : null
+            const refInfo = await lightningService.getInfo();
+            const nodepubkey = refInfo?.identity_pubkey
 
-        const sk = user.wrappersk
-        const owner = user.wrapperOwner
-        const wrapper = user.wrapperNostrAddr
-        const name = user.username
+            const sk = user.wrappersk
+            const owner = user.wrapperOwner
+            const wrapper = user.wrapperNostrAddr
+            const name = user.username
 
-        const msgStr = `${nodepubkey}_${wrapper}_${owner}_${name}`
+            const msgStr = `${nodepubkey}_${wrapper}_${owner}_${name}`
 
-        const signatureRet = await lightningService.signMessage({
-            msg: Buffer.from(msgStr),
-        })
-        const signature = signatureRet?.signature
+            const signatureRet = await lightningService.signMessage({
+                msg: Buffer.from(msgStr),
+            })
+            const signature = signatureRet?.signature
 
-        const sendTo = nip19.decode(process.env.NOSTR_REGISTER_ROBOT).data;
-        const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
+            const sendTo = nip19.decode(process.env.NOSTR_REGISTER_ROBOT).data;
+            const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
 
-        const registerRet = await execSendMessageAndReturn({
-            message: message,
-            sendToNostrAddress: sendTo,
-            robotPrivatekey: sk,
-            kind: 4,
-            from: nip19.decode(wrapper).data
-        })
-        if (!registerRet) {
-            await sleep(2000)
-            return await callRegiste();
+            const registerRet = await execSendMessageAndReturn({
+                message: message,
+                sendToNostrAddress: sendTo,
+                robotPrivatekey: sk,
+                kind: 4,
+                from: nip19.decode(wrapper).data
+            })
+            if (!registerRet) {
+                await sleep(2000)
+                return await callRegiste();
+            }
+            if (registerRet?.code === 0) {
+                user.registe = true
+                user.pubkey = nodepubkey
+                fs.writeFileSync(lndConfigFilePath, JSON.stringify(user, null, 2));
+            }
+            return registerRet
         }
-        if (registerRet?.code === 0) {
-            user.registe = true
-            user.pubkey = nodepubkey
-            fs.writeFileSync(lndConfigFilePath, JSON.stringify(user, null, 2));
+        let callTimes = 0;
+        let registerRet = null
+        while (true) {
+            callTimes++;
+            if (callTimes > 5) {
+                break;
+            }
+            const walletState = await walletService.walletStateService.getState();
+            if (walletState?.state > 2) {
+                registerRet = await callRegiste();
+                break;
+            }
+            await sleep(5000);
+        }
+        if (!registerRet) {
+            registerRet = {
+                code: 500,
+                message: 'Wallet not ready'
+            }
         }
         return registerRet
     }
-    let callTimes = 0;
-    let registerRet = null
-    while (true) {
-        callTimes++;
-        if (callTimes > 5) {
-            break;
-        }
-        const walletState = await walletService.walletStateService.getState();
-        if (walletState?.state > 2) {
-            registerRet = await callRegiste();
-            break;
-        }
-        await sleep(5000);
+    catch (e) {
+        console.log(`register node err--->`, e.message)
     }
-    if (!registerRet) {
-        registerRet = {
-            code: 500,
-            message: 'Wallet not ready'
-        }
-    }
-    return registerRet
 
 }
 

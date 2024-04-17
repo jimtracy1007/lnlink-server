@@ -108,8 +108,8 @@ router.post('/init', async function (req, res) {
 })
 // api get info
 router.get('/info', async function (req, res) {
-  const { lndConfigFilePath } = getConfigFilePath()
-  const isInit = fs.existsSync(lndConfigFilePath)
+  const { lndConfigFilePath, macaroonPath } = getConfigFilePath()
+  const isInit = fs.existsSync(lndConfigFilePath) && fs.existsSync(macaroonPath)
   if (!isInit) {
     sendResponse(res, 500, 'Please initialize the wallet first', null)
     return
@@ -123,8 +123,8 @@ router.get('/info', async function (req, res) {
 })
 router.post('/register', async (req, res) => {
   try {
-    const { lndConfigFilePath } = getConfigFilePath()
-    const isInit = fs.existsSync(lndConfigFilePath)
+    const { lndConfigFilePath, macaroonPath } = getConfigFilePath()
+    const isInit = fs.existsSync(lndConfigFilePath) && fs.existsSync(macaroonPath)
     if (!isInit) {
       throw new Error('Please initialize the wallet first')
     }

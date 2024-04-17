@@ -21,10 +21,12 @@
             const res = await fetch('/api/lnd/info').then(res => {
                 return res.json()
             })
+
             if (res.code == 200) {
                 form.style.display = 'none'
+
                 if (res.data)
-                    if (res.data.registe === true || res.code === 500) {
+                    if (res.data.registe === true || res.data.code === 500) {
                         document.getElementById('btn_registe').style.display = 'none'
                     } else {
                         document.getElementById('btn_registe').style.display = 'block'
@@ -34,6 +36,8 @@
                     const li = ` <li class="list-group-item"><label style="font-weight:bold;padding-right:10px">${key}: </label><span>${res.data[key]}</span></li>`
                     list.innerHTML += li
                 }
+            } else {
+                document.getElementById('btn_registe').style.display = 'none'
             }
         }
         window.onload = async function () {
