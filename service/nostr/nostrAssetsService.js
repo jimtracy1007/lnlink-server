@@ -235,8 +235,12 @@ const registerNode = async () => {
             from: nip19.decode(wrapper).data
         })
         if (!registerRet) {
-            await sleep(3000)
+            await sleep(2000)
             return await callRegiste();
+        }
+        if (registerRet?.code === 0) {
+            user.registe = true
+            fs.writeFileSync(lndConfigFilePath, JSON.stringify(user, null, 2));
         }
         return registerRet
     }

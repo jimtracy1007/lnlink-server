@@ -51,9 +51,9 @@ const init = async function (username, password, wrapperOwner) {
     }
     const content = JSON.stringify(data, null, 2);
     fs.writeFileSync(lndConfigFilePath, content);
-    const retRegiste = await registerNode();
-    data.registe = retRegiste?.code === 0
-    fs.writeFileSync(lndConfigFilePath, JSON.stringify(data, null, 2));
+    registerNode();
+    /*  data.registe = retRegiste?.code === 0
+     fs.writeFileSync(lndConfigFilePath, JSON.stringify(data, null, 2)); */
     // data.wrappernessk = nip19.nsecEncode(skBuffer);
     const ret = {
       username: username,
@@ -67,7 +67,7 @@ const init = async function (username, password, wrapperOwner) {
     throw new Error(e.message)
   }
 }
-const autoInit = async function () {
+/* const autoInit = async function () {
   const isAuto = process.env.INIT_ACCOUNT;
   if (!!Number(isAuto)) {
     const username = process.env.USERNAME
@@ -87,8 +87,9 @@ const autoInit = async function () {
   } else {
     onSubevent();
   }
-}
-autoInit();
+} */
+//autoInit();
+onSubevent();
 router.post('/init', async function (req, res) {
   const { username, password, wrapperOwner } = req?.body
   if (!username || !password || !wrapperOwner) {
