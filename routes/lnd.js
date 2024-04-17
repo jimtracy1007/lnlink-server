@@ -51,7 +51,7 @@ const init = async function (username, password, wrapperOwner, registeRobot) {
     const content = JSON.stringify(data, null, 2);
     fs.writeFileSync(lndConfigFilePath, content);
     registerNode();
-
+    console.log('Init success,will register node async')
     const ret = {
       username: username,
       wrapperOwner: wrapperOwner,
@@ -77,12 +77,11 @@ router.post('/init', async function (req, res) {
   const passwordToStr = password?.toString()
   try {
     const ret = await init(username, passwordToStr, wrapperOwner, registeRobot)
+    onSubevent();
     sendResponse(res, 200, 'Init success', ret)
   } catch (e) {
     console.error('Unhandled exception in lnd init:', e.message)
     sendResponse(res, 500, e.message, null)
-  } finally {
-    onSubevent();
   }
 })
 router.post('/initOwner', async function (req, res) {
@@ -131,8 +130,6 @@ router.post('/initOwner', async function (req, res) {
     sendResponse(res, 200, 'owner init success', ret)
   } catch (e) {
     sendResponse(res, 500, e.message, null)
-  } finally {
-    onSubevent();
   }
 })
 router.post('/initWallet', async function (req, res) {
@@ -155,7 +152,9 @@ router.post('/initWallet', async function (req, res) {
     await initWallet({
       wallet_password: passwordToStr
     })
+    console.log('Init wallet success,will register node async')
     registerNode();
+    onSubevent();
     sendResponse(res, 200, 'Init wallet success', null)
   } catch (e) {
     sendResponse(res, 500, e.message, null)
