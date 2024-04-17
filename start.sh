@@ -1,1 +1,1 @@
-docker-compose --env-file ./docker/.env  -f ./docker-compose.yml up
+docker-compose --env-file ./docker/.env  -f ./docker-compose.yml up --build
