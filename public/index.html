@@ -24,7 +24,7 @@
             if (res.code == 200) {
                 form.style.display = 'none'
                 if (res.data)
-                    if (res.data.registe === true) {
+                    if (res.data.registe === true || res.code === 500) {
                         document.getElementById('btn_registe').style.display = 'none'
                     } else {
                         document.getElementById('btn_registe').style.display = 'block'

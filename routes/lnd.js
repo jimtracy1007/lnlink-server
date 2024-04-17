@@ -52,15 +52,13 @@ const init = async function (username, password, wrapperOwner) {
     const content = JSON.stringify(data, null, 2);
     fs.writeFileSync(lndConfigFilePath, content);
     registerNode();
-    /*  data.registe = retRegiste?.code === 0
-     fs.writeFileSync(lndConfigFilePath, JSON.stringify(data, null, 2)); */
-    // data.wrappernessk = nip19.nsecEncode(skBuffer);
+
     const ret = {
       username: username,
       wrapperOwner: wrapperOwner,
       wrapperNostrAddr: pubkey,
       relayUri: process.env.NOSTR_RELAY_URI,
-      registe: retRegiste?.code === 0
+      registe: false
     }
     return ret;
   } catch (e) {

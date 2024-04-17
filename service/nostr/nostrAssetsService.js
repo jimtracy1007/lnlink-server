@@ -98,16 +98,13 @@ const getNSTNodeInfo = async () => {
     const lightningService = getLightningService();
     const walletService = getWalletService();
 
-    const rets = await Promise.allSettled([lightningService.getInfo(), walletService.walletStateService.getState(), lightningService.walletBalance(), getNSTChannelList()])
-
-
-    const nodeinfo = rets[0].value
-    const state = rets[1].value
-    const balance = rets[2].value
-    const channelList = rets[3].value
+    const rets = await Promise.allSettled([walletService.walletStateService.getState(), lightningService.walletBalance(), getNSTChannelList()])
+    const state = rets[0].value
+    const balance = rets[1].value
+    const channelList = rets[2].value
     const data = {
-        pubkey: nodeinfo?.identity_pubkey,
-        name: nodeinfo?.alias,
+        pubkey: lndconfig?.pubkey,
+        name: pubkey?.username,
         status: state,
         owner: lndconfig?.wrapperOwner,
         balance: balance,
@@ -240,6 +237,7 @@ const registerNode = async () => {
         }
         if (registerRet?.code === 0) {
             user.registe = true
+            user.pubkey = nodepubkey
             fs.writeFileSync(lndConfigFilePath, JSON.stringify(user, null, 2));
         }
         return registerRet
