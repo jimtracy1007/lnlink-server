@@ -5,7 +5,8 @@ const getWalletInstance = require('../walletUnlocker/instance');
 const fs = require('fs');
 const { nip19 } = require('nostr-tools')
 const { getConfigFilePath, sleep } = require('../../utils/index.js')
-const { execSendMessageAndReturn } = require('../../utils/nostrPool.js')
+const { execSendMessageAndReturn } = require('../../utils/nostrPool.js');
+const { WALLET_STATE } = require('../../constants/index.js');
 let lndInstance = null;
 let lightningService = null;
 let walletInstance = null;
@@ -29,13 +30,16 @@ const getWalletService = () => {
     return { walletUnlockerService, walletStateService }
 }
 const getChannelDetailFromMemopool = async (chan_id) => {
-    const lightningService = getLightningService();
-    const refInfo = await lightningService.getInfo();
-    const isTestnet = refInfo?.testnet || retInfo?.chains?.[0]?.network === 'testnet'
+    const isTestnet = process.env.NETWORK === 'testnet'
     const url = isTestnet ? 'https://mempool.space/testnet/api/v1/lightning/channels' : 'https://mempool.space/api/v1/lightning/channels'
-    const ret = await (await fetch(`${url}/${chan_id}`)).json();
-    return ret
+    let ret = null
+    try {
+        ret = await (await fetch(`${url}/${chan_id}`)).json();
 
+    } catch (e) {
+        console.log(`🚀 ~ getChannelDetailFromMemopool ~ e`, e.message)
+    }
+    return ret
 }
 const getNSTClosedChannelList = async () => {
     const lightningService = getLightningService();
@@ -83,6 +87,14 @@ const getOpenedChannelList = async () => {
 }
 const getNSTChannelList = async () => {
     const lightningService = getLightningService();
+    const walletState = getWalletService().walletStateService.getState();
+    if (walletState?.state !== 4) {
+        return {
+            openChannelList: [],
+            pendingChannelList: [],
+            closedChannelList: []
+        }
+    }
     const rets = await Promise.allSettled([getOpenedChannelList(), lightningService.pendingChannels({}), getNSTClosedChannelList()])
     const channelList = rets[0].value
     const channelPendingListRet = rets[1].value
@@ -223,7 +235,7 @@ const registerNode = async () => {
             })
             const signature = signatureRet?.signature
 
-            const sendTo = nip19.decode(process.env.NOSTR_REGISTER_ROBOT).data;
+            const sendTo = nip19.decode(user.resiteRobot).data;
             const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
 
             const registerRet = await execSendMessageAndReturn({
@@ -233,10 +245,6 @@ const registerNode = async () => {
                 kind: 4,
                 from: nip19.decode(wrapper).data
             })
-            if (!registerRet) {
-                await sleep(2000)
-                return await callRegiste();
-            }
             if (registerRet?.code === 0) {
                 user.registe = true
                 user.pubkey = nodepubkey
@@ -248,20 +256,35 @@ const registerNode = async () => {
         let registerRet = null
         while (true) {
             callTimes++;
-            if (callTimes > 5) {
+            if (callTimes > 6) {
                 break;
             }
             const walletState = await walletService.walletStateService.getState();
+            console.log("🚀 ~ registerNode ~ walletState:", walletState)
+            if (walletState?.state === 1) {
+                registerRet = {
+                    code: 500,
+                    message: 'Wallet not locked, please unlock it first.'
+                }
+                break;
+            }
             if (walletState?.state > 2) {
                 registerRet = await callRegiste();
-                break;
+                if (!registerRet) {
+                    await sleep(5000);
+                    continue;
+                } else {
+                    console.log(`register node success:${registerRet}`)
+                    break;
+                }
+
             }
             await sleep(5000);
         }
         if (!registerRet) {
             registerRet = {
                 code: 500,
-                message: 'Wallet not ready'
+                message: 'Wallet not ready or locked'
             }
         }
         return registerRet

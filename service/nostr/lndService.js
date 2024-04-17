@@ -9,16 +9,31 @@ const { getConfigFilePath } = require('../../utils/index.js')
 const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelList, getNSTClosedChannelList, nstOpenChannel, getNSTNodeConfig } = require('./nostrAssetsService.js')
 let lightningService = null;
 let lndInstance = null;
-const walletUnlockerService = getWalletInstance().getWalletUnlockerService()
-const walletStateService = getWalletInstance().getStateService()
+let walletUnlockerService = null
+let walletStateService = null
 const { macaroonPath } = getConfigFilePath()
 
+const getWalletUnlockService = () => {
+    if (walletUnlockerService) {
+        return walletUnlockerService
+    }
+    walletUnlockerService = getWalletInstance().getWalletUnlockerService()
+    return walletUnlockerService
+}
+const getWalletStateService = () => {
+    if (walletStateService) {
+        return walletStateService
+    }
+    walletStateService = getWalletInstance().getStateService()
+    return walletStateService
+}
+
 const wrapperState = async () => {
-    const ret = await walletStateService.getState()
+    const ret = await getWalletStateService().getState()
     return ret?.state !== undefined ? WALLET_STATE[ret.state] : 'GetState error. Please try again later'
 }
 const checkWallet = async () => {
-    const ret = await walletStateService.getState()
+    const ret = await getWalletStateService().getState()
     if (!Number(ret?.state)) {
         throw new Error('You need to initwallet first.')
     }
@@ -46,11 +61,11 @@ const errorCallback = () => {
 
 const wrapperInitWallet = async (args) => {
     const { wallet_password } = args
-    const genSeedRet = await walletUnlockerService.genSeed({
+    const genSeedRet = await getWalletUnlockService().genSeed({
     }).catch(e => {
         console.log('🚀-->', e.message)
     })
-    const ret = await walletUnlockerService.initWallet({
+    const ret = await getWalletUnlockService().initWallet({
         wallet_password: Buffer.from(wallet_password),
         cipher_seed_mnemonic: genSeedRet?.cipher_seed_mnemonic,
     })
@@ -72,7 +87,7 @@ const wrapperStop = async () => {
 
 const wrapperUnlock = async (args) => {
     const { wallet_password } = args
-    const retChangePassword = await walletUnlockerService.changePassword({
+    const retChangePassword = await getWalletUnlockService().changePassword({
         current_password: Buffer.from(wallet_password),
         new_password: Buffer.from(wallet_password)
     })
@@ -91,7 +106,7 @@ const wrapperUnlock = async (args) => {
 
 const wrapperChangePasword = async (args) => {
     const { current_password, new_password } = args
-    const ret = await walletUnlockerService.changePassword({
+    const ret = await getWalletUnlockService().changePassword({
         current_password: Buffer.from(current_password),
         new_password: Buffer.from(new_password)
     })

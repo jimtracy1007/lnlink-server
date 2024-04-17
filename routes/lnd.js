@@ -9,11 +9,12 @@ const { onSubevent } = require('../service/nostr/nostrService')
 const { initWallet } = require('../service/nostr/lndService')
 const { setProfile } = require('../utils/nostrPool')
 const { registerNode } = require('../service/nostr/nostrAssetsService')
-const init = async function (username, password, wrapperOwner) {
+const { REISTE_ROBOT_ADDR } = require('../constants/index')
+const init = async function (username, password, wrapperOwner, registeRobot) {
   const passwordToStr = password?.toString()
   try {
-    if (passwordToStr && passwordToStr.length < 8) {
-      throw new Error('password length less than 8')
+    if (passwordToStr && passwordToStr.length !== 8) {
+      throw new Error('password length must be 8.')
     }
     if (!username?.trim() || !passwordToStr || !wrapperOwner?.trim()) {
       throw new Error('username or password or wrapperOwner is required')
@@ -36,17 +37,15 @@ const init = async function (username, password, wrapperOwner) {
     }).catch(e => {
       console.log(`setProfile error: ${e.message}`)
     })
-    const passwordMd5 = crypto.createHash('md5').update(passwordToStr).digest('hex')
     const pubkey = nip19.npubEncode(getPublicKey(sk));
-    // registe
-    console.log('start regite node to nostrassets')
+    const registeRobotAddr = registeRobot || REISTE_ROBOT_ADDR;
     const data = {
       username,
-      password: passwordMd5,
       wrapperOwner: wrapperOwner,
       wrapperNostrAddr: pubkey,
       wrappersk: sk,
       relayUri: process.env.NOSTR_RELAY_URI,
+      resiteRobot: registeRobotAddr,
       registe: false
     }
     const content = JSON.stringify(data, null, 2);
@@ -65,31 +64,11 @@ const init = async function (username, password, wrapperOwner) {
     throw new Error(e.message)
   }
 }
-/* const autoInit = async function () {
-  const isAuto = process.env.INIT_ACCOUNT;
-  if (!!Number(isAuto)) {
-    const username = process.env.USERNAME
-    const password = process.env.PASSWORD
-    const wrapperOwner = process.env.WRAPPER_OWNER
-    if (username && password && wrapperOwner) {
-      const passwordToStr = password?.toString()
-      try {
-        const ret = await init(username, passwordToStr, wrapperOwner)
-        console.log(`Your wallet has been initialized successfully:${JSON.stringify(ret)}`)
-      } catch (e) {
-        console.error(`Failed to initialize the wallet:${e.message}`)
-      } finally {
-        onSubevent();
-      }
-    }
-  } else {
-    onSubevent();
-  }
-} */
-//autoInit();
+
 onSubevent();
+
 router.post('/init', async function (req, res) {
-  const { username, password, wrapperOwner } = req?.body
+  const { username, password, wrapperOwner, registeRobot } = req?.body
   if (!username || !password || !wrapperOwner) {
     console.error('username, password, or wrapperOwner is null.')
     sendResponse(res, 500, 'Internal Server Error', null)
@@ -97,13 +76,89 @@ router.post('/init', async function (req, res) {
   }
   const passwordToStr = password?.toString()
   try {
-    const ret = await init(username, passwordToStr, wrapperOwner)
+    const ret = await init(username, passwordToStr, wrapperOwner, registeRobot)
     sendResponse(res, 200, 'Init success', ret)
   } catch (e) {
-    console.error('Unhandled exception in lnd init:', e)
+    console.error('Unhandled exception in lnd init:', e.message)
     sendResponse(res, 500, e.message, null)
   } finally {
     onSubevent();
+  }
+})
+router.post('/initOwner', async function (req, res) {
+  try {
+    const { username, wrapperOwner, registeRobot } = req?.body
+    if (!username || !wrapperOwner) {
+      throw new Error(`username or wrapperOwner is null`)
+    }
+    if (!/^npub[a-z0-9]{59,}$/.test(wrapperOwner)) {
+      throw new Error('wrapperOwner format error')
+    }
+    const { lndConfigFilePath, macaroonPath } = getConfigFilePath()
+    if (fs.existsSync(macaroonPath) || fs.existsSync(lndConfigFilePath)) {
+      throw new Error('You have already initialized')
+    }
+    const skBuffer = generateSecretKey();
+    const sk = Buffer.from(skBuffer).toString('hex')
+    await setProfile({
+      wrappersk: sk,
+      name: username
+    }).catch(e => {
+      console.log(`setProfile error: ${e.message}`)
+    })
+    const pubkey = nip19.npubEncode(getPublicKey(sk));
+    const registeRobotAddr = registeRobot || REISTE_ROBOT_ADDR;
+    const data = {
+      username,
+      wrapperOwner: wrapperOwner,
+      wrapperNostrAddr: pubkey,
+      wrappersk: sk,
+      relayUri: process.env.NOSTR_RELAY_URI,
+      resiteRobot: registeRobotAddr,
+      registe: false
+    }
+    const content = JSON.stringify(data, null, 2);
+    fs.writeFileSync(lndConfigFilePath, content);
+
+    const ret = {
+      username: username,
+      wrapperOwner: wrapperOwner,
+      wrapperNostrAddr: pubkey,
+      relayUri: process.env.NOSTR_RELAY_URI,
+      registeRobot: registeRobotAddr,
+      registe: false
+    }
+    sendResponse(res, 200, 'owner init success', ret)
+  } catch (e) {
+    sendResponse(res, 500, e.message, null)
+  } finally {
+    onSubevent();
+  }
+})
+router.post('/initWallet', async function (req, res) {
+  try {
+    const { password } = req?.body
+    const passwordToStr = password?.toString()
+    if (!password) {
+      throw new Error('Password is null.')
+    }
+    if (passwordToStr && passwordToStr.length !== 8) {
+      throw new Error('Password length must be 8.')
+    }
+    const { lndConfigFilePath, macaroonPath } = getConfigFilePath()
+    if (fs.existsSync(macaroonPath)) {
+      throw new Error('You have already initialized')
+    }
+    if (!fs.existsSync(lndConfigFilePath)) {
+      throw new Error('Please call initOwner first.')
+    }
+    await initWallet({
+      wallet_password: passwordToStr
+    })
+    registerNode();
+    sendResponse(res, 200, 'Init wallet success', null)
+  } catch (e) {
+    sendResponse(res, 500, e.message, null)
   }
 })
 // api get info

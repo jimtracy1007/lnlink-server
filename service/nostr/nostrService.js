@@ -173,9 +173,8 @@ const handleUnReplayEvents = async () => {
 
 const onSubevent = async () => {
   const { lndConfigFilePath, macaroonPath } = getConfigFilePath()
-
-  const macaroonFilePath = process.env.MACAROON_FILE_PATH || macaroonPath
-
+  const macaroonFilePath = macaroonPath
+  console.log('Start listener nostr event...')
   if (!fs.existsSync(lndConfigFilePath) || !fs.existsSync(macaroonFilePath)) {
     console.log('You should init wallet first.');
     console.log(`

@@ -41,9 +41,11 @@ const EVENT_HANDLE_STATUS = {
     SUCCESS: 3,
     ERROR: 4
 }
+const REISTE_ROBOT_ADDR = "npub1me48869w43j30cfry9ayz9dsdl4gj54xppgk9krrv7g6hsq7psuqp3yusn"
 module.exports = {
     ASSET_TYPE,
     CLIENT_TYPE,
     WALLET_STATE,
-    EVENT_HANDLE_STATUS
+    EVENT_HANDLE_STATUS,
+    REISTE_ROBOT_ADDR
 }
