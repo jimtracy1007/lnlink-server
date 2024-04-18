@@ -68,6 +68,7 @@ const wrapperInitWallet = async (args) => {
     const ret = await getWalletUnlockService().initWallet({
         wallet_password: Buffer.from(wallet_password),
         cipher_seed_mnemonic: genSeedRet?.cipher_seed_mnemonic,
+        stateless_init: true
     })
     if (ret?.admin_macaroon) {
         fs.writeFileSync(macaroonPath, ret.admin_macaroon, { flag: 'w' })
@@ -89,7 +90,8 @@ const wrapperUnlock = async (args) => {
     const { wallet_password } = args
     const retChangePassword = await getWalletUnlockService().changePassword({
         current_password: Buffer.from(wallet_password),
-        new_password: Buffer.from(wallet_password)
+        new_password: Buffer.from(wallet_password),
+        stateless_init: true
     })
     if (retChangePassword?.admin_macaroon) {
         fs.writeFileSync(macaroonPath, retChangePassword.admin_macaroon, { flag: 'w' })
