@@ -29,6 +29,9 @@ const getWalletService = () => {
     }
     return { walletUnlockerService, walletStateService }
 }
+
+
+
 const getChannelDetailFromMemopool = async (chan_id) => {
     const isTestnet = process.env.NETWORK === 'testnet'
     const url = isTestnet ? 'https://mempool.space/testnet/api/v1/lightning/channels' : 'https://mempool.space/api/v1/lightning/channels'
@@ -86,7 +89,6 @@ const getOpenedChannelList = async () => {
     return channelList
 }
 const getNSTChannelList = async () => {
-    const lightningService = getLightningService();
     const walletState = getWalletService().walletStateService.getState();
     if (walletState?.state !== 4) {
         return {
@@ -95,6 +97,7 @@ const getNSTChannelList = async () => {
             closedChannelList: []
         }
     }
+    const lightningService = getLightningService();
     const rets = await Promise.allSettled([getOpenedChannelList(), lightningService.pendingChannels({}), getNSTClosedChannelList()])
     const channelList = rets[0].value
     const channelPendingListRet = rets[1].value
@@ -107,17 +110,20 @@ const getNSTChannelList = async () => {
 }
 const getNSTNodeInfo = async () => {
     const lndconfig = fs.existsSync(lndConfigFilePath) ? JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8')) : null
-    const lightningService = getLightningService();
     const walletService = getWalletService();
+    //const rets = await Promise.allSettled([walletService.walletStateService.getState(), lightningService.walletBalance(), getNSTChannelList()])
+    const walletState = await walletService.walletStateService.getState()
 
-    const rets = await Promise.allSettled([walletService.walletStateService.getState(), lightningService.walletBalance(), getNSTChannelList()])
-    const state = rets[0].value
-    const balance = rets[1].value
-    const channelList = rets[2].value
+    let balance = {}
+    if (walletState?.state > 1) {
+        const lightningService = getLightningService();
+        balance = await lightningService.walletBalance()
+    }
+    const channelList = await getNSTChannelList()
     const data = {
         pubkey: lndconfig?.pubkey,
         name: lndconfig?.username,
-        status: state,
+        status: walletState,
         owner: lndconfig?.wrapperOwner,
         balance: balance,
         channelList
@@ -295,6 +301,50 @@ const registerNode = async () => {
 
 }
 
+const wrapperInitWallet = async (args) => {
+    const { walletUnlockerService } = getWalletService();
+    const { macaroonPath } = getConfigFilePath()
+    const { wallet_password } = args
+    const genSeedRet = await walletUnlockerService.genSeed({
+    }).catch(e => {
+        console.log('🚀-->', e.message)
+    })
+    const ret = await walletUnlockerService.initWallet({
+        wallet_password: Buffer.from(wallet_password),
+        cipher_seed_mnemonic: genSeedRet?.cipher_seed_mnemonic,
+        stateless_init: process.env.DEBUG == 'true' ? false : true
+    })
+    if (ret?.admin_macaroon) {
+        fs.writeFileSync(macaroonPath, ret.admin_macaroon, { flag: 'w' })
+    }
+    return ret
+
+}
+
+const nstInitWallet = async (args) => {
+    const { password } = args
+    if (!password) {
+        throw new Error('Password is null.')
+    }
+    const passwordToStr = password?.toString()
+    if (passwordToStr && passwordToStr.length !== 8) {
+        throw new Error('Password length must be 8.')
+    }
+    const { lndConfigFilePath, macaroonPath } = getConfigFilePath()
+    if (fs.existsSync(macaroonPath)) {
+        throw new Error('You have already initialized.')
+    }
+    if (!fs.existsSync(lndConfigFilePath)) {
+        throw new Error('Please call initOwner first.')
+    }
+    await wrapperInitWallet({
+        wallet_password: passwordToStr
+    })
+    console.log('Init wallet success,will register node async')
+    await registerNode();
+    return true
+}
+
 module.exports = {
     send,
     receive,
@@ -304,5 +354,7 @@ module.exports = {
     getNSTClosedChannelList,
     nstOpenChannel,
     getNSTNodeConfig,
-    registerNode
+    registerNode,
+    wrapperInitWallet,
+    nstInitWallet
 }

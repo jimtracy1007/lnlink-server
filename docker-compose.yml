@@ -81,6 +81,7 @@ services:
       NOSTR_RELAY_URI: ${NOSTR_RELAY_URI:-wss://dev-relay.nostrassets.com}
       NETWORK: ${NETWORK}
       PORT: ${PORT}
+      DEBUG: ${DEBUG}
     stop_grace_period: 2m
     build:
       dockerfile: ./docker/Dockerfile-wrapper

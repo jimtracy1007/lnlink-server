@@ -6,7 +6,7 @@ const getWalletInstance = require('../walletUnlocker/instance.js')
 const getlndInstance = require('../lnd/instance.js');
 const { WALLET_STATE } = require('../../constants/index.js');
 const { getConfigFilePath } = require('../../utils/index.js')
-const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelList, getNSTClosedChannelList, nstOpenChannel, getNSTNodeConfig } = require('./nostrAssetsService.js')
+const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelList, getNSTClosedChannelList, nstOpenChannel, getNSTNodeConfig, wrapperInitWallet, nstInitWallet } = require('./nostrAssetsService.js')
 let lightningService = null;
 let lndInstance = null;
 let walletUnlockerService = null
@@ -59,7 +59,7 @@ const errorCallback = () => {
     }
 }
 
-const wrapperInitWallet = async (args) => {
+/* const wrapperInitWallet = async (args) => {
     const { wallet_password } = args
     const genSeedRet = await getWalletUnlockService().genSeed({
     }).catch(e => {
@@ -77,7 +77,7 @@ const wrapperInitWallet = async (args) => {
     return ret
 
 
-}
+} */
 
 const wrapperStop = async () => {
     await lightningService.stopDaemon()
@@ -91,7 +91,7 @@ const wrapperUnlock = async (args) => {
     const retChangePassword = await getWalletUnlockService().changePassword({
         current_password: Buffer.from(wallet_password),
         new_password: Buffer.from(wallet_password),
-        stateless_init: true
+        stateless_init: process.env.DEBUG == 'true' ? false : true
     })
     if (retChangePassword?.admin_macaroon) {
         fs.writeFileSync(macaroonPath, retChangePassword.admin_macaroon, { flag: 'w' })
@@ -390,6 +390,13 @@ const lndMathodMap = () => {
                 method: getNSTNodeConfig,
                 argNames: [],
                 readonly: true
+            }
+        },
+        nstinitwallet: async () => {
+            return {
+                method: nstInitWallet,
+                argNames: [],
+                readonly: false
             }
         }
 

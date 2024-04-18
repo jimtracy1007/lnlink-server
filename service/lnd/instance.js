@@ -8,7 +8,7 @@ const certFilePath = process.env.CERT_FILE_PATH
 
 const { macaroonPath } = getConfigFilePath()
 const getlndInstance = function () {
-    const macaroonStr = fs.readFileSync(macaroonPath).toString('hex');
+    const macaroonStr = fs.existsSync(macaroonPath) ? fs.readFileSync(macaroonPath).toString('hex') : '';
     const lndInstance = new LND({
         host: host,
         certFilePath: certFilePath,

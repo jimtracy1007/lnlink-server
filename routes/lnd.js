@@ -8,7 +8,7 @@ const { sendResponse, getConfigFilePath, sleep } = require('../utils/index')
 const { onSubevent } = require('../service/nostr/nostrService')
 const { initWallet } = require('../service/nostr/lndService')
 const { setProfile } = require('../utils/nostrPool')
-const { registerNode } = require('../service/nostr/nostrAssetsService')
+const { registerNode, nstInitWallet } = require('../service/nostr/nostrAssetsService')
 const { REISTE_ROBOT_ADDR } = require('../constants/index')
 const init = async function (username, password, wrapperOwner, registeRobot) {
   const passwordToStr = password?.toString()
@@ -127,6 +127,7 @@ router.post('/initOwner', async function (req, res) {
       registeRobot: registeRobotAddr,
       registe: false
     }
+    onSubevent();
     sendResponse(res, 200, 'owner init success', ret)
   } catch (e) {
     sendResponse(res, 500, e.message, null)
@@ -135,26 +136,7 @@ router.post('/initOwner', async function (req, res) {
 router.post('/initWallet', async function (req, res) {
   try {
     const { password } = req?.body
-    const passwordToStr = password?.toString()
-    if (!password) {
-      throw new Error('Password is null.')
-    }
-    if (passwordToStr && passwordToStr.length !== 8) {
-      throw new Error('Password length must be 8.')
-    }
-    const { lndConfigFilePath, macaroonPath } = getConfigFilePath()
-    if (fs.existsSync(macaroonPath)) {
-      throw new Error('You have already initialized')
-    }
-    if (!fs.existsSync(lndConfigFilePath)) {
-      throw new Error('Please call initOwner first.')
-    }
-    await initWallet({
-      wallet_password: passwordToStr
-    })
-    console.log('Init wallet success,will register node async')
-    registerNode();
-    onSubevent();
+    await nstInitWallet({ password })
     sendResponse(res, 200, 'Init wallet success', null)
   } catch (e) {
     sendResponse(res, 500, e.message, null)
