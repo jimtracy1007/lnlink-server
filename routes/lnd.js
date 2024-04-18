@@ -170,9 +170,9 @@ router.get('/info', async function (req, res) {
   }
 
   const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
-  const { username, wrapperOwner, wrapperNostrAddr, relayUri, registe } = lndConfig
+  const { username, wrapperOwner, wrapperNostrAddr, relayUri, registe, registeRobot } = lndConfig
   sendResponse(res, 200, 'success', {
-    username, wrapperOwner, wrapperNostrAddr, relayUri, registe
+    username, wrapperOwner, wrapperNostrAddr, relayUri, registe, registeRobot
   })
 })
 router.post('/register', async (req, res) => {

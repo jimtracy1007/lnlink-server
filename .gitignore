@@ -20,5 +20,5 @@ files_bk
 test.js
 *.puml
 .env.dev
-docker-compose.local.yml
+docker-compose-local.yml
 start.local.sh
