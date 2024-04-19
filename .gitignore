@@ -22,3 +22,4 @@ test.js
 .env.dev
 docker-compose-local.yml
 start.local.sh
+nodemon.json
