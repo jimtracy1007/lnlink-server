@@ -222,9 +222,10 @@ const getNSTNodeConfig = async () => {
 const registerNode = async () => {
     try {
         console.log('start register node')
-        const lightningService = getLightningService();
+
         const walletService = getWalletService();
         const callRegiste = async () => {
+            const lightningService = getLightningService();
             const user = fs.existsSync(lndConfigFilePath) ? JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8')) : null
             const refInfo = await lightningService.getInfo();
             const nodepubkey = refInfo?.identity_pubkey
@@ -239,9 +240,11 @@ const registerNode = async () => {
             const signatureRet = await lightningService.signMessage({
                 msg: Buffer.from(msgStr),
             })
+
             const signature = signatureRet?.signature
 
             const sendTo = nip19.decode(user.resiteRobot).data;
+
             const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
 
             const registerRet = await execSendMessageAndReturn({
@@ -250,7 +253,10 @@ const registerNode = async () => {
                 robotPrivatekey: sk,
                 kind: 4,
                 from: nip19.decode(wrapper).data
+            }).catch(e => {
+                console.log('resite err', e.message)
             })
+
             if (registerRet?.code === 0) {
                 user.registe = true
                 user.pubkey = nodepubkey
@@ -297,6 +303,7 @@ const registerNode = async () => {
     }
     catch (e) {
         console.log(`register node err--->`, e.message)
+        return e.message
     }
 
 }
@@ -340,9 +347,12 @@ const nstInitWallet = async (args) => {
     await wrapperInitWallet({
         wallet_password: passwordToStr
     })
-    console.log('Init wallet success,will register node async')
-    await registerNode();
-    return true
+    //console.log('Init wallet success,will register node async')
+    const registeRet = await registerNode();
+    if (registeRet?.code !== 0) {
+        throw new Error('Register node failed.')
+    }
+    return registeRet
 }
 
 module.exports = {
