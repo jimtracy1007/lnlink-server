@@ -48,6 +48,7 @@ services:
       --tor.active
       --tor.v3
       --tor.streamisolation
+      --tor.dns=nodes.lightning.directory
       --tor.socks=tor-service:9050
       --tor.control=tor-service:9051
 
