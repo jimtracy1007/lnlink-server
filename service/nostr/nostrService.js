@@ -128,8 +128,9 @@ const parseEvent = async (event, lndConfig, subFrom) => {
     const eventTo = event.tags?.find(item => item[0] === 'p')?.[1];
     const replayProxyAddr = event.tags?.find(item => item?.[0] === 'a')?.[1]
     const npubEventTo = eventTo ? nip19.npubEncode(eventTo) : null;
-    const decryptContent = await nip04.decrypt(lndConfig.wrappersk, subFrom, content);
-    if (!decryptContent.includes('password')) {
+    let decryptContent = await nip04.decrypt(lndConfig.wrappersk, subFrom, content);
+    if (decryptContent.includes('password')) {
+      decryptContent = decryptContent.replace(/password/g, '******')
       console.log(`Get ${decryptContent} at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}.`)
     }
     const npubSubFrom = nip19.npubEncode(subFrom);
