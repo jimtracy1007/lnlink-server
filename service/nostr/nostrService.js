@@ -129,10 +129,10 @@ const parseEvent = async (event, lndConfig, subFrom) => {
     const replayProxyAddr = event.tags?.find(item => item?.[0] === 'a')?.[1]
     const npubEventTo = eventTo ? nip19.npubEncode(eventTo) : null;
     let decryptContent = await nip04.decrypt(lndConfig.wrappersk, subFrom, content);
-    if (decryptContent.includes('password')) {
-      decryptContent = 'unlock wallet.';
+    if (!decryptContent.includes('password')) {
+      console.log(`Get command at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}.`)
     }
-    console.log(`Get ${decryptContent} at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}.`)
+
     const npubSubFrom = nip19.npubEncode(subFrom);
     const isReadOnly = await isReadOnlyCommand(decryptContent);
     if (!isReadOnly) {
