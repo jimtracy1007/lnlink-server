@@ -301,6 +301,7 @@ const lightningService = (client) => {
         ret.data = convertBuffers(response)
       })
       call.on('status', function (status) {
+        console.log('close channel status------->', status)
         if (status.code === 0) {
           ret.code = 0
           ret.message = 'success'
@@ -313,7 +314,6 @@ const lightningService = (client) => {
 
       })
       call.on('end', function () {
-        console.log('end---->')
         if (ret.code === 0) {
           resolve(ret.data)
         } else {

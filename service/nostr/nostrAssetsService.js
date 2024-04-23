@@ -7,6 +7,7 @@ const { nip19 } = require('nostr-tools')
 const { getConfigFilePath, sleep } = require('../../utils/index.js')
 const { execSendMessageAndReturn } = require('../../utils/nostrPool.js');
 const { WALLET_STATE } = require('../../constants/index.js');
+const dayjs = require('dayjs');
 let lndInstance = null;
 let lightningService = null;
 let walletInstance = null;
@@ -272,7 +273,7 @@ const registerNode = async () => {
             const walletState = await walletService.walletStateService.getState();
 
             if (walletState?.state > 2) {
-                console.log(`🚀Current walletState:${walletState?.state},start register`)
+                console.log(`🚀Current walletState:${walletState?.state},start register--${dayjs().format('YYYY-MM-DD HH:mm:ss')}`)
                 registerRet = await callRegiste();
                 if (!registerRet) {
                     console.log(`register node fail,will retry after 5s.`)

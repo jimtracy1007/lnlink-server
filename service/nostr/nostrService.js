@@ -139,7 +139,9 @@ const parseEvent = async (event, lndConfig, subFrom) => {
     const npubEventTo = eventTo ? nip19.npubEncode(eventTo) : null;
     let decryptContent = await nip04.decrypt(lndConfig.wrappersk, subFrom, content);
     if (!decryptContent.includes('password')) {
-      console.log(`Get Active at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}.`)
+      console.log(`Get ${decryptContent} at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}.`)
+    } else {
+      console.log(`Get ${decryptContent.split(' ')?.[1]} at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}.`)
     }
 
     const npubSubFrom = nip19.npubEncode(subFrom);
