@@ -290,7 +290,6 @@ const lightningService = (client) => {
     if (delivery_address && delivery_address !== 'undefined') {
       request.delivery_address = delivery_address
     }
-    console.log(request, typeof request.no_wait);
     const call = client.closeChannel(request)
     return new Promise((resolve, reject) => {
       let ret = {
