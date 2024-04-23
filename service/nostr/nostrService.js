@@ -131,8 +131,8 @@ const parseEvent = async (event, lndConfig, subFrom) => {
     let decryptContent = await nip04.decrypt(lndConfig.wrappersk, subFrom, content);
     if (decryptContent.includes('password')) {
       decryptContent = 'unlock wallet.';
-      console.log(`Get ${decryptContent} at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}.`)
     }
+    console.log(`Get ${decryptContent} at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}.`)
     const npubSubFrom = nip19.npubEncode(subFrom);
     const isReadOnly = await isReadOnlyCommand(decryptContent);
     if (!isReadOnly) {
