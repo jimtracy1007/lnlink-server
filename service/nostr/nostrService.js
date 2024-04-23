@@ -93,7 +93,12 @@ const replayEvent = async (eventId, decryptContent, lndConfig, subFrom, isReadOn
         }
       }
     });
-    console.log(`Replay ${decryptContent} success at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}.`)
+    if (!decryptContent.includes('password')) {
+      console.log(`Replay ${decryptContent} success at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}.`)
+    } else {
+      console.log(`Get Active command at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}.`)
+    }
+
     if (retMsg) {
       const replayEvent = await execSendMessage({ message: retMsg, sendToNostrAddress: subFrom, robotPrivatekey: lndConfig.wrappersk, replayEventId: eventId }).catch(e => {
         console.log(e.message);
@@ -109,7 +114,11 @@ const replayEvent = async (eventId, decryptContent, lndConfig, subFrom, isReadOn
       }
     }
   } catch (e) {
-    console.log(`Replay ${decryptContent} error at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}:${e.message}`)
+    if (!decryptContent.includes('password')) {
+      console.log(`Replay ${decryptContent} error at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}:${e.message}`)
+    } else {
+      console.log(`Get Active command at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}.`)
+    }
     if (!isReadOnly) {
       const retUpdateStep4 = await updateCommand(eventId, { status: EVENT_HANDLE_STATUS.ERROR, replayErr: e.message })
       if (retUpdateStep4) {
@@ -130,7 +139,7 @@ const parseEvent = async (event, lndConfig, subFrom) => {
     const npubEventTo = eventTo ? nip19.npubEncode(eventTo) : null;
     let decryptContent = await nip04.decrypt(lndConfig.wrappersk, subFrom, content);
     if (!decryptContent.includes('password')) {
-      console.log(`Get command at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}.`)
+      console.log(`Get Active at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}.`)
     }
 
     const npubSubFrom = nip19.npubEncode(subFrom);
