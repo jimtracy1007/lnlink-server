@@ -360,7 +360,7 @@ const nstInitWallet = async (args) => {
     if (registeRet?.code !== 0) {
         throw new Error('Register node failed.')
     }
-    resiterNodeLoop();
+    //resiterNodeLoop();
     return registeRet
 }
 
