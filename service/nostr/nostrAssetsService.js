@@ -89,7 +89,7 @@ const getOpenedChannelList = async () => {
     return channelList
 }
 const getNSTChannelList = async () => {
-    const walletState = getWalletService().walletStateService.getState();
+    const walletState = await getWalletService().walletStateService.getState();
     if (walletState?.state !== 4) {
         return {
             openChannelList: [],
@@ -120,6 +120,7 @@ const getNSTNodeInfo = async () => {
         balance = await lightningService.walletBalance()
     }
     const channelList = await getNSTChannelList()
+
     const data = {
         pubkey: lndconfig?.pubkey,
         name: lndconfig?.username,
@@ -222,7 +223,6 @@ const getNSTNodeConfig = async () => {
 const registerNode = async () => {
     try {
         console.log('start register node')
-
         const walletService = getWalletService();
         const callRegiste = async () => {
             const lightningService = getLightningService();
@@ -272,25 +272,21 @@ const registerNode = async () => {
                 break;
             }
             const walletState = await walletService.walletStateService.getState();
-            console.log("🚀 ~ registerNode ~ walletState:", walletState)
-            if (walletState?.state === 1) {
-                registerRet = {
-                    code: 500,
-                    message: 'Wallet not locked, please unlock it first.'
-                }
-                break;
-            }
+
             if (walletState?.state > 2) {
+                console.log(`🚀Current walletState:${walletState?.state},start register`)
                 registerRet = await callRegiste();
                 if (!registerRet) {
-                    await sleep(5000);
+                    console.log(`register node fail,will retry after 5s.`)
+                    await sleep(2000);
                     continue;
                 } else {
-                    console.log(`register node success:${registerRet}`)
+                    console.log(`register node success`, registerRet)
                     break;
                 }
 
             }
+            console.log(`wallet current state is ${walletState?.state}, min wallet state is 3, will retry after 5s.`)
             await sleep(5000);
         }
         if (!registerRet) {
@@ -302,10 +298,22 @@ const registerNode = async () => {
         return registerRet
     }
     catch (e) {
-        console.log(`register node err--->`, e.message)
+        console.log(`Register node err--->`, e.message)
         return e.message
     }
 
+}
+
+const resiterNodeLoop = async () => {
+    clearInterval(global.registeNodeTimer);
+    global.registeNodeTimer = setInterval(async () => {
+        const registeRet = await registerNode()
+        if (registeRet?.code !== 0) {
+            console.log(`Register node err--->,will retry after 1 min`, registeRet?.message)
+        } else {
+            console.log(`Register node success---> will retry after 1 min`)
+        }
+    }, 1000 * 60 * 1)
 }
 
 const wrapperInitWallet = async (args) => {
@@ -352,6 +360,7 @@ const nstInitWallet = async (args) => {
     if (registeRet?.code !== 0) {
         throw new Error('Register node failed.')
     }
+    resiterNodeLoop();
     return registeRet
 }
 
@@ -366,5 +375,6 @@ module.exports = {
     getNSTNodeConfig,
     registerNode,
     wrapperInitWallet,
-    nstInitWallet
+    nstInitWallet,
+    resiterNodeLoop
 }

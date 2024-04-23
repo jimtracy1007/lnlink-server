@@ -26,17 +26,8 @@ const init = async function (username, password, wrapperOwner, registeRobot) {
     if (fs.existsSync(lndConfigFilePath) && fs.existsSync(macaroonPath)) {
       throw new Error('You have already initialized')
     }
-    await initWallet({
-      wallet_password: passwordToStr
-    })
     const skBuffer = generateSecretKey();
     const sk = Buffer.from(skBuffer).toString('hex')
-    await setProfile({
-      wrappersk: sk,
-      name: username
-    }).catch(e => {
-      console.log(`setProfile error: ${e.message}`)
-    })
     const pubkey = nip19.npubEncode(getPublicKey(sk));
     const registeRobotAddr = registeRobot || REISTE_ROBOT_ADDR;
     const data = {
@@ -48,16 +39,30 @@ const init = async function (username, password, wrapperOwner, registeRobot) {
       resiteRobot: registeRobotAddr,
       registe: false
     }
-    const content = JSON.stringify(data, null, 2);
-    fs.writeFileSync(lndConfigFilePath, content);
-    registerNode();
+    data.hasInitWallet = false
+    fs.writeFileSync(lndConfigFilePath, JSON.stringify(data, null, 2));
+    await initWallet({
+      wallet_password: passwordToStr
+    })
+    data.hasInitWallet = true
+
+    fs.writeFileSync(lndConfigFilePath, JSON.stringify(data, null, 2));
+
+    await setProfile({
+      wrappersk: sk,
+      name: username
+    }).catch(e => {
+      console.log(`setProfile error: ${e.message}`)
+    })
     console.log('Init success,will register node async')
+    registerNode();
     const ret = {
       username: username,
       wrapperOwner: wrapperOwner,
       wrapperNostrAddr: pubkey,
       relayUri: process.env.NOSTR_RELAY_URI,
-      registe: false
+      registe: false,
+      hasInitWallet: true
     }
     return ret;
   } catch (e) {
@@ -114,7 +119,8 @@ router.post('/initOwner', async function (req, res) {
       wrappersk: sk,
       relayUri: process.env.NOSTR_RELAY_URI,
       resiteRobot: registeRobotAddr,
-      registe: false
+      registe: false,
+      hasInitWallet: false
     }
     const content = JSON.stringify(data, null, 2);
     fs.writeFileSync(lndConfigFilePath, content);
@@ -125,7 +131,8 @@ router.post('/initOwner', async function (req, res) {
       wrapperNostrAddr: pubkey,
       relayUri: process.env.NOSTR_RELAY_URI,
       registeRobot: registeRobotAddr,
-      registe: false
+      registe: false,
+      hasInitWallet: false
     }
     onSubevent();
     sendResponse(res, 200, 'owner init success', ret)
@@ -135,8 +142,12 @@ router.post('/initOwner', async function (req, res) {
 })
 router.post('/initWallet', async function (req, res) {
   try {
+    const { lndConfigFilePath } = getConfigFilePath()
     const { password } = req?.body
     await nstInitWallet({ password })
+    const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
+    lndConfig.hasInitWallet = true
+    fs.writeFileSync(lndConfigFilePath, JSON.stringify(lndConfig, null, 2));
     sendResponse(res, 200, 'Init wallet success', null)
   } catch (e) {
     sendResponse(res, 500, e.message, null)
@@ -145,16 +156,16 @@ router.post('/initWallet', async function (req, res) {
 // api get info
 router.get('/info', async function (req, res) {
   const { lndConfigFilePath, macaroonPath } = getConfigFilePath()
-  const isInit = fs.existsSync(lndConfigFilePath) && fs.existsSync(macaroonPath)
+  const isInit = fs.existsSync(lndConfigFilePath)
   if (!isInit) {
-    sendResponse(res, 500, 'Please initialize the wallet first', null)
+    sendResponse(res, 500, 'Please init the wallet or init owner first', null)
     return
   }
 
   const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
-  const { username, wrapperOwner, wrapperNostrAddr, relayUri, registe, registeRobot } = lndConfig
+  const { username, wrapperOwner, wrapperNostrAddr, relayUri, registe, registeRobot, hasInitWallet } = lndConfig
   sendResponse(res, 200, 'success', {
-    username, wrapperOwner, wrapperNostrAddr, relayUri, registe, registeRobot
+    username, wrapperOwner, wrapperNostrAddr, relayUri, registe, registeRobot, hasInitWallet
   })
 })
 router.post('/register', async (req, res) => {

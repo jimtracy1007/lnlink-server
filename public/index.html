@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin</title>
+    <title>LND NOSTR WRAPPER</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
     <style>
@@ -15,6 +15,7 @@
         }
     </style>
     <script>
+        let hasInitOwner = false
         const getInfo = async () => {
             const list = document.getElementById('info-list')
             const form = document.getElementById('initForm');
@@ -23,18 +24,36 @@
             })
 
             if (res.code == 200) {
-                form.style.display = 'none'
 
-                if (res.data)
-                    if (res.data.registe === true || res.data.code === 500) {
-                        document.getElementById('btn_registe').style.display = 'none'
+                if (res.data) {
+                    const { hasInitWallet, wrapperOwner, registe, username } = res.data
+                    if (hasInitWallet) {
+                        form.style.display = 'none'
+
+                        if (!registe) {
+                            document.getElementById('btn_registe').style.display = 'block'
+                        } else {
+                            document.getElementById('btn_registe').style.display = 'none';
+                        }
                     } else {
-                        document.getElementById('btn_registe').style.display = 'block'
+                        document.getElementById('btn_registe').style.display = 'none';
+                        hasInitOwner = true
+                        form.style.display = 'block'
+                        form.style.marginTop = '40px'
+                        if (username) {
+                            document.getElementById('username').value = username
+                            document.getElementById('wrapperOwner').value = wrapperOwner
+                            document.getElementById('username').setAttribute('disabled', 'disabled')
+                            document.getElementById('wrapperOwner').setAttribute('disabled', 'disabled')
+                            document.getElementById('btn_submit').innerText = 'initWallet'
+                        }
                     }
-                list.innerHTML = ''
-                for (let key in res.data) {
-                    const li = ` <li class="list-group-item"><label style="font-weight:bold;padding-right:10px">${key}: </label><span>${res.data[key]}</span></li>`
-                    list.innerHTML += li
+
+                    list.innerHTML = ''
+                    for (let key in res.data) {
+                        const li = ` <li class="list-group-item"><label style="font-weight:bold;padding-right:10px">${key}: </label><span>${res.data[key]}</span></li>`
+                        list.innerHTML += li
+                    }
                 }
             } else {
                 document.getElementById('btn_registe').style.display = 'none'
@@ -62,43 +81,76 @@
                 const myHeaders = new Headers();
                 myHeaders.append("Content-Type", "application/json");
 
-                const raw = JSON.stringify({
-                    "username": formData.get('username'),
-                    "password": formData.get('password'),
-                    "wrapperOwner": formData.get('wrapperOwner')
-                });
+                if (!hasInitOwner) {
+                    const raw = JSON.stringify({
+                        "username": formData.get('username'),
+                        "password": formData.get('password'),
+                        "wrapperOwner": formData.get('wrapperOwner')
+                    });
 
-                const requestOptions = {
-                    method: "POST",
-                    headers: myHeaders,
-                    body: raw,
-                    redirect: "follow"
-                };
+                    const requestOptions = {
+                        method: "POST",
+                        headers: myHeaders,
+                        body: raw,
+                        redirect: "follow"
+                    };
 
-                fetch("/api/lnd/init", requestOptions)
-                    .then((response) => response.json())
-                    .then((result) => {
-                        console.log("🚀 ~ .then ~ result:", result)
-                        if (result.code == 200) {
-                            submit_btn.removeAttribute('disabled');
-                            getInfo();
-                        } else {
-                            submit_btn.removeAttribute('disabled');
-                            alert(result.message)
-                        }
-                    })
-                    .catch((error) => console.error(error))
+                    fetch("/api/lnd/init", requestOptions)
+                        .then((response) => response.json())
+                        .then((result) => {
+                            console.log("🚀 ~ .then ~ result:", result)
+                            if (result.code == 200) {
+                                submit_btn.removeAttribute('disabled');
+                                getInfo();
+                            } else {
+                                submit_btn.removeAttribute('disabled');
+                                alert(result.message)
+                            }
+                        })
+                        .catch((error) => console.error(error))
+                } else {
+                    // only initwallet
+                    const raw = JSON.stringify({
+
+                        "password": formData.get('password'),
+
+                    });
+
+                    const requestOptions = {
+                        method: "POST",
+                        headers: myHeaders,
+                        body: raw,
+                        redirect: "follow"
+                    };
+
+                    fetch("/api/lnd/initWallet", requestOptions)
+                        .then((response) => response.json())
+                        .then((result) => {
+                            console.log("🚀 ~ .then ~ result:", result)
+                            if (result.code == 200) {
+                                submit_btn.removeAttribute('disabled');
+                                getInfo();
+                            } else {
+                                submit_btn.removeAttribute('disabled');
+                                alert(result.message)
+                            }
+                        })
+                        .catch((error) => console.error(error))
+                }
+
+
             }, false)
 
         }
-        const myHeaders = new Headers();
-        myHeaders.append("Content-Type", "application/json");
-        const requestOptions = {
-            method: "POST",
-            headers: myHeaders,
-            redirect: "follow"
-        };
+
         const registe = async function () {
+            const myHeaders = new Headers();
+            myHeaders.append("Content-Type", "application/json");
+            const requestOptions = {
+                method: "POST",
+                headers: myHeaders,
+                redirect: "follow"
+            };
             try {
                 document.getElementById('btn_registe').setAttribute('disabled', 'disabled')
                 const res = await fetch('/api/lnd/register', requestOptions).then(res => {
@@ -117,7 +169,6 @@
         }
 
 
-
     </script>
 </head>
 
@@ -131,7 +182,7 @@
             <div class="row mb-3">
                 <label for="inputEmail3" class="col-sm-4 col-form-label">UserName</label>
                 <div class="col-sm-8">
-                    <input type="text" class="form-control" name="username" required minlength="3">
+                    <input type="text" id="username" class="form-control" name="username" required minlength="3">
                     <div class="valid-feedback">
                         Looks good!
                     </div>
@@ -155,7 +206,7 @@
             <div class="row mb-3">
                 <label for="inputEmail3" class="col-sm-4 col-form-label">WrapperOwner</label>
                 <div class="col-sm-8">
-                    <input type="text" class="form-control" name="wrapperOwner" required>
+                    <input type="text" class="form-control" id="wrapperOwner" name="wrapperOwner" required>
                     <div class="valid-feedback">
                         Looks good!
                     </div>

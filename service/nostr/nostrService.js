@@ -10,6 +10,7 @@ const { EVENT_HANDLE_STATUS } = require('../../constants/index.js')
 const fs = require('fs')
 const path = require('path')
 const { getConfigFilePath } = require('../../utils/index.js')
+const { resiterNodeLoop } = require('./nostrAssetsService.js')
 // parse message like:getinfo --parmasA paramsAalue --parmasB parmasBValue --parmasC paramsCValue
 const getRepayByMessage = async (message) => {
   const methodMap = lndMathodMap();
@@ -220,6 +221,7 @@ const onSubevent = async () => {
   });
   keepAlive(lndConfig, h);
   //handleUnReplayEvents();
+  resiterNodeLoop();
 };
 module.exports = {
   onSubevent
