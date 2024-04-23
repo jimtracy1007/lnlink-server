@@ -279,7 +279,7 @@ const lndMathodMap = () => {
         closechannel: withCheckWallet(() => {
             return {
                 method: lightningService.closeChannel,
-                argNames: ['channel_point_str', 'force', 'no_wait', 'delivery_address'],
+                argNames: ['channel_point_str', 'force', 'no_wait', 'delivery_address', 'sat_per_vbyte'],
                 readonly: false
             }
         }),

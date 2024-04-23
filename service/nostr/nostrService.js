@@ -93,7 +93,7 @@ const replayEvent = async (eventId, decryptContent, lndConfig, subFrom, isReadOn
         }
       }
     });
-    console.log(`Replay success at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}.`)
+    console.log(`Replay ${decryptContent} success at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}.`)
     if (retMsg) {
       const replayEvent = await execSendMessage({ message: retMsg, sendToNostrAddress: subFrom, robotPrivatekey: lndConfig.wrappersk, replayEventId: eventId }).catch(e => {
         console.log(e.message);

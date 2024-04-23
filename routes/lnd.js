@@ -98,8 +98,8 @@ router.post('/initOwner', async function (req, res) {
     if (!/^npub[a-z0-9]{59,}$/.test(wrapperOwner)) {
       throw new Error('wrapperOwner format error')
     }
-    const { lndConfigFilePath, macaroonPath } = getConfigFilePath()
-    if (fs.existsSync(macaroonPath) || fs.existsSync(lndConfigFilePath)) {
+    const { lndConfigFilePath } = getConfigFilePath()
+    if (fs.existsSync(lndConfigFilePath)) {
       throw new Error('You have already initialized')
     }
     const skBuffer = generateSecretKey();

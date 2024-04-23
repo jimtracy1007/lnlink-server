@@ -281,9 +281,17 @@ const lightningService = (client) => {
    * @param {string} options.channel_point_str - The channel point string in the format "funding_txid:output_index".
    * @returns {Promise<Object>} A promise that resolves with the result of closing the channel.
    */
-  const closeChannel = ({ channel_point_str, force = false, no_wait = false, delivery_address = '' }) => {
+  const closeChannel = ({ channel_point_str, force = false, no_wait = false, delivery_address, sat_per_vbyte }) => {
     const [funding_txid_str, output_index] = channel_point_str.split(':')
-    const call = client.closeChannel({ channel_point: { funding_txid_str, output_index: parseInt(output_index) }, force, no_wait, delivery_address })
+    let request = { channel_point: { funding_txid_str, output_index: parseInt(output_index) }, force, no_wait }
+    if (sat_per_vbyte) {
+      request.sat_per_vbyte = sat_per_vbyte
+    }
+    if (delivery_address && delivery_address !== 'undefined') {
+      request.delivery_address = delivery_address
+    }
+    console.log(request, typeof request.no_wait);
+    const call = client.closeChannel(request)
     return new Promise((resolve, reject) => {
       let ret = {
         code: -1,
@@ -306,6 +314,7 @@ const lightningService = (client) => {
 
       })
       call.on('end', function () {
+        console.log('end---->')
         if (ret.code === 0) {
           resolve(ret.data)
         } else {

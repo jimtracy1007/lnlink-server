@@ -23,3 +23,4 @@ test.js
 docker-compose-local.yml
 start.local.sh
 nodemon.json
+lndconfig.json

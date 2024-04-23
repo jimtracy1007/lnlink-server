@@ -38,9 +38,7 @@ const getChannelDetailFromMemopool = async (chan_id) => {
     let ret = null
     try {
         ret = await (await fetch(`${url}/${chan_id}`)).json();
-
     } catch (e) {
-        console.log(`🚀 ~ getChannelDetailFromMemopool ~ e`, e.message)
     }
     return ret
 }
