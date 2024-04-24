@@ -59,25 +59,6 @@ const errorCallback = () => {
     }
 }
 
-/* const wrapperInitWallet = async (args) => {
-    const { wallet_password } = args
-    const genSeedRet = await getWalletUnlockService().genSeed({
-    }).catch(e => {
-        console.log('🚀-->', e.message)
-    })
-    const ret = await getWalletUnlockService().initWallet({
-        wallet_password: Buffer.from(wallet_password),
-        cipher_seed_mnemonic: genSeedRet?.cipher_seed_mnemonic,
-        stateless_init: true
-    })
-    if (ret?.admin_macaroon) {
-        fs.writeFileSync(macaroonPath, ret.admin_macaroon, { flag: 'w' })
-
-    }
-    return ret
-
-
-} */
 
 const wrapperStop = async () => {
     await lightningService.stopDaemon()
@@ -125,7 +106,6 @@ const wrapperChangePasword = async (args) => {
 
 const wrapperConnectPeer = async (args) => {
     const { pubkey, host, perm, timeout } = args
-    console.log("🚀 ~ wrapperConnectPeer ~ host:", host)
     const ret = await lightningService.connectPeer({
         addr: {
             pubkey: pubkey,
@@ -381,7 +361,7 @@ const lndMathodMap = () => {
         nstopenchannel: async () => {
             return {
                 method: nstOpenChannel,
-                argNames: ['host', 'node_pubkey', 'local_funding_amount', 'push_sat', 'private', 'close_address'],
+                argNames: ['host', 'node_pubkey', 'local_funding_amount', 'push_sat', 'private', 'close_address', 'sat_per_vbyte'],
                 readonly: false
             }
         },

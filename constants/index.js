@@ -7,7 +7,8 @@ const CLIENT_TYPE = {
     WALLET_UNLOCKER: 2,
     STATE: 3,
     WALLET_KIT: 4,
-    SINGER: 5
+    SINGER: 5,
+    CHANIN_KIT: 6
 }
 const WALLET_STATE = {
     0: {

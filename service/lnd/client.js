@@ -6,6 +6,7 @@ const protoLoader = require('@grpc/proto-loader')
 const protoLightning = path.join(__dirname, '../../proto/lightning.proto')
 const walletkitProto = path.join(__dirname, '../../proto/walletkit.proto')
 const signerProto = path.join(__dirname, '../../proto/signrpc/signer.proto')
+const chainkitProto = path.join(__dirname, '../../proto/chainkit.proto')
 const { CLIENT_TYPE } = require('../../constants/index.js')
 
 const getClient = (clientType = CLIENT_TYPE.LN, { host, macaroonFilePath, macaroonStr, certFilePath }) => {
@@ -46,6 +47,11 @@ const getClient = (clientType = CLIENT_TYPE.LN, { host, macaroonFilePath, macaro
       const signerPackageDefinition = protoLoader.loadSync([protoLightning, signerProto], loaderOptions);
       const signrpc = grpc.loadPackageDefinition(signerPackageDefinition).signrpc;
       client = new signrpc.Signer(host, creds);
+      break;
+    case CLIENT_TYPE.CHANIN_KIT:
+      const chaninKitPackageDefinition = protoLoader.loadSync([protoLightning, chainkitProto], loaderOptions);
+      const chainrpc = grpc.loadPackageDefinition(chaninKitPackageDefinition).chainrpc;
+      client = new chainrpc.ChainKit(host, creds);
       break;
   }
   return client

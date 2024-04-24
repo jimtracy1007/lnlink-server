@@ -6,3 +6,4 @@ docker-compose.yml
 .DS_Store
 start.sh
 tsconfig.json
+.env.local

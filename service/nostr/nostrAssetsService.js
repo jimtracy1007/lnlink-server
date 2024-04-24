@@ -6,22 +6,19 @@ const fs = require('fs');
 const { nip19 } = require('nostr-tools')
 const { getConfigFilePath, sleep } = require('../../utils/index.js')
 const { execSendMessageAndReturn } = require('../../utils/nostrPool.js');
-const { WALLET_STATE } = require('../../constants/index.js');
+// const { WALLET_STATE } = require('../../constants/index.js');
 const dayjs = require('dayjs');
-let lndInstance = null;
-let lightningService = null;
+
+//let lightningService = null;
 let walletInstance = null;
 let walletUnlockerService = null;
 let walletStateService = null;
 const { lndConfigFilePath } = getConfigFilePath()
-
+const wrapperCache = require('../../utils/nodeCache.js')
 const getLightningService = () => {
-    if (lightningService == null) {
-        lndInstance = getlndInstance();
-        lightningService = lndInstance.getLightningService();
-    }
-    return lightningService
+    return getlndInstance().getLightningService();
 }
+
 const getWalletService = () => {
     if (walletUnlockerService == null) {
         walletInstance = getWalletInstance();
@@ -32,21 +29,10 @@ const getWalletService = () => {
 }
 
 
-
-const getChannelDetailFromMemopool = async (chan_id) => {
-    const isTestnet = process.env.NETWORK === 'testnet'
-    const url = isTestnet ? 'https://mempool.space/testnet/api/v1/lightning/channels' : 'https://mempool.space/api/v1/lightning/channels'
-    let ret = null
-    try {
-        ret = await (await fetch(`${url}/${chan_id}`)).json();
-    } catch (e) {
-    }
-    return ret
-}
 const getNSTClosedChannelList = async () => {
     const lightningService = getLightningService();
     const channelClosedListRet = await lightningService.closedChannels({});
-    const channelPromises = channelClosedListRet?.channels?.map(async channel => {
+    const list = channelClosedListRet?.channels?.map(channel => {
         let obj = {
             channelId: channel.chan_id,
             closeTx: channel.closing_tx_hash,
@@ -58,17 +44,16 @@ const getNSTClosedChannelList = async () => {
             open_initiator: channel.open_initiator,
             close_initiator: channel.close_initiator,
         }
-        const channleDetail = await getChannelDetailFromMemopool(channel.chan_id);
-        obj.closingDate = channleDetail?.closing_date ? new Date(channleDetail?.created).getTime() / 1000 : null;
+
         return obj
     })
-    const channelList = await Promise.all(channelPromises)
+    const channelList = list
     return channelList
 }
 const getOpenedChannelList = async () => {
     const lightningService = getLightningService();
     const channelListRet = await lightningService.listChannels({});
-    const channelPromises = channelListRet?.channels?.map(async channel => {
+    const list = channelListRet?.channels?.map(channel => {
         let obj = {
             channelId: channel.chan_id,
             remotePubkey: channel.remote_pubkey,
@@ -78,13 +63,10 @@ const getOpenedChannelList = async () => {
             remoteBalance: channel.remote_balance,
             active: channel.active
         }
-        const channleDetail = await getChannelDetailFromMemopool(channel.chan_id);
-        obj.createTime = channleDetail?.created ? new Date(channleDetail?.created).getTime() / 1000 : null;
+
         return obj
     })
-    const channelList = await Promise.all(channelPromises).catch(e => {
-        return []
-    })
+    const channelList = list
     return channelList
 }
 const getNSTChannelList = async () => {
@@ -110,18 +92,20 @@ const getNSTChannelList = async () => {
 const getNSTNodeInfo = async () => {
     const lndconfig = fs.existsSync(lndConfigFilePath) ? JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8')) : null
     const walletService = getWalletService();
-    //const rets = await Promise.allSettled([walletService.walletStateService.getState(), lightningService.walletBalance(), getNSTChannelList()])
     const walletState = await walletService.walletStateService.getState()
 
     let balance = {}
-    if (walletState?.state > 1) {
+    if (walletState?.state > 2) {
         const lightningService = getLightningService();
         balance = await lightningService.walletBalance()
     }
     const channelList = await getNSTChannelList()
+    const cacheInfo = await getCacheNodeInfo();
 
     const data = {
-        pubkey: lndconfig?.pubkey,
+        pubkey: cacheInfo?.identity_pubkey || lndconfig?.pubkey,
+        block_height: cacheInfo?.block_height || 0,
+        synced_to_chain: cacheInfo?.synced_to_chain || false,
         name: lndconfig?.username,
         status: walletState,
         owner: lndconfig?.wrapperOwner,
@@ -185,9 +169,8 @@ const receive = async (args) => {
 }
 
 const nstOpenChannel = async (args) => {
-    const { node_pubkey, host, amount } = args
+    const { node_pubkey, host, amount, sat_per_vbyte } = args
     const lightningService = getLightningService();
-
     const hadConnect = await isConnectPeer({ node_pubkey });
     if (!hadConnect) {
         await lightningService.connectPeer({
@@ -199,11 +182,14 @@ const nstOpenChannel = async (args) => {
             timeout: 30
         })
     }
-
-    const ret = await lightningService.openChannelSync({
+    let request = {
         node_pubkey: node_pubkey,
         local_funding_amount: amount
-    })
+    }
+    if (sat_per_vbyte) {
+        request.sat_per_vbyte = sat_per_vbyte
+    }
+    const ret = await lightningService.openChannelSync(request)
     return ret
 }
 
@@ -219,6 +205,35 @@ const getNSTNodeConfig = async () => {
     }
 }
 
+
+const combineNodeInfoAsync = async () => {
+    try {
+        const lightningService = getLightningService();
+        const walletService = getWalletService();
+        const walletState = await walletService.walletStateService.getState()
+        console.log('walletState?.state --->', walletState?.state)
+        const retInfo = walletState?.state > 2 ? await lightningService.getInfo() : {};
+        wrapperCache.set('nodeInfo', retInfo)
+        return retInfo
+    } catch (e) {
+        console.log('combineNodeInfo err--->', e.message)
+    }
+
+}
+
+const getCacheNodeInfo = async () => {
+    try {
+        const cacheInfo = wrapperCache.get('nodeInfo')
+        if (cacheInfo?.identity_pubkey) {
+            combineNodeInfoAsync();
+            return cacheInfo
+        }
+        const retInfo = await combineNodeInfoAsync();
+        return retInfo
+    } catch (e) {
+        console.log('getCacheInfo err--->', e.message)
+    }
+}
 const registerNode = async () => {
     try {
         console.log('start register node')
@@ -226,15 +241,18 @@ const registerNode = async () => {
         const callRegiste = async () => {
             const lightningService = getLightningService();
             const user = fs.existsSync(lndConfigFilePath) ? JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8')) : null
-            const refInfo = await lightningService.getInfo();
+            const refInfo = await getCacheNodeInfo();
             const nodepubkey = refInfo?.identity_pubkey
-
+            if (!nodepubkey) {
+                throw new Error('nodepubkey is null')
+            }
             const sk = user.wrappersk
             const owner = user.wrapperOwner
             const wrapper = user.wrapperNostrAddr
             const name = user.username
 
             const msgStr = `${nodepubkey}_${wrapper}_${owner}_${name}`
+
 
             const signatureRet = await lightningService.signMessage({
                 msg: Buffer.from(msgStr),
@@ -275,15 +293,10 @@ const registerNode = async () => {
             if (walletState?.state > 2) {
                 console.log(`🚀Current walletState:${walletState?.state},start register--${dayjs().format('YYYY-MM-DD HH:mm:ss')}`)
                 registerRet = await callRegiste();
-                if (!registerRet) {
-                    console.log(`register node fail,will retry after 5s.`)
-                    await sleep(2000);
-                    continue;
-                } else {
+                if (registerRet) {
                     console.log(`register node success`, registerRet)
                     break;
                 }
-
             }
             console.log(`wallet current state is ${walletState?.state}, min wallet state is 3, will retry after 5s.`)
             await sleep(5000);
@@ -305,13 +318,19 @@ const registerNode = async () => {
 
 const resiterNodeLoop = async () => {
     clearInterval(global.registeNodeTimer);
-    global.registeNodeTimer = setInterval(async () => {
-        const registeRet = await registerNode()
+    const fnRegisterNode = async () => {
+        const registeRet = await registerNode().catch(e => {
+            console.log(`Loop Register node err--->`, e.message)
+        })
         if (registeRet?.code !== 0) {
-            console.log(`Register node err--->,will retry after 1 min`, registeRet?.message)
+            console.log(`Loop Register node err--->,will retry after 1 min`, registeRet?.message)
         } else {
-            console.log(`Register node success---> will retry after 1 min`)
+            console.log(`Loop Register node success---> will retry after 1 min`)
         }
+    }
+    fnRegisterNode();
+    global.registeNodeTimer = setInterval(() => {
+        fnRegisterNode()
     }, 1000 * 60 * 1)
 }
 
@@ -323,6 +342,9 @@ const wrapperInitWallet = async (args) => {
     }).catch(e => {
         console.log('🚀-->', e.message)
     })
+    if (genSeedRet?.cipher_seed_mnemonic) {
+        wrapperCache.set('cipherSeedMnemonic', genSeedRet?.cipher_seed_mnemonic, 60 * 60)
+    }
     const ret = await walletUnlockerService.initWallet({
         wallet_password: Buffer.from(wallet_password),
         cipher_seed_mnemonic: genSeedRet?.cipher_seed_mnemonic,
@@ -345,22 +367,24 @@ const nstInitWallet = async (args) => {
         throw new Error('Password length must be 8.')
     }
     const { lndConfigFilePath, macaroonPath } = getConfigFilePath()
-    if (fs.existsSync(macaroonPath)) {
-        throw new Error('You have already initialized.')
-    }
     if (!fs.existsSync(lndConfigFilePath)) {
         throw new Error('Please call initOwner first.')
+    }
+    if (fs.existsSync(macaroonPath)) {
+        throw new Error('You have already initialized.')
     }
     await wrapperInitWallet({
         wallet_password: passwordToStr
     })
-    //console.log('Init wallet success,will register node async')
-    const registeRet = await registerNode();
-    if (registeRet?.code !== 0) {
-        throw new Error('Register node failed.')
+    registerNode();
+    const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
+    lndConfig.hasInitWallet = true
+    fs.writeFileSync(lndConfigFilePath, JSON.stringify(lndConfig, null, 2));
+    const cipherSeedMnemonic = wrapperCache.get('cipherSeedMnemonic');
+    return {
+        message: 'Init wallet success.',
+        cipherSeedMnemonic
     }
-    //resiterNodeLoop();
-    return registeRet
 }
 
 module.exports = {
