@@ -123,6 +123,7 @@ const getNSTPendingChannelList = async () => {
 }
 
 const isConnectPeer = async ({ node_pubkey }) => {
+    const lightningService = getLightningService();
     const retListpeers = await lightningService.listPeers({});
     return retListpeers?.peers?.find(peer => peer.pub_key === node_pubkey)
 }
