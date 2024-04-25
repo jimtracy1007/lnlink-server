@@ -194,7 +194,7 @@ const nstOpenChannel = async (args) => {
         request.fund_max = fund_max
         request.local_funding_amount = 0
     }
-    console.log('request', request);
+    //console.log('request', request);
     const ret = await lightningService.openChannelSync(request)
     return ret
 }
