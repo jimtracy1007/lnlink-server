@@ -393,6 +393,27 @@ const nstInitWallet = async (args) => {
     }
 }
 
+const nstSendCoins = async (args) => {
+    const { addr, amount, sat_per_vbyte, send_all } = args
+    const lightningService = getLightningService();
+
+    const request = {
+        addr,
+    }
+    if (amount) {
+        request.amount = amount
+    }
+    if (sat_per_vbyte) {
+        request.sat_per_vbyte = sat_per_vbyte
+    }
+    if (send_all) {
+        request.send_all = send_all
+    }
+    console.log('request', request);
+    const ret = await lightningService.sendCoins(request)
+    return ret
+}
+
 module.exports = {
     send,
     receive,
@@ -405,5 +426,7 @@ module.exports = {
     registerNode,
     wrapperInitWallet,
     nstInitWallet,
-    resiterNodeLoop
+    resiterNodeLoop,
+    nstSendCoins
+
 }

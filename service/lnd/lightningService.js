@@ -503,6 +503,18 @@ const lightningService = (client) => {
     })
   }
 
+  const sendCoins = (request) => {
+    return new Promise((resolve, reject) => {
+      client.sendCoins(request, function (err, response) {
+        if (err) {
+          reject(err)
+          return
+        }
+        resolve(convertBuffers(response))
+      });
+    })
+  }
+
   return {
     addInvoice,
     listInvoices,
@@ -529,7 +541,8 @@ const lightningService = (client) => {
     stopDaemon,
     getTransactions,
     signMessage,
-    verifyMessage
+    verifyMessage,
+    sendCoins
   }
 
 }

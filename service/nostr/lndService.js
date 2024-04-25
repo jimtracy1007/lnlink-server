@@ -6,7 +6,7 @@ const getWalletInstance = require('../walletUnlocker/instance.js')
 const getlndInstance = require('../lnd/instance.js');
 const { WALLET_STATE } = require('../../constants/index.js');
 const { getConfigFilePath } = require('../../utils/index.js')
-const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelList, getNSTClosedChannelList, nstOpenChannel, getNSTNodeConfig, wrapperInitWallet, nstInitWallet } = require('./nostrAssetsService.js')
+const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelList, getNSTClosedChannelList, nstOpenChannel, getNSTNodeConfig, wrapperInitWallet, nstInitWallet, nstSendCoins } = require('./nostrAssetsService.js')
 let lightningService = null;
 let lndInstance = null;
 let walletUnlockerService = null
@@ -378,9 +378,14 @@ const lndMathodMap = () => {
                 argNames: [],
                 readonly: false
             }
+        },
+        nstsendcoins: async () => {
+            return {
+                method: nstSendCoins,
+                argNames: ['addr', 'amount', 'sat_per_vbyte', 'send_all'],
+                readonly: false
+            }
         }
-
-
     }
 }
 module.exports = {
