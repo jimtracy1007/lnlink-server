@@ -361,7 +361,7 @@ const lndMathodMap = () => {
         nstopenchannel: async () => {
             return {
                 method: nstOpenChannel,
-                argNames: ['host', 'node_pubkey', 'local_funding_amount', 'push_sat', 'private', 'close_address', 'sat_per_vbyte'],
+                argNames: ['host', 'node_pubkey', 'amount', 'push_sat', 'private', 'close_address', 'sat_per_vbyte', 'fund_max'],
                 readonly: false
             }
         },

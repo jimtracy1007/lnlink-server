@@ -170,7 +170,7 @@ const receive = async (args) => {
 }
 
 const nstOpenChannel = async (args) => {
-    const { node_pubkey, host, amount, sat_per_vbyte } = args
+    const { node_pubkey, host, amount, sat_per_vbyte, fund_max } = args
     const lightningService = getLightningService();
     const hadConnect = await isConnectPeer({ node_pubkey });
     if (!hadConnect) {
@@ -185,11 +185,16 @@ const nstOpenChannel = async (args) => {
     }
     let request = {
         node_pubkey: node_pubkey,
-        local_funding_amount: amount
+        local_funding_amount: amount,
     }
     if (sat_per_vbyte) {
         request.sat_per_vbyte = sat_per_vbyte
     }
+    if (fund_max) {
+        request.fund_max = fund_max
+        request.local_funding_amount = 0
+    }
+    console.log('request', request);
     const ret = await lightningService.openChannelSync(request)
     return ret
 }
