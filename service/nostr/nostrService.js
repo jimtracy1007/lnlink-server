@@ -172,7 +172,7 @@ const keepAlive = (lndConfig, h) => {
     } catch (error) {
       console.error('Failed to send heartbeat:', error);
     }
-  }, 60 * 1000);
+  }, 30 * 1000);
 
   process.on('beforeExit', () => clearInterval(heartbeatIntervalId));
 };
@@ -213,18 +213,21 @@ const onSubevent = async () => {
         parseEvent(event, lndConfig, subFrom)
       },
       onerror: async (err) => {
-        console.log(`Relay connection error at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}:${err.message}`);
-        clearTimeout(timer);
-        timer = setTimeout(() => {
-          relayConnect()
-        }, 50);
-      },
-      onclose: (reason) => {
-        console.log(`relay connection closed at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}:${reason}`);
+        console.log(`Onerror:Relay connection error at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}:${err.message}`);
         clearTimeout(timer);
         timer = setTimeout(async () => {
-          relayConnect()
-        }, 50);
+          await relayConnect().catch(e => {
+            console.log('relayConnect error', e.message)
+          })
+        }, 500);
+      },
+      onclose: (reason) => {
+        console.log(`Onclose:relay connection closed at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}:${reason}`);
+        setTimeout(async () => {
+          await relayConnect().catch(e => {
+            console.log('relayConnect error', e.message)
+          })
+        }, 500);
       },
     })
   }
@@ -232,7 +235,6 @@ const onSubevent = async () => {
     console.log('relayConnect error', e.message)
   });
   keepAlive(lndConfig, h);
-  //handleUnReplayEvents();
   resiterNodeLoop();
 };
 module.exports = {

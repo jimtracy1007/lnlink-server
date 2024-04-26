@@ -1,6 +1,6 @@
 {
   "name": "lnd-api",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "start:local": "dotenv -e .env.local nodemon ./bin/www",
@@ -23,8 +23,9 @@
     "long": "^5.2.3",
     "morgan": "~1.9.1",
     "node-cache": "^5.1.2",
-    "nostr-tools": "^2.3.1",
+    "nostr-tools": "^2.5.1",
     "pug": "^2.0.4",
+    "reconnecting-websocket": "^4.4.0",
     "sqlite": "^5.1.1",
     "sqlite3": "^5.1.7",
     "ws": "^8.16.0"

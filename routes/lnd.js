@@ -13,8 +13,8 @@ const { REISTE_ROBOT_ADDR } = require('../constants/index')
 const init = async function (username, password, wrapperOwner, registeRobot) {
   const passwordToStr = password?.toString()
   try {
-    if (passwordToStr && passwordToStr.length !== 8) {
-      throw new Error('password length must be 8.')
+    if (passwordToStr && passwordToStr.length < 8) {
+      throw new Error('Password length must be at least 8 characters')
     }
     if (!username?.trim() || !passwordToStr || !wrapperOwner?.trim()) {
       throw new Error('username or password or wrapperOwner is required')

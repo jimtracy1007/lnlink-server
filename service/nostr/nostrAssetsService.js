@@ -130,7 +130,7 @@ const isConnectPeer = async ({ node_pubkey }) => {
 
 const send = async (args) => {
 
-    const { invoice, node_pubkey, host } = args
+    const { invoice, node_pubkey, host, withinfo } = args
     const lightningService = getLightningService();
     if (node_pubkey && host) {
         const hadConnect = await isConnectPeer({ node_pubkey });
@@ -147,6 +147,10 @@ const send = async (args) => {
     }
 
     const ret = await lightningService.sendPaymentSync({ payment_request: invoice })
+    if (withinfo) {
+        const nodeinfo = await getNSTNodeInfo();
+        ret.nodeInfo = nodeinfo
+    }
     return ret
 }
 const receive = async (args) => {
@@ -170,7 +174,7 @@ const receive = async (args) => {
 }
 
 const nstOpenChannel = async (args) => {
-    const { node_pubkey, host, amount, sat_per_vbyte, fund_max } = args
+    const { node_pubkey, host, amount, sat_per_vbyte, fund_max, withinfo } = args
     const lightningService = getLightningService();
     const hadConnect = await isConnectPeer({ node_pubkey });
     if (!hadConnect) {
@@ -196,6 +200,10 @@ const nstOpenChannel = async (args) => {
     }
     //console.log('request', request);
     const ret = await lightningService.openChannelSync(request)
+    if (withinfo) {
+        const nodeinfo = await getNSTNodeInfo();
+        ret.nodeInfo = nodeinfo
+    }
     return ret
 }
 
@@ -302,6 +310,10 @@ const registerNode = async () => {
                 if (registerRet) {
                     console.log(`register node success`, registerRet)
                     break;
+                } else {
+                    console.log(`registe failed`)
+                    await sleep(5000)
+                    continue;
                 }
             }
             console.log(`wallet current state is ${walletState?.state}, min wallet state is 3, will retry after 5s.`)
@@ -334,9 +346,13 @@ const resiterNodeLoop = async () => {
             console.log(`Loop Register node success---> will retry after 1 min`)
         }
     }
-    fnRegisterNode();
+    fnRegisterNode().catch(e => {
+        console.log('Register error:', e.message)
+    });
     global.registeNodeTimer = setInterval(() => {
-        fnRegisterNode()
+        fnRegisterNode().catch(e => {
+            console.log('Register loop error:', e.message)
+        })
     }, 1000 * 60 * 1)
 }
 
@@ -364,13 +380,13 @@ const wrapperInitWallet = async (args) => {
 }
 
 const nstInitWallet = async (args) => {
-    const { password } = args
+    const { password, withinfo } = args
     if (!password) {
         throw new Error('Password is null.')
     }
     const passwordToStr = password?.toString()
-    if (passwordToStr && passwordToStr.length !== 8) {
-        throw new Error('Password length must be 8.')
+    if (passwordToStr && passwordToStr.length < 8) {
+        throw new Error('Password length must be at least 8 characters.')
     }
     const { lndConfigFilePath, macaroonPath } = getConfigFilePath()
     if (!fs.existsSync(lndConfigFilePath)) {
@@ -387,14 +403,18 @@ const nstInitWallet = async (args) => {
     lndConfig.hasInitWallet = true
     fs.writeFileSync(lndConfigFilePath, JSON.stringify(lndConfig, null, 2));
     const cipherSeedMnemonic = wrapperCache.get('cipherSeedMnemonic');
-    return {
+    const ret = {
         message: 'Init wallet success.',
         cipherSeedMnemonic
     }
+    if (withinfo) {
+        ret.nodeInfo = await getNSTNodeInfo();
+    }
+    return ret
 }
 
 const nstSendCoins = async (args) => {
-    const { addr, amount, sat_per_vbyte, send_all } = args
+    const { addr, amount, sat_per_vbyte, send_all, withinfo } = args
     const lightningService = getLightningService();
 
     const request = {
@@ -409,11 +429,66 @@ const nstSendCoins = async (args) => {
     if (send_all) {
         request.send_all = send_all
     }
-    console.log('request', request);
     const ret = await lightningService.sendCoins(request)
+    if (withinfo) {
+        const nodeinfo = await getNSTNodeInfo();
+        ret.nodeInfo = nodeinfo
+    }
     return ret
 }
 
+const nstCloseChannel = async (args) => {
+    const lightningService = getLightningService();
+    const { withinfo, ...params } = args
+    const closeRet = await lightningService.closeChannel(params);
+    if (withinfo) {
+        const nodeinfo = await getNSTNodeInfo();
+        closeRet.nodeInfo = nodeinfo
+    }
+    return closeRet
+}
+const nstConnectPeer = async (args) => {
+    const { pubkey, host, perm, timeout, withinfo } = args
+    const lightningService = getLightningService();
+    const ret = await lightningService.connectPeer({
+        addr: {
+            pubkey: pubkey,
+            host: host
+        },
+        perm: perm || false,
+        timeout: timeout || 30
+    })
+    if (withinfo) {
+        const nodeinfo = await getNSTNodeInfo();
+        ret.nodeInfo = nodeinfo
+    }
+    return ret
+}
+
+const nstUnlock = async (args) => {
+    const { wallet_password, withinfo } = args
+    const retChangePassword = await getWalletUnlockService().changePassword({
+        current_password: Buffer.from(wallet_password),
+        new_password: Buffer.from(wallet_password),
+        stateless_init: process.env.DEBUG == 'true' ? false : true
+    })
+    if (retChangePassword?.admin_macaroon) {
+        fs.writeFileSync(macaroonPath, retChangePassword.admin_macaroon, { flag: 'w' })
+        lndInstance = getlndInstance();
+        lightningService = lndInstance.getLightningService();
+    }
+    /* const ret = await walletUnlockerService.unlockWallet({
+        wallet_password: Buffer.from(wallet_password)
+    }) */
+    const ret = {
+        msg: 'Unlock success.'
+    }
+    if (withinfo) {
+        const nodeinfo = await getNSTNodeInfo();
+        ret.nodeInfo = nodeinfo
+    }
+    return ret
+}
 module.exports = {
     send,
     receive,
@@ -427,6 +502,8 @@ module.exports = {
     wrapperInitWallet,
     nstInitWallet,
     resiterNodeLoop,
-    nstSendCoins
-
+    nstSendCoins,
+    nstCloseChannel,
+    nstConnectPeer,
+    nstUnlock
 }

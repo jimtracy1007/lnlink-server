@@ -6,7 +6,9 @@ const getWalletInstance = require('../walletUnlocker/instance.js')
 const getlndInstance = require('../lnd/instance.js');
 const { WALLET_STATE } = require('../../constants/index.js');
 const { getConfigFilePath } = require('../../utils/index.js')
-const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelList, getNSTClosedChannelList, nstOpenChannel, getNSTNodeConfig, wrapperInitWallet, nstInitWallet, nstSendCoins } = require('./nostrAssetsService.js')
+const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelList,
+    getNSTClosedChannelList, nstOpenChannel, getNSTNodeConfig, wrapperInitWallet,
+    nstInitWallet, nstSendCoins, nstCloseChannel, nstConnectPeer, nstUnlock } = require('./nostrAssetsService.js')
 let lightningService = null;
 let lndInstance = null;
 let walletUnlockerService = null
@@ -49,16 +51,6 @@ const withCheckWallet = (method) => {
     }
 }
 
-const errorCallback = () => {
-    return {
-        method: async () => {
-            return 'You need to execute lnd initwallet first'
-        },
-        argNames: [],
-        readonly: true
-    }
-}
-
 
 const wrapperStop = async () => {
     await lightningService.stopDaemon()
@@ -67,25 +59,7 @@ const wrapperStop = async () => {
     return { msg: 'Stop success. You can run lnd unlock to unlock an existing wallet,or lnd changepassword to change password of an existing wallet' }
 }
 
-const wrapperUnlock = async (args) => {
-    const { wallet_password } = args
-    const retChangePassword = await getWalletUnlockService().changePassword({
-        current_password: Buffer.from(wallet_password),
-        new_password: Buffer.from(wallet_password),
-        stateless_init: process.env.DEBUG == 'true' ? false : true
-    })
-    if (retChangePassword?.admin_macaroon) {
-        fs.writeFileSync(macaroonPath, retChangePassword.admin_macaroon, { flag: 'w' })
-        lndInstance = getlndInstance();
-        lightningService = lndInstance.getLightningService();
-    }
-    /* const ret = await walletUnlockerService.unlockWallet({
-        wallet_password: Buffer.from(wallet_password)
-    }) */
-    return {
-        msg: 'Unlock success.'
-    }
-}
+
 
 const wrapperChangePasword = async (args) => {
     const { current_password, new_password } = args
@@ -104,26 +78,6 @@ const wrapperChangePasword = async (args) => {
     }
 }
 
-const wrapperConnectPeer = async (args) => {
-    const { pubkey, host, perm, timeout } = args
-    const ret = await lightningService.connectPeer({
-        addr: {
-            pubkey: pubkey,
-            host: host
-        },
-        perm: perm || false,
-        timeout: timeout || 30
-    })
-    return ret
-}
-/* const wrapperOpenChanel = async (args) => {
-    const { node_pubkey, local_funding_amount } = args
-    console.log("🚀 ~ wrapperOpenChanel ~ node_pubkey:", node_pubkey)
-    const retNodeInfo = await lightningService.getNodeInfo({
-        pub_key: node_pubkey
-    })
-    return retNodeInfo
-} */
 const lndMathodMap = () => {
 
     return {
@@ -136,7 +90,7 @@ const lndMathodMap = () => {
         },
         unlock: async () => {
             return {
-                method: wrapperUnlock,
+                method: nstUnlock,
                 argNames: ['wallet_password'],
                 readonly: false
             }
@@ -258,7 +212,7 @@ const lndMathodMap = () => {
         }),
         closechannel: withCheckWallet(() => {
             return {
-                method: lightningService.closeChannel,
+                method: nstCloseChannel,
                 argNames: ['channel_point_str', 'force', 'no_wait', 'delivery_address', 'sat_per_vbyte'],
                 readonly: false
             }
@@ -300,7 +254,7 @@ const lndMathodMap = () => {
         }),
         connectpeer: withCheckWallet(() => {
             return {
-                method: wrapperConnectPeer,
+                method: nstConnectPeer,
                 argNames: ['pubkey', 'host', 'perm', 'timeout'],
                 readonly: false
             }
