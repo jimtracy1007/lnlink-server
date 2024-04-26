@@ -15,7 +15,6 @@ volumes
 TODO.txt
 files/*.macaroon.*
 files/lndconfig.json
-lnd.db
 files_bk
 test.js
 *.puml
