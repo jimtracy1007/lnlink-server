@@ -1,6 +1,6 @@
 
 const { SimplePool, nip04, useWebSocketImplementation, finalizeEvent } = require('nostr-tools')
-const NSTWebsocket = require('./websocket.js');
+const NSTWebsocket = require('ws');
 useWebSocketImplementation(NSTWebsocket)
 const dayjs = require("dayjs");
 const pool = new SimplePool({ getTimeout: 20 * 1000 })

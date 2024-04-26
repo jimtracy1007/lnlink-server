@@ -6,6 +6,7 @@ const fs = require('fs');
 const { nip19 } = require('nostr-tools')
 const { getConfigFilePath, sleep } = require('../../utils/index.js')
 const { execSendMessageAndReturn } = require('../../utils/nostrPool.js');
+const packageJSON = require('../../package.json');
 // const { WALLET_STATE } = require('../../constants/index.js');
 const dayjs = require('dayjs');
 
@@ -101,7 +102,7 @@ const getNSTNodeInfo = async () => {
     }
     const channelList = await getNSTChannelList()
     const cacheInfo = await getCacheNodeInfo();
-
+    const version = packageJSON.version
     const data = {
         pubkey: cacheInfo?.identity_pubkey || lndconfig?.pubkey,
         block_height: cacheInfo?.block_height || 0,
@@ -110,7 +111,8 @@ const getNSTNodeInfo = async () => {
         status: walletState,
         owner: lndconfig?.wrapperOwner,
         balance: balance,
-        channelList
+        channelList,
+        version
     }
     return data
 }
