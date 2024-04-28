@@ -469,7 +469,8 @@ const nstConnectPeer = async (args) => {
 
 const nstUnlock = async (args) => {
     const { wallet_password, withinfo } = args
-    const retChangePassword = await getWalletUnlockService().changePassword({
+    const { walletUnlockerService } = getWalletService();
+    const retChangePassword = await walletUnlockerService.changePassword({
         current_password: Buffer.from(wallet_password),
         new_password: Buffer.from(wallet_password),
         stateless_init: process.env.DEBUG == 'true' ? false : true
