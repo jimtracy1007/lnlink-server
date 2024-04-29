@@ -6,7 +6,6 @@ const dayjs = require("dayjs");
 const pool = new SimplePool({ getTimeout: 20 * 1000 })
 let relays = ['wss://dev-relay.nostrassets.com']
 
-// 构建event
 
 const buildEvent = async ({ message, kind = 4, targetPubkey, privateKey, tags }) => {
     if (!message) {
@@ -44,7 +43,7 @@ async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey, k
         tags: tags,
     });
     const publishPromises = pool.publish(relays, event);
-    await Promise.any(publishPromises)
+    const ret = await Promise.any(publishPromises)
     return event
 }
 
