@@ -10,10 +10,6 @@ const packageJSON = require('../../package.json');
 // const { WALLET_STATE } = require('../../constants/index.js');
 const dayjs = require('dayjs');
 
-//let lightningService = null;
-let walletInstance = null;
-let walletUnlockerService = null;
-let walletStateService = null;
 const { lndConfigFilePath } = getConfigFilePath()
 const wrapperCache = require('../../utils/nodeCache.js')
 const getLightningService = () => {
@@ -21,14 +17,11 @@ const getLightningService = () => {
 }
 
 const getWalletService = () => {
-    if (walletUnlockerService == null) {
-        walletInstance = getWalletInstance();
-        walletUnlockerService = walletInstance.getWalletUnlockerService();
-        walletStateService = walletInstance.getStateService();
-    }
+    const walletInstance = getWalletInstance();
+    const walletUnlockerService = walletInstance.getWalletUnlockerService();
+    const walletStateService = walletInstance.getStateService();
     return { walletUnlockerService, walletStateService }
 }
-
 
 const getNSTClosedChannelList = async () => {
     const lightningService = getLightningService();
@@ -476,13 +469,9 @@ const nstUnlock = async (args) => {
         stateless_init: process.env.DEBUG == 'true' ? false : true
     })
     if (retChangePassword?.admin_macaroon) {
+        const { macaroonPath } = getConfigFilePath()
         fs.writeFileSync(macaroonPath, retChangePassword.admin_macaroon, { flag: 'w' })
-        lndInstance = getlndInstance();
-        lightningService = lndInstance.getLightningService();
     }
-    /* const ret = await walletUnlockerService.unlockWallet({
-        wallet_password: Buffer.from(wallet_password)
-    }) */
     const ret = {
         msg: 'Unlock success.'
     }

@@ -9,27 +9,20 @@ const { getConfigFilePath } = require('../../utils/index.js')
 const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelList,
     getNSTClosedChannelList, nstOpenChannel, getNSTNodeConfig, wrapperInitWallet,
     nstInitWallet, nstSendCoins, nstCloseChannel, nstConnectPeer, nstUnlock } = require('./nostrAssetsService.js')
-let lightningService = null;
-let lndInstance = null;
-let walletUnlockerService = null
-let walletStateService = null
+
 const { macaroonPath } = getConfigFilePath()
 
 const getWalletUnlockService = () => {
-    if (walletUnlockerService) {
-        return walletUnlockerService
-    }
-    walletUnlockerService = getWalletInstance().getWalletUnlockerService()
+    const walletUnlockerService = getWalletInstance().getWalletUnlockerService()
     return walletUnlockerService
 }
 const getWalletStateService = () => {
-    if (walletStateService) {
-        return walletStateService
-    }
-    walletStateService = getWalletInstance().getStateService()
+    const walletStateService = getWalletInstance().getStateService()
     return walletStateService
 }
-
+const lightningService = () => {
+    return getlndInstance().getLightningService();
+}
 const wrapperState = async () => {
     const ret = await getWalletStateService().getState()
     return ret?.state !== undefined ? WALLET_STATE[ret.state] : 'GetState error. Please try again later'
@@ -38,10 +31,6 @@ const checkWallet = async () => {
     const ret = await getWalletStateService().getState()
     if (!Number(ret?.state)) {
         throw new Error('You need to initwallet first.')
-    }
-    if (!lndInstance) {
-        lndInstance = getlndInstance();
-        lightningService = lndInstance.getLightningService();
     }
 }
 const withCheckWallet = (method) => {
@@ -53,13 +42,9 @@ const withCheckWallet = (method) => {
 
 
 const wrapperStop = async () => {
-    await lightningService.stopDaemon()
-    lndInstance = null;
-    lightningService = null;
+    await lightningService().stopDaemon()
     return { msg: 'Stop success. You can run lnd unlock to unlock an existing wallet,or lnd changepassword to change password of an existing wallet' }
 }
-
-
 
 const wrapperChangePasword = async (args) => {
     const { current_password, new_password } = args
@@ -69,8 +54,6 @@ const wrapperChangePasword = async (args) => {
     })
     if (ret?.admin_macaroon) {
         fs.writeFileSync(macaroonPath, ret.admin_macaroon, { flag: 'w' })
-        lndInstance = getlndInstance();
-        lightningService = lndInstance.getLightningService();
     }
     return {
         ...ret,
@@ -79,7 +62,6 @@ const wrapperChangePasword = async (args) => {
 }
 
 const lndMathodMap = () => {
-
     return {
         initwallet: async () => {
             return {
@@ -118,14 +100,14 @@ const lndMathodMap = () => {
         }),
         getinfo: withCheckWallet(() => {
             return {
-                method: lightningService.getInfo,
+                method: lightningService().getInfo,
                 argNames: [],
                 readonly: true
             }
         }),
         getchaninfo: withCheckWallet(() => {
             return {
-                method: lightningService.getChanInfo,
+                method: lightningService().getChanInfo,
                 argNames: ['chan_id'],
                 readonly: true
             }
@@ -133,14 +115,14 @@ const lndMathodMap = () => {
 
         lookupinvoice: withCheckWallet(() => {
             return {
-                method: lightningService.lookupInvoice,
+                method: lightningService().lookupInvoice,
                 argNames: ['r_hash'],
                 readonly: true
             }
         }),
         listinvoices: withCheckWallet(() => {
             return {
-                method: lightningService.listInvoices,
+                method: lightningService().listInvoices,
                 argNames: ['pending_only', 'index_offset', 'num_max_invoices', 'reversed', 'creation_date_start', 'creation_date_end'],
                 readonly: true
             }
@@ -148,35 +130,35 @@ const lndMathodMap = () => {
 
         listpayments: withCheckWallet(() => {
             return {
-                method: lightningService.listPayments,
+                method: lightningService().listPayments,
                 argNames: ['include_incomplete', 'index_offset', 'max_payments', 'reversed', 'count_total_payments', 'creation_date_start'],
                 readonly: true
             }
         }),
         channelbalance: withCheckWallet(() => {
             return {
-                method: lightningService.channelBalance,
+                method: lightningService().channelBalance,
                 argNames: [],
                 readonly: true
             }
         }),
         walletbalance: withCheckWallet(() => {
             return {
-                method: lightningService.walletBalance,
+                method: lightningService().walletBalance,
                 argNames: [],
                 readonly: true
             }
         }),
         pendingchannels: withCheckWallet(() => {
             return {
-                method: lightningService.pendingChannels,
+                method: lightningService().pendingChannels,
                 argNames: ['include_raw_tx'],
                 readonly: true
             }
         }),
         newaddress: withCheckWallet(() => {
             return {
-                method: lightningService.newAddress,
+                method: lightningService().newAddress,
                 argNames: ['type'],
                 readonly: true
             }
@@ -184,28 +166,28 @@ const lndMathodMap = () => {
 
         addinvoice: withCheckWallet(() => {
             return {
-                method: lightningService.addInvoice,
+                method: lightningService().addInvoice,
                 argNames: ['invoice'],
                 readonly: true
             }
         }),
         decodepayreq: withCheckWallet(() => {
             return {
-                method: lightningService.decodePayReq,
+                method: lightningService().decodePayReq,
                 argNames: ['pay_req'],
                 readonly: true
             }
         }),
         sendpayment: withCheckWallet(() => {
             return {
-                method: lightningService.sendPaymentSync,
+                method: lightningService().sendPaymentSync,
                 argNames: ['payment_request'],
                 readonly: false
             }
         }),
         openchannel: withCheckWallet(() => {
             return {
-                method: lightningService.openChannelSync,
+                method: lightningService().openChannelSync,
                 argNames: ['node_pubkey', 'local_funding_amount', 'push_sat', 'private', 'min_htlc_msat', 'remote_csv_delay', 'min_confs', 'spend_unconfirmed', 'close_address'],
                 readonly: false
             }
@@ -219,35 +201,35 @@ const lndMathodMap = () => {
         }),
         batchopenchannel: withCheckWallet(() => {
             return {
-                method: lightningService.batchOpenChannel,
+                method: lightningService().batchOpenChannel,
                 argNames: ['channels', 'spend_unconfirmed', 'target_conf', 'min_confs', 'sat_per_vbyte', 'label'],
                 readonly: false
             }
         }),
         bakemacarnoon: withCheckWallet(() => {
             return {
-                method: lightningService.bakeMacaroon,
+                method: lightningService().bakeMacaroon,
                 argNames: ['permissions', 'root_key_id', 'allow_external_permissions'],
                 readonly: false
             }
         }),
         listpermissions: withCheckWallet(() => {
             return {
-                method: lightningService.listPermissions,
+                method: lightningService().listPermissions,
                 argNames: [],
                 readonly: true
             }
         }),
         listchannels: withCheckWallet(() => {
             return {
-                method: lightningService.listChannels,
+                method: lightningService().listChannels,
                 argNames: [],
                 readonly: true
             }
         }),
         listpeers: withCheckWallet(() => {
             return {
-                method: lightningService.listPeers,
+                method: lightningService().listPeers,
                 argNames: [],
                 readonly: true
             }
@@ -262,7 +244,7 @@ const lndMathodMap = () => {
         getnodeinfo: withCheckWallet(() => {
 
             return {
-                method: lightningService.getNodeInfo,
+                method: lightningService().getNodeInfo,
                 argNames: ['pub_key'],
                 readonly: true
             }
