@@ -56,7 +56,7 @@ function build() {
 
         # Create environment file from a template
         env_file="./docker/$i.env"
-        template_file="./docker/env.sample"
+        template_file="./docker/env-$network.sample"
         echo "Creating environment file: $env_file from template: $template_file"
 
         # Copy the template file to a new environment file
