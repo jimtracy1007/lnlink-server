@@ -12,7 +12,7 @@ services:
       - "9051"
     volumes:
       - ./docker/torrc:/etc/tor/torrc
-      - ./docker/volumes/${SERVICENAME}/tor:/root/.tor
+      - ${VOLUME}/${SERVICENAME}/tor:/root/.tor
     networks:
       - wrapper_network
   lnd:
@@ -54,8 +54,8 @@ services:
 
     restart: always
     volumes:
-      - ./docker/volumes/${SERVICENAME}/lnd:/root/.lnd
-      - ./docker/volumes/${SERVICENAME}/tor:/root/.tor
+      - ${VOLUME}/${SERVICENAME}/lnd:/root/.lnd
+      - ${VOLUME}/${SERVICENAME}/tor:/root/.tor
     expose:
       - "8080"
       - "10009"
@@ -92,8 +92,8 @@ services:
     hostname: wrapper
     restart: always
     volumes:
-      - ./docker/volumes/${SERVICENAME}/lnd:/lnd
-      - ./docker/volumes/${SERVICENAME}/wrapper:/wrapper
+      - ${VOLUME}/${SERVICENAME}/lnd:/lnd
+      - ${VOLUME}/${SERVICENAME}/wrapper:/wrapper
     expose:
       - "${PORT}"
     ports:
