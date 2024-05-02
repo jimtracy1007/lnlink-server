@@ -2,7 +2,7 @@ version: "3.3"
 name: ${SERVICENAME}-micro-${NETWORK}
 services:
   tor:
-    container_name: ${SERVICENAME}-tor-service
+    container_name: ${SERVICENAME}-tor
     hostname: tor-service
     build:
       dockerfile: ./docker/Dockerfile-tor-service
