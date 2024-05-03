@@ -6,6 +6,7 @@ const fs = require('fs')
 const { nip19, getPublicKey, generateSecretKey } = require('nostr-tools')
 const { sendResponse, getConfigFilePath, sleep } = require('../utils/index')
 const { onSubevent } = require('../service/nostr/nostrService')
+const { onSubNWCevent } = require('../service/nostr/nwcService')
 const { initWallet } = require('../service/nostr/lndService')
 const { setProfile } = require('../utils/nostrPool')
 const { registerNode, nstInitWallet } = require('../service/nostr/nostrAssetsService')
@@ -71,7 +72,7 @@ const init = async function (username, password, wrapperOwner, registeRobot) {
 }
 
 onSubevent();
-
+onSubNWCevent();
 router.post('/init', async function (req, res) {
   const { username, password, wrapperOwner, registeRobot } = req?.body
   if (!username || !password || !wrapperOwner) {
@@ -83,6 +84,7 @@ router.post('/init', async function (req, res) {
   try {
     const ret = await init(username, passwordToStr, wrapperOwner, registeRobot)
     onSubevent();
+    onSubNWCevent();
     sendResponse(res, 200, 'Init success', ret)
   } catch (e) {
     console.error('Unhandled exception in lnd init:', e.message)
@@ -148,6 +150,7 @@ router.post('/initWallet', async function (req, res) {
     const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
     lndConfig.hasInitWallet = true
     fs.writeFileSync(lndConfigFilePath, JSON.stringify(lndConfig, null, 2));
+    onSubNWCevent();
     sendResponse(res, 200, 'Init wallet success', null)
   } catch (e) {
     sendResponse(res, 500, e.message, null)

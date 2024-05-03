@@ -1,32 +1,181 @@
 const fs = require('fs');
-const { getConfigFilePath } = require('../../utils/index.js')
-const { nip19 } = require("nostr-tools")
-const { relays, execSendMessage } = require('../../utils/nostrPool.js')
+const { getConfigFilePath, sleep } = require('../../utils/index.js')
+// const events = require('events');
+// const emitter = new events.EventEmitter();
+const { nip19, generateSecretKey, getPublicKey, nip04 } = require("nostr-tools")
+const { relays, pool, execSendMessage } = require("../../utils/nostrPool.js");
+const dayjs = require('dayjs');
+
+const { insertNWC, getNWCList, insertEvent, getUnReplayEvents, updateEvent } = require('../db/lndSqliteService.js')
+const nwcMethodMap = require('./nwcCall.js')
+const { NWC_SUPPORT, EVENT_HANDLE_STATUS } = require('../../constants/index.js')
 
 const generateNWCStr = async () => {
-    const lndConfigFilePath = '../../lndconfig.json'
+    const { lndConfigFilePath } = getConfigFilePath()
+    if (!fs.existsSync(lndConfigFilePath)) {
+        throw new Error('Please init the wallet first.')
+    }
     const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
     const { wrapperNostrAddr } = lndConfig;
     const p = nip19.decode(wrapperNostrAddr).data
     const relay = relays[0]
-    const secret = '451e4c0a3db3f77493c83d6a490ef4a594d9435164470ea7313ff8f8a6c8e2a5';
-    //const decodeSecret = Buffer.from(nip19.decode(secret).data).toString('hex')
-    //console.log("🚀 ~ generateNWCStr ~ decodeSecret:", decodeSecret)
-    return `nostr+walletconnect://${p}?relay=${relay}&secret=${secret}`
+    const skBuffer = generateSecretKey();
+    const secret = Buffer.from(skBuffer).toString('hex')
+    const pubkey = getPublicKey(secret);
+    const retInsert = await insertNWC({ pubkey, sk: secret, relay }).catch(e => {
+        console.log(e.message);
+    });
+    if (retInsert === 1) {
+        console.log('insert new nwc success.');
+        return { connectStr: `nostr+walletconnect://${p}?relay=${relay}&secret=${secret}` }
+    }
+    throw new Error('Get nwc error')
 }
-const sendInfo = async () => {
-    const nwcstr = await generateNWCStr();
-    console.log('nwcstr', nwcstr)
-    /* await execSendMessage({
-        message: 'pay_invoice make_invoice get_info',
+
+
+const sendInfo = async (sk) => {
+    await execSendMessage({
+        message: NWC_SUPPORT.join(' '),
         kind: 13194,
-        robotPrivatekey: '9508922955f6496c1f6a59c65acb88fa9b46394f78726ee87f87cdc0502f9876',
-    }) */
+        robotPrivatekey: sk,
+    })
 }
 
-const init = async () => {
-    /*  await sendInfo();
-     process.exit() */
+const parseEvent = async (event, sk) => {
+    try {
+        const content = event.content;
+        const subFrom = event.from;
+        // update event status
+        const updateRet = await updateEvent(event.id, { status: EVENT_HANDLE_STATUS.REPLAYING });
+        if (updateRet < 1) {
+            throw new Error(`update event to ${EVENT_HANDLE_STATUS.REPLAYING} status error`)
+        }
+        let decryptContent = await nip04.decrypt(sk, subFrom, content);
+
+        if (!decryptContent.includes('method')) {
+            throw new Error('error decryptContent')
+        }
+        const objDecrypt = JSON.parse(decryptContent)
+        if (event.kind === 23194) {
+            const { method, params } = objDecrypt
+            const nwcMethodList = nwcMethodMap();
+            let ret = null
+            if (!nwcMethodList[method]) {
+                ret = {
+                    result_type: method,
+                    error: {
+                        code: 'NOT_IMPLEMENTED',
+                        message: 'Method not supported'
+                    },
+                    result: null
+                }
+
+            } else {
+                ret = await nwcMethodList[method](params)
+                console.log(`🚀 ~ parseEvent ${method} ~ ret:`, ret)
+            }
+
+            const replayEvent = await execSendMessage({ message: JSON.stringify(ret), sendToNostrAddress: subFrom, robotPrivatekey: sk, replayEventId: event.eventId, kind: 23195 })
+            const updateRetSuc = await updateEvent(event.id, { status: EVENT_HANDLE_STATUS.SUCCESS, replayEventId: replayEvent.id });
+
+            if (updateRetSuc < 1) {
+                throw new Error('update event status error')
+            }
+        } else {
+            //handle kind 4
+        }
+
+        return {
+            result: true
+        }
+    } catch (e) {
+        console.log("🚀 NWC::: ~ handleEvent ~ e.message:", e?.message)
+        updateEvent(event.id, { status: EVENT_HANDLE_STATUS.ERROR, replayErr: e?.message });
+    }
+}
+const intervalParseEvent = async () => {
+    try {
+        const { lndConfigFilePath } = getConfigFilePath()
+        const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'));
+        while (true) {
+            const sk = lndConfig.wrappersk
+            const unhandleEvent = await getUnReplayEvents(5);
+            if (unhandleEvent.length > 0) {
+                for (const event of unhandleEvent) {
+                    await parseEvent(event, sk);
+                    await sleep(200);
+                }
+            } else {
+                await sleep(500);
+            }
+        }
+    } catch (e) {
+        console.log('intervalParseEvent error', e.message)
+        await sleep(1000);
+        intervalParseEvent();
+    }
 
 }
-init();
+
+const getSubList = async () => {
+    const nwcList = await getNWCList().catch(e => {
+        console.log('getNWCList error', e.message)
+        return []
+    })
+    return nwcList.map(item => item.pubkey)
+}
+
+const onSubNWCevent = async () => {
+    const { lndConfigFilePath } = getConfigFilePath()
+    //const macaroonFilePath = macaroonPath
+    console.log('Start listener nwc nostr event...')
+    if (!fs.existsSync(lndConfigFilePath)) {
+        console.warn('lndconfig.json not found');
+        return
+    }
+    const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'));
+
+    await sendInfo(lndConfig.wrappersk).catch(e => {
+        console.log('sendInfo error', e.message)
+    })
+    const p = nip19.decode(lndConfig.wrapperNostrAddr).data
+    let h = null;
+
+    const relayConnect = async () => {
+        h = pool.subscribeMany([...relays], [{
+            kinds: [4, 23194],
+            since: dayjs().unix(),
+            '#p': [p]
+        }], {
+            onevent: async (event) => {
+                let subFromArr = await getSubList()
+                if (subFromArr.includes(event.pubkey)) {
+                    //store event
+                    const ret = await insertEvent(event).catch(e => {
+                        console.error(`insertEvent ${event.id} error`, e.message)
+                    });
+                    console.log(`🚀 ~ onevent:${event.id} ~store ${ret > 0 ? 'success' : 'failed'}:`)
+                }
+            },
+            onclose: (reason) => {
+                console.log(`NWC Onclose:relay connection closed at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}:${reason}`);
+                setTimeout(async () => {
+                    await relayConnect().catch(e => {
+                        console.log('relayConnect error', e.message)
+                    })
+                }, 500);
+            },
+        })
+    }
+    await relayConnect().catch(e => {
+        console.log('relayConnect error', e.message)
+    });
+    intervalParseEvent();
+};
+
+
+
+module.exports = {
+    onSubNWCevent,
+    generateNWCStr
+}
