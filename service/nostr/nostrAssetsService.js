@@ -268,11 +268,12 @@ const registerNode = async () => {
             })
 
             const signature = signatureRet?.signature
-
+            console.log('Registe to ---> ', user.resiteRobot)
             const sendTo = nip19.decode(user.resiteRobot).data;
 
             const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
 
+            console.log('Registe to Msg ---> ', message)
             const registerRet = await execSendMessageAndReturn({
                 message: message,
                 sendToNostrAddress: sendTo,
