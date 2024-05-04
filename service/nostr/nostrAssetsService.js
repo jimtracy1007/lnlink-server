@@ -173,7 +173,8 @@ const nstOpenChannel = async (args) => {
     const lightningService = getLightningService();
     const hadConnect = await isConnectPeer({ node_pubkey });
     if (!hadConnect) {
-        await lightningService.connectPeer({
+        console.log('need connectPeer--->', node_pubkey, host)
+        let response = await lightningService.connectPeer({
             addr: {
                 pubkey: node_pubkey,
                 host: host
@@ -181,6 +182,7 @@ const nstOpenChannel = async (args) => {
             perm: false,
             timeout: 30
         })
+        console.log('connectPeer result --->', response)
     }
     let request = {
         node_pubkey: node_pubkey,
@@ -195,6 +197,7 @@ const nstOpenChannel = async (args) => {
     }
     //console.log('request', request);
     const ret = await lightningService.openChannelSync(request)
+    console.log('openChannelSync ret--->', ret)
     if (withinfo) {
         const nodeinfo = await getNSTNodeInfo();
         ret.nodeInfo = nodeinfo
