@@ -4,7 +4,7 @@ const NSTWebsocket = require('ws');
 useWebSocketImplementation(NSTWebsocket)
 const dayjs = require("dayjs");
 const pool = new SimplePool({ getTimeout: 20 * 1000 })
-let relays = ['wss://dev-relay.nostrassets.com']
+let relays = [process.env.NOSTR_RELAY_URI]
 
 
 const buildEvent = async ({ message, kind = 4, targetPubkey, privateKey, tags }) => {
