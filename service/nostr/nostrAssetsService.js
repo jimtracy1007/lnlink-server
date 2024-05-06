@@ -55,7 +55,9 @@ const getOpenedChannelList = async () => {
             capacity: channel.capacity,
             localBalance: channel.local_balance,
             remoteBalance: channel.remote_balance,
-            active: channel.active
+            active: channel.active,
+            localChanReserveSat: channel.local_chan_reserve_sat,
+            remoteChanReserveSat: channel.remote_chan_reserve_sat,
         }
 
         return obj
