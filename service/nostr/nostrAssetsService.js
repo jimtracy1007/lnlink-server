@@ -195,11 +195,11 @@ const nstOpenChannel = async (args) => {
     }
     if (fund_max) {
         request.fund_max = fund_max
-        request.local_funding_amount = 0
+        request.local_funding_amount = '0'
     }
     //console.log('request', request);
     const ret = await lightningService.openChannelSync(request)
-    console.log('openChannelSync ret--->', ret)
+    console.log('openChannelSync ret--->', request, ret)
     if (withinfo) {
         const nodeinfo = await getNSTNodeInfo();
         ret.nodeInfo = nodeinfo
