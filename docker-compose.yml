@@ -32,7 +32,7 @@ services:
       --listen=0.0.0.0:9735 
       --rpclisten=0.0.0.0:10009 
       --restlisten=0.0.0.0:8080
-      --minchansize=2000
+      --minchansize=${LND_MIN_CHANNEL_SIZE:-2000}
 
       --bitcoin.active
       --bitcoin.${NETWORK}
@@ -43,7 +43,7 @@ services:
       --bitcoind.zmqpubrawblock=${BITCOIND_ZMQPUBRAWBLOCK}
       --bitcoind.zmqpubrawtx=${BITCOIND_ZMQPUBRAWTX}
 
-      --debuglevel=debug
+      --debuglevel=${LND_DEBUG_LEVEL:-debug}
 
       --tor.active
       --tor.v3
