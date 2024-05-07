@@ -48,7 +48,7 @@ services:
       --tor.active
       --tor.v3
       --tor.streamisolation
-      --tor.skip-proxy-for-clearnet-targets=1
+      --tor.skip-proxy-for-clearnet-targets
       --tor.dns=nodes.lightning.directory
       --tor.socks=tor-service:9050
       --tor.control=tor-service:9051
