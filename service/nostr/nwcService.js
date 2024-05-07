@@ -72,7 +72,7 @@ const parseEvent = async (event, sk) => {
 
             } else {
                 ret = await nwcMethodList[method](params)
-                console.log(`🚀 ~ parseEvent ${method} ~ ret:`, ret)
+                console.log(`🚀 ~ parseEvent ${method}:`, 'success')
             }
 
             const replayEvent = await execSendMessage({ message: JSON.stringify(ret), sendToNostrAddress: subFrom, robotPrivatekey: sk, replayEventId: event.eventId, kind: 23195 })
@@ -149,6 +149,7 @@ const onSubNWCevent = async () => {
         }], {
             onevent: async (event) => {
                 let subFromArr = await getSubList()
+                console.log('event.pubkey', event.pubkey)
                 if (subFromArr.includes(event.pubkey)) {
                     //store event
                     const ret = await insertEvent(event).catch(e => {

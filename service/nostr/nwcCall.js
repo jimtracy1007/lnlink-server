@@ -5,10 +5,11 @@ const Decimal = require('decimal.js')
 const combineResult = ({ result_type, result = {}, error }) => {
     const ret = {
         result_type,
-        result,
     }
     if (error) {
         ret.error = error
+    } else {
+        ret.result = result
     }
     return ret
 }
@@ -50,13 +51,28 @@ const nwcMethodMap = () => {
             }
         },
         get_balance: async (params = {}) => {
-            return {
-                result_type: 'get_balance',
-                result: {
-                    //msats
-                    balance: 2000000
+            //msats
+            const lightningService = getlndInstance().getLightningService();
+            let error = null;
+            const balance = await lightningService.walletBalance().catch(e => {
+                error = {
+                    "code": "INTERNAL",
+                    "message": e.message
                 }
-            }
+                return {
+                    confirmed_balance: 0
+                }
+            })
+
+            const msatsBalance = balance.confirmed_balance * 1000
+
+            return combineResult({
+                result_type: 'get_balance', result: {
+                    //msats
+                    balance: msatsBalance
+                }
+            })
+
         },
         make_invoice: async (params = {}) => {
             const { amount } = params;
@@ -80,15 +96,16 @@ const nwcMethodMap = () => {
                 return combineResult({ result_type: 'pay_invoice', error: { "code": "BAD_REQUEST", "message": "invoice is required" } })
             }
             const lightningService = getlndInstance().getLightningService();
-            const payment = await lightningService.sendPayment({
+            const payment = await lightningService.sendPaymentSync({
                 payment_request: invoice
             }).catch(e => {
                 return combineResult({ result_type: 'pay_invoice', error: { "code": "INTERNAL", "message": e.message } })
             })
-            if (payment) {
-                return combineResult({ result_type: 'pay_invoice', result: { payment } })
+            console.log('payment', payment)
+            if (payment?.payment_preimage) {
+                return combineResult({ result_type: 'pay_invoice', result: { preimage: payment?.payment_preimage, payment_hash: payment?.payment_hash } })
             }
-            return combineResult({ result_type: 'pay_invoice', error: { "code": "INTERNAL", "message": "sendPayment error" } })
+            return combineResult({ result_type: 'pay_invoice', error: { "code": "PAYMENT_FAILED", "message": payment.payment_error } })
         }
     }
 }
