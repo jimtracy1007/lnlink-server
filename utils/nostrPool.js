@@ -65,7 +65,7 @@ async function execSendMessageAndReturn({ message, from, sendToNostrAddress, rob
 
     const filter = {
         kinds: [kind],
-        since: dayjs().unix() - 300,
+        since: dayjs().unix() - 500,
         '#p': [from]
     };
 

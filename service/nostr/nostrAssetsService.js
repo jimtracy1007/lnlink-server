@@ -337,14 +337,18 @@ const registerNode = async () => {
 
 const resiterNodeLoop = async () => {
     clearInterval(global.registeNodeTimer);
+
     const fnRegisterNode = async () => {
         const registeRet = await registerNode().catch(e => {
             console.log(`Loop Register node err--->`, e.message)
         })
-        if (registeRet?.code !== 0) {
-            console.log(`Loop Register node err--->,will retry after 1 min`, registeRet?.message)
-        } else {
-            console.log(`Loop Register node success---> will retry after 1 min`)
+        if (!wrapperCache.get('hasRegistered')) {
+            if (registeRet?.code !== 0) {
+                console.log(`Loop Register node err--->,will retry after 1 min`, registeRet?.message)
+            } else {
+                console.log(`Loop Register node success---> will retry after 1 min`)
+                wrapperCache.set('hasRegistered', true)
+            }
         }
     }
     fnRegisterNode().catch(e => {
