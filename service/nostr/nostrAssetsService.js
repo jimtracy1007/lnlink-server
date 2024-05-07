@@ -107,7 +107,8 @@ const getNSTNodeInfo = async () => {
         owner: lndconfig?.wrapperOwner,
         balance: balance,
         channelList,
-        version
+        version,
+        uri: cacheInfo?.uris?.[0]
     }
     return data
 }
