@@ -274,12 +274,9 @@ const registerNode = async () => {
             })
 
             const signature = signatureRet?.signature
-            console.log('Registe to ---> ', user.resiteRobot)
+
             const sendTo = nip19.decode(user.resiteRobot).data;
-
             const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
-
-            console.log('Registe to Msg ---> ', message)
             const registerRet = await execSendMessageAndReturn({
                 message: message,
                 sendToNostrAddress: sendTo,
@@ -310,7 +307,9 @@ const registerNode = async () => {
                 console.log(`🚀Current walletState:${walletState?.state},start register--${dayjs().format('YYYY-MM-DD HH:mm:ss')}`)
                 registerRet = await callRegiste();
                 if (registerRet) {
-                    console.log(`register node success`, registerRet)
+                    if (!wrapperCache.get('hasRegistered')) {
+                        console.log(`register node success`, registerRet)
+                    }
                     break;
                 } else {
                     console.log(`registe failed`)
@@ -343,7 +342,8 @@ const resiterNodeLoop = async () => {
         const registeRet = await registerNode().catch(e => {
             console.log(`Loop Register node err--->`, e.message)
         })
-        if (!wrapperCache.get('hasRegistered')) {
+        const hasRegistered = wrapperCache.get('hasRegistered')
+        if (!hasRegistered) {
             if (registeRet?.code !== 0) {
                 console.log(`Loop Register node err--->,will retry after 1 min`, registeRet?.message)
             } else {
