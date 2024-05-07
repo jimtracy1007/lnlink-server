@@ -84,6 +84,8 @@ services:
       NETWORK: ${NETWORK}
       PORT: ${PORT}
       DEBUG: ${DEBUG}
+      NOSTR_NODE_HOST: ${NOSTR_NODE_HOST}
+      NOSTR_NODE_NPUBKEY: ${NOSTR_NODE_NPUBKEY}
     stop_grace_period: 2m
     build:
       dockerfile: ./docker/Dockerfile-wrapper

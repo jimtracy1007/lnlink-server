@@ -127,23 +127,8 @@ const isConnectPeer = async ({ node_pubkey }) => {
 }
 
 const send = async (args) => {
-
-    const { invoice, node_pubkey, host, withinfo } = args
+    const { invoice, withinfo } = args
     const lightningService = getLightningService();
-    if (node_pubkey && host) {
-        const hadConnect = await isConnectPeer({ node_pubkey });
-        if (!hadConnect) {
-            await lightningService.connectPeer({
-                addr: {
-                    pubkey: node_pubkey,
-                    host: host
-                },
-                perm: false,
-                timeout: 30
-            })
-        }
-    }
-
     const ret = await lightningService.sendPaymentSync({ payment_request: invoice })
     if (withinfo) {
         const nodeinfo = await getNSTNodeInfo();
@@ -152,21 +137,8 @@ const send = async (args) => {
     return ret
 }
 const receive = async (args) => {
-    const { memo, value, node_pubkey, host } = args
+    const { memo, value } = args
     const lightningService = getLightningService();
-    if (node_pubkey, host) {
-        const hadConnect = await isConnectPeer({ node_pubkey });
-        if (!hadConnect) {
-            await lightningService.connectPeer({
-                addr: {
-                    pubkey: node_pubkey,
-                    host: host
-                },
-                perm: false,
-                timeout: 30
-            })
-        }
-    }
     const ret = await lightningService.addInvoice({ memo, value })
     return ret
 }
@@ -175,20 +147,22 @@ const nstOpenChannel = async (args) => {
     const { node_pubkey, host, amount, sat_per_vbyte, fund_max, withinfo } = args
     const lightningService = getLightningService();
     const hadConnect = await isConnectPeer({ node_pubkey });
+    const NODE_PUBKEY = node_pubkey ? node_pubkey : process.env.NOSTR_NODE_NPUBKEY
+    const HOST = host ? host : process.env.NOSTR_NODE_HOST
     if (!hadConnect) {
         console.log('need connectPeer--->', node_pubkey, host)
         let response = await lightningService.connectPeer({
             addr: {
-                pubkey: node_pubkey,
-                host: host
+                pubkey: NODE_PUBKEY,
+                host: HOST
             },
-            perm: false,
+            perm: true,
             timeout: 30
         })
         console.log('connectPeer result --->', response)
     }
     let request = {
-        node_pubkey: node_pubkey,
+        node_pubkey: NODE_PUBKEY,
         local_funding_amount: amount,
     }
     if (sat_per_vbyte) {
