@@ -146,11 +146,12 @@ const receive = async (args) => {
 const nstOpenChannel = async (args) => {
     const { node_pubkey, host, amount, sat_per_vbyte, fund_max, withinfo } = args
     const lightningService = getLightningService();
-    const hadConnect = await isConnectPeer({ node_pubkey });
     const NODE_PUBKEY = node_pubkey ? node_pubkey : process.env.NOSTR_NODE_NPUBKEY
     const HOST = host ? host : process.env.NOSTR_NODE_HOST
+    const hadConnect = await isConnectPeer({ node_pubkey: NODE_PUBKEY });
+
     if (!hadConnect) {
-        console.log('need connectPeer--->', node_pubkey, host)
+        console.log('need connectPeer--->', NODE_PUBKEY, HOST)
         let response = await lightningService.connectPeer({
             addr: {
                 pubkey: NODE_PUBKEY,
@@ -429,11 +430,14 @@ const nstCloseChannel = async (args) => {
 }
 const nstConnectPeer = async (args) => {
     const { pubkey, host, perm, timeout, withinfo } = args
+    const NODE_PUBKEY = pubkey ? pubkey : process.env.NOSTR_NODE_NPUBKEY
+    const HOST = host ? host : process.env.NOSTR_NODE_HOST
+
     const lightningService = getLightningService();
     const ret = await lightningService.connectPeer({
         addr: {
-            pubkey: pubkey,
-            host: host
+            pubkey: NODE_PUBKEY,
+            host: HOST
         },
         perm: perm || false,
         timeout: timeout || 30
