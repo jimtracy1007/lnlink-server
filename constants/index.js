@@ -40,7 +40,7 @@ const EVENT_HANDLE_STATUS = {
     NO_HANDLE: 0,
     REPLAYING: 1,
     SUCCESS: 2,
-    ERROR: 3
+    ERROR: 255
 }
 const REISTE_ROBOT_ADDR = "npub1me48869w43j30cfry9ayz9dsdl4gj54xppgk9krrv7g6hsq7psuqp3yusn"
 
