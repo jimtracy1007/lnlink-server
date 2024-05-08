@@ -8,7 +8,7 @@ const { WALLET_STATE } = require('../../constants/index.js');
 const { getConfigFilePath } = require('../../utils/index.js')
 const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelList,
     getNSTClosedChannelList, nstOpenChannel, getNSTNodeConfig, wrapperInitWallet,
-    nstInitWallet, nstSendCoins, nstCloseChannel, nstConnectPeer, nstUnlock } = require('./nostrAssetsService.js')
+    nstInitWallet, nstSendCoins, nstCloseChannel, nstConnectPeer, nstUnlock, generateNWCStr } = require('./nostrAssetsService.js')
 
 const { macaroonPath } = getConfigFilePath()
 
@@ -320,6 +320,13 @@ const lndMathodMap = () => {
                 method: nstSendCoins,
                 argNames: ['addr', 'amount', 'sat_per_vbyte', 'send_all'],
                 readonly: false
+            }
+        },
+        nstgetnwcstr: async () => {
+            return {
+                method: generateNWCStr,
+                argNames: [],
+                readonly: true
             }
         }
     }

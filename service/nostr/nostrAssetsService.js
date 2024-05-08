@@ -1,15 +1,15 @@
 
 const getlndInstance = require('../lnd/instance');
 const getWalletInstance = require('../walletUnlocker/instance');
-//const bitcoin = require('../../utils/mempool')
-const fs = require('fs');
-const { nip19 } = require('nostr-tools')
-const { getConfigFilePath, sleep } = require('../../utils/index.js')
-const { execSendMessageAndReturn } = require('../../utils/nostrPool.js');
-const packageJSON = require('../../package.json');
-// const { WALLET_STATE } = require('../../constants/index.js');
-const dayjs = require('dayjs');
 
+const fs = require('fs');
+const { nip19, generateSecretKey, getPublicKey } = require('nostr-tools')
+const { getConfigFilePath, sleep } = require('../../utils/index.js')
+const { execSendMessageAndReturn, relays } = require('../../utils/nostrPool.js');
+const packageJSON = require('../../package.json');
+
+const dayjs = require('dayjs');
+const { insertNWC } = require('../db/lndSqliteService.js')
 const { lndConfigFilePath } = getConfigFilePath()
 const wrapperCache = require('../../utils/nodeCache.js')
 const getLightningService = () => {
@@ -207,7 +207,7 @@ const combineNodeInfoAsync = async () => {
         wrapperCache.set('nodeInfo', retInfo)
         return retInfo
     } catch (e) {
-        console.log('combineNodeInfo err--->', e.message)
+        console.log('❌combineNodeInfo err--->', e.message)
     }
 
 }
@@ -241,14 +241,10 @@ const registerNode = async () => {
             const owner = user.wrapperOwner
             const wrapper = user.wrapperNostrAddr
             const name = user.username
-
             const msgStr = `${nodepubkey}_${wrapper}_${owner}_${name}`
-
-
             const signatureRet = await lightningService.signMessage({
                 msg: Buffer.from(msgStr),
             })
-
             const signature = signatureRet?.signature
 
             const sendTo = nip19.decode(user.resiteRobot).data;
@@ -282,13 +278,13 @@ const registerNode = async () => {
             if (walletState?.state > 2) {
                 console.log(`🚀Current walletState:${walletState?.state},start register--${dayjs().format('YYYY-MM-DD HH:mm:ss')}`)
                 registerRet = await callRegiste();
-                if (registerRet) {
+                if (registerRet && registerRet?.code !== 500) {
                     if (!wrapperCache.get('hasRegistered')) {
-                        console.log(`register node success`, registerRet)
+                        console.log(`√register node success`, registerRet)
                     }
                     break;
                 } else {
-                    console.log(`registe failed`)
+                    console.error(`❌register failed--->`, registerRet?.data)
                     await sleep(5000)
                     continue;
                 }
@@ -305,7 +301,7 @@ const registerNode = async () => {
         return registerRet
     }
     catch (e) {
-        console.log(`Register node err--->`, e.message)
+        console.log(`❌Register node err--->`, e.message)
         return e.message
     }
 
@@ -321,7 +317,7 @@ const resiterNodeLoop = async () => {
         const hasRegistered = wrapperCache.get('hasRegistered')
         if (!hasRegistered) {
             if (registeRet?.code !== 0) {
-                console.log(`Loop Register node err--->,will retry after 1 min`, registeRet?.message)
+                console.log(`❌Loop Register node err--->,will retry after 1 min`, registeRet?.message)
             } else {
                 console.log(`Loop Register node success---> will retry after 1 min`)
                 wrapperCache.set('hasRegistered', true)
@@ -333,7 +329,7 @@ const resiterNodeLoop = async () => {
     });
     global.registeNodeTimer = setInterval(() => {
         fnRegisterNode().catch(e => {
-            console.log('Register loop error:', e.message)
+            console.log('❌Register loop error:', e.message)
         })
     }, 1000 * 60 * 1)
 }
@@ -429,6 +425,7 @@ const nstCloseChannel = async (args) => {
     }
     return closeRet
 }
+
 const nstConnectPeer = async (args) => {
     const { pubkey, host, perm, timeout, withinfo } = args
     const NODE_PUBKEY = pubkey ? pubkey : process.env.NOSTR_NODE_NPUBKEY
@@ -444,7 +441,7 @@ const nstConnectPeer = async (args) => {
         perm: perm || false,
         timeout: timeout || 30
     }).catch(e => {
-        console.log('connectPeer err--->', e.message)
+        console.log('❌connectPeer err--->', e.message)
     })
     let cur = 0;
     while (true) {
@@ -494,6 +491,27 @@ const nstUnlock = async (args) => {
     }
     return ret
 }
+const generateNWCStr = async () => {
+    const { lndConfigFilePath } = getConfigFilePath()
+    if (!fs.existsSync(lndConfigFilePath)) {
+        throw new Error('Please init the wallet first.')
+    }
+    const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
+    const { wrapperNostrAddr } = lndConfig;
+    const p = nip19.decode(wrapperNostrAddr).data
+    const relay = relays[0]
+    const skBuffer = generateSecretKey();
+    const secret = Buffer.from(skBuffer).toString('hex')
+    const pubkey = getPublicKey(secret);
+    const retInsert = await insertNWC({ pubkey, sk: secret, relay }).catch(e => {
+        console.log(e.message);
+    });
+    if (retInsert === 1) {
+        console.log('insert new nwc success.');
+        return { connectStr: `nostr+walletconnect://${p}?relay=${relay}&secret=${secret}` }
+    }
+    throw new Error('Get nwc error')
+}
 module.exports = {
     send,
     receive,
@@ -510,5 +528,6 @@ module.exports = {
     nstSendCoins,
     nstCloseChannel,
     nstConnectPeer,
-    nstUnlock
+    nstUnlock,
+    generateNWCStr
 }

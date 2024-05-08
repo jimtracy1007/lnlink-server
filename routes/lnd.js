@@ -5,11 +5,14 @@ const path = require('path')
 const fs = require('fs')
 const { nip19, getPublicKey, generateSecretKey } = require('nostr-tools')
 const { sendResponse, getConfigFilePath, sleep } = require('../utils/index')
-const { onSubevent } = require('../service/nostr/nostrService')
+const { listenerEvent } = require('../service/nostr/wrapperService')
 const { initWallet } = require('../service/nostr/lndService')
 const { setProfile } = require('../utils/nostrPool')
 const { registerNode, nstInitWallet } = require('../service/nostr/nostrAssetsService')
 const { REISTE_ROBOT_ADDR } = require('../constants/index')
+const initWrapperDb = require('../service/db/initWrapperDb')
+initWrapperDb();
+listenerEvent();
 const init = async function (username, password, wrapperOwner, registeRobot) {
   const passwordToStr = password?.toString()
   try {
@@ -70,8 +73,6 @@ const init = async function (username, password, wrapperOwner, registeRobot) {
   }
 }
 
-onSubevent();
-
 router.post('/init', async function (req, res) {
   const { username, password, wrapperOwner, registeRobot } = req?.body
   if (!username || !password || !wrapperOwner) {
@@ -82,7 +83,8 @@ router.post('/init', async function (req, res) {
   const passwordToStr = password?.toString()
   try {
     const ret = await init(username, passwordToStr, wrapperOwner, registeRobot)
-    onSubevent();
+    listenerEvent();
+
     sendResponse(res, 200, 'Init success', ret)
   } catch (e) {
     console.error('Unhandled exception in lnd init:', e.message)
@@ -134,7 +136,7 @@ router.post('/initOwner', async function (req, res) {
       registe: false,
       hasInitWallet: false
     }
-    onSubevent();
+    listenerEvent();
     sendResponse(res, 200, 'owner init success', ret)
   } catch (e) {
     sendResponse(res, 500, e.message, null)
@@ -148,6 +150,7 @@ router.post('/initWallet', async function (req, res) {
     const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
     lndConfig.hasInitWallet = true
     fs.writeFileSync(lndConfigFilePath, JSON.stringify(lndConfig, null, 2));
+
     sendResponse(res, 200, 'Init wallet success', null)
   } catch (e) {
     sendResponse(res, 500, e.message, null)

@@ -37,16 +37,20 @@ const WALLET_STATE = {
     }
 }
 const EVENT_HANDLE_STATUS = {
-    NO_HANDLE: 1,
-    REPLAYING: 2,
-    SUCCESS: 3,
-    ERROR: 4
+    NO_HANDLE: 0,
+    REPLAYING: 1,
+    SUCCESS: 2,
+    ERROR: 255
 }
 const REISTE_ROBOT_ADDR = "npub1me48869w43j30cfry9ayz9dsdl4gj54xppgk9krrv7g6hsq7psuqp3yusn"
+
+const NWC_SUPPORT = ['get_info', 'get_balance', 'make_invoice', 'pay_invoice']
+
 module.exports = {
     ASSET_TYPE,
     CLIENT_TYPE,
     WALLET_STATE,
     EVENT_HANDLE_STATUS,
-    REISTE_ROBOT_ADDR
+    REISTE_ROBOT_ADDR,
+    NWC_SUPPORT
 }
