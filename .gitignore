@@ -25,4 +25,4 @@ lndconfig.json
 .env.local
 ./docker/.env
 ./docker/*.env
-docker-compose-local.yml
+*.local.*
