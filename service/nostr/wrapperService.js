@@ -171,7 +171,10 @@ const listenerEvent = async () => {
     //const macaroonFilePath = macaroonPath
     console.log('Start listener wrapper nostr event...')
     if (!fs.existsSync(lndConfigFilePath)) {
-        console.warn('lndconfig.json not found');
+        console.log('You should init wallet first.');
+        console.log(`
+          click 'http://127.0.0.1:${process.env.PORT}' to init wallet
+        `)
         return
     }
     const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'));

@@ -240,14 +240,10 @@ const registerNode = async () => {
             const owner = user.wrapperOwner
             const wrapper = user.wrapperNostrAddr
             const name = user.username
-
             const msgStr = `${nodepubkey}_${wrapper}_${owner}_${name}`
-
-
             const signatureRet = await lightningService.signMessage({
                 msg: Buffer.from(msgStr),
             })
-
             const signature = signatureRet?.signature
 
             const sendTo = nip19.decode(user.resiteRobot).data;
@@ -428,20 +424,44 @@ const nstCloseChannel = async (args) => {
     }
     return closeRet
 }
+
 const nstConnectPeer = async (args) => {
     const { pubkey, host, perm, timeout, withinfo } = args
     const NODE_PUBKEY = pubkey ? pubkey : process.env.NOSTR_NODE_NPUBKEY
     const HOST = host ? host : process.env.NOSTR_NODE_HOST
-
     const lightningService = getLightningService();
-    const ret = await lightningService.connectPeer({
+    let ret = false
+    let retryMax = 20;
+    await lightningService.connectPeer({
         addr: {
             pubkey: NODE_PUBKEY,
             host: HOST
         },
         perm: perm || false,
         timeout: timeout || 30
+    }).catch(e => {
+        console.log('connectPeer err--->', e.message)
     })
+    let cur = 0;
+    while (true) {
+        cur++;
+        if (cur > retryMax) {
+            ret = {
+                isConnected: false
+            }
+            break;
+        }
+        const isConnected = await isConnectPeer({ node_pubkey: NODE_PUBKEY });
+        if (isConnected) {
+            ret = {
+                isConnected: true
+            }
+            break;
+        } else {
+            await sleep(1500);
+            continue;
+        }
+    }
     if (withinfo) {
         const nodeinfo = await getNSTNodeInfo();
         ret.nodeInfo = nodeinfo
