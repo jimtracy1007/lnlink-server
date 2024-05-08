@@ -9,7 +9,7 @@ const { getConfigFilePath } = require('../../utils/index.js')
 const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelList,
     getNSTClosedChannelList, nstOpenChannel, getNSTNodeConfig, wrapperInitWallet,
     nstInitWallet, nstSendCoins, nstCloseChannel, nstConnectPeer, nstUnlock } = require('./nostrAssetsService.js')
-const { generateNWCStr } = require('./nwcService.js')
+const { generateNWCStr } = require('./wrapperService.js')
 const { macaroonPath } = getConfigFilePath()
 
 const getWalletUnlockService = () => {
