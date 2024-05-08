@@ -1,38 +1,64 @@
 const fs = require('fs');
 const { getConfigFilePath, sleep } = require('../../utils/index.js')
-// const events = require('events');
-// const emitter = new events.EventEmitter();
-const { nip19, generateSecretKey, getPublicKey, nip04 } = require("nostr-tools")
+const { nip19, nip04 } = require("nostr-tools")
 const { relays, pool, execSendMessage } = require("../../utils/nostrPool.js");
 const dayjs = require('dayjs');
-
-const { insertNWC, getNWCList, insertEvent, getUnReplayEvents, updateEvent } = require('../db/lndSqliteService.js')
+const { lndMathodMap } = require('./lndService.js');
+const { getNWCList, insertEvent, getUnReplayEvents, updateEvent } = require('../db/lndSqliteService.js')
 const nwcMethodMap = require('./nwcCall.js')
 const { NWC_SUPPORT, EVENT_HANDLE_STATUS } = require('../../constants/index.js')
 const { resiterNodeLoop } = require('./nostrAssetsService.js')
-const { getRepayByMessage, keepAlive } = require('./nostrService.js')
-const generateNWCStr = async () => {
-    const { lndConfigFilePath } = getConfigFilePath()
-    if (!fs.existsSync(lndConfigFilePath)) {
-        throw new Error('Please init the wallet first.')
+//const { getRepayByMessage, keepAlive } = require('./nostrService.js')
+const getRepayByMessage = async (message) => {
+    const methodMap = lndMathodMap();
+    if (message === 'show command list') {
+        const allCommandList = Object.keys(methodMap).map(item => `lnd ${item}`);
+        return `command list: ${allCommandList.join(',')}`;
     }
-    const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
-    const { wrapperNostrAddr } = lndConfig;
-    const p = nip19.decode(wrapperNostrAddr).data
-    const relay = relays[0]
-    const skBuffer = generateSecretKey();
-    const secret = Buffer.from(skBuffer).toString('hex')
-    const pubkey = getPublicKey(secret);
-    const retInsert = await insertNWC({ pubkey, sk: secret, relay }).catch(e => {
-        console.log(e.message);
-    });
-    if (retInsert === 1) {
-        console.log('insert new nwc success.');
-        return { connectStr: `nostr+walletconnect://${p}?relay=${relay}&secret=${secret}` }
+    const reg = /^lnd\s[a-zA-Z]+(\s--\w+\s+\S+)*/;
+    if (!reg.test(message)) {
+        return 'command format error, Example: lnd getinfo or lnd getinfo --parmasA paramsAalue'
     }
-    throw new Error('Get nwc error')
-}
+    const messageArr = message.replace(/\s+/g, ' ').split(' ');
+    const command = messageArr[1];
+    if (!methodMap[command]) {
+        return 'no command'
+    }
+    const paramsObj = messageArr.slice(2).reduce((acc, cur, index, arr) => {
+        if (index % 2 === 0) {
+            let value = arr[index + 1]
+            if (value === 'false') {
+                value = false
+            }
+            if (value === 'true') {
+                value = true
+            }
+            acc[arr[index].replace('--', '')] = value;
+        }
+        return acc;
+    }, {});
+    let willExecCommand = null;
+    try {
+        willExecCommand = await methodMap[command]()
+    } catch (e) {
+        return e.message
+    }
 
+    if (!willExecCommand) {
+        return 'no command'
+    }
+    if (willExecCommand.argNames.length > 0 && !Object.keys(paramsObj).length) {
+        const argNames = willExecCommand.argNames;
+        const argStr = argNames.reduce((acc, cur) => {
+            return `${acc} --${cur} ${cur}Value`
+        }, '');
+        return `Missing parameters, Example: ${command} ${argStr}`
+    }
+    const callRet = await willExecCommand.method(paramsObj).catch(e => {
+        return e.message
+    })
+    return typeof callRet === 'object' ? JSON.stringify({ code: 0, data: callRet, msg: 'success' }, null, 2) : JSON.stringify({ code: 500, data: null, msg: callRet })
+};
 
 const sendInfo = async (sk) => {
     await execSendMessage({
@@ -53,8 +79,8 @@ const parseEvent = async (event, sk) => {
         }
         let decryptContent = await nip04.decrypt(sk, subFrom, content);
 
-        const objDecrypt = JSON.parse(decryptContent)
         if (event.kind === 23194) {
+            const objDecrypt = JSON.parse(decryptContent)
             const { method, params } = objDecrypt
             if (!method) {
                 throw new Error('error decryptContent')
@@ -83,7 +109,18 @@ const parseEvent = async (event, sk) => {
                 throw new Error('update event status error')
             }
         } else if (event.kind === 4) {
-
+            const tags = JSON.parse(event.tags);
+            const replayProxyAddr = tags?.find(item => item?.[0] === 'a')?.[1]
+            const subFrom = event.from
+            const replayTo = replayProxyAddr ? replayProxyAddr : subFrom
+            const retMsg = await getRepayByMessage(decryptContent?.toLowerCase())
+            if (retMsg) {
+                const replayEvent = await execSendMessage({ message: retMsg, sendToNostrAddress: replayTo, robotPrivatekey: sk, replayEventId: event.eventId })
+                const updateRetSuc = await updateEvent(event.id, { status: EVENT_HANDLE_STATUS.SUCCESS, replayEventId: replayEvent.id });
+                if (updateRetSuc < 1) {
+                    throw new Error('update event status error')
+                }
+            }
         }
 
         return {
@@ -118,18 +155,21 @@ const intervalParseEvent = async () => {
 
 }
 
-const getSubList = async () => {
+const getSubList = async (wrapperOwner) => {
+
     const nwcList = await getNWCList().catch(e => {
         console.log('getNWCList error', e.message)
         return []
     })
-    return nwcList.map(item => item.pubkey)
+    const decodeOwner = nip19.decode(wrapperOwner).data
+    const nwcPubkey = nwcList.map(item => item.pubkey);
+    return [...nwcPubkey, decodeOwner]
 }
 
 const listenerEvent = async () => {
     const { lndConfigFilePath } = getConfigFilePath()
     //const macaroonFilePath = macaroonPath
-    console.log('Start listener nwc nostr event...')
+    console.log('Start listener wrapper nostr event...')
     if (!fs.existsSync(lndConfigFilePath)) {
         console.warn('lndconfig.json not found');
         return
@@ -149,8 +189,8 @@ const listenerEvent = async () => {
             '#p': [p]
         }], {
             onevent: async (event) => {
-                let subFromArr = await getSubList()
-                console.log('event.pubkey', event.pubkey)
+                let subFromArr = await getSubList(lndConfig.wrapperOwner)
+                //console.log("🚀 ~ onevent: ~ subFromArr:", subFromArr)
                 if (subFromArr.includes(event.pubkey)) {
                     //store event
                     const ret = await insertEvent(event).catch(e => {
@@ -177,8 +217,6 @@ const listenerEvent = async () => {
 };
 
 
-
 module.exports = {
-    listenerEvent,
-    generateNWCStr
+    listenerEvent
 }

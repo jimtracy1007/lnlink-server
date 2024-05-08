@@ -6,10 +6,10 @@ const { relays, pool, execSendMessage } = require("../../utils/nostrPool.js");
 //const fs = require('fs');
 const dayjs = require('dayjs');
 const { lndMathodMap } = require('./lndService.js');
-const { EVENT_HANDLE_STATUS } = require('../../constants/index.js')
-const fs = require('fs')
-const path = require('path')
-const { getConfigFilePath } = require('../../utils/index.js')
+// const { EVENT_HANDLE_STATUS } = require('../../constants/index.js')
+// const fs = require('fs')
+// const path = require('path')
+//const { getConfigFilePath } = require('../../utils/index.js')
 
 // parse message like:getinfo --parmasA paramsAalue --parmasB parmasBValue --parmasC paramsCValue
 const getRepayByMessage = async (message) => {
@@ -178,7 +178,7 @@ const keepAlive = (lndConfig, h) => {
 };
 
 
-const onSubevent = async () => {
+/* const onSubevent = async () => {
   const { lndConfigFilePath } = getConfigFilePath()
   //const macaroonFilePath = macaroonPath
   console.log('Start listener nostr event...')
@@ -231,7 +231,7 @@ const onSubevent = async () => {
   });
   keepAlive(lndConfig, h);
   //resiterNodeLoop();
-};
+}; */
 module.exports = {
   getRepayByMessage,
   keepAlive

@@ -1,7 +1,8 @@
 const sqlite3 = require('sqlite3');
 const { open } = require('sqlite');
 const path = require('path');
-const dbPath = path.resolve(__dirname, '../lnd.db');
+const { getDbPath } = require('./index')
+const dbPath = getDbPath();
 class DbUtil {
     static dbInstance = null;
 

@@ -10,6 +10,8 @@ const { initWallet } = require('../service/nostr/lndService')
 const { setProfile } = require('../utils/nostrPool')
 const { registerNode, nstInitWallet } = require('../service/nostr/nostrAssetsService')
 const { REISTE_ROBOT_ADDR } = require('../constants/index')
+const initWrapperDb = require('../service/db/initWrapperDb')
+initWrapperDb();
 listenerEvent();
 const init = async function (username, password, wrapperOwner, registeRobot) {
   const passwordToStr = password?.toString()

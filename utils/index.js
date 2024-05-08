@@ -141,6 +141,11 @@ const getConfigFilePath = () => {
     macaroonPath
   }
 }
+const getDbPath = () => {
+  const relativeConfigPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/wrapper.db`) : '/wrapper/wrapper.db';
+  const dbPath = process.env.WRAPPER_DB_PATH || relativeConfigPath
+  return dbPath
+}
 module.exports = {
   convertBuffers,
   sendResponse,
@@ -151,5 +156,6 @@ module.exports = {
   convertHexObjToBase64Obj,
   sleep,
   formatJson,
-  getConfigFilePath
+  getConfigFilePath,
+  getDbPath
 }

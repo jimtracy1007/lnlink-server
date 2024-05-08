@@ -3,13 +3,13 @@ const getlndInstance = require('../lnd/instance');
 const getWalletInstance = require('../walletUnlocker/instance');
 //const bitcoin = require('../../utils/mempool')
 const fs = require('fs');
-const { nip19 } = require('nostr-tools')
+const { nip19, generateSecretKey, getPublicKey } = require('nostr-tools')
 const { getConfigFilePath, sleep } = require('../../utils/index.js')
 const { execSendMessageAndReturn } = require('../../utils/nostrPool.js');
 const packageJSON = require('../../package.json');
 // const { WALLET_STATE } = require('../../constants/index.js');
 const dayjs = require('dayjs');
-
+const { insertNWC } = require('../db/lndSqliteService.js')
 const { lndConfigFilePath } = getConfigFilePath()
 const wrapperCache = require('../../utils/nodeCache.js')
 const getLightningService = () => {
@@ -470,6 +470,27 @@ const nstUnlock = async (args) => {
     }
     return ret
 }
+const generateNWCStr = async () => {
+    const { lndConfigFilePath } = getConfigFilePath()
+    if (!fs.existsSync(lndConfigFilePath)) {
+        throw new Error('Please init the wallet first.')
+    }
+    const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
+    const { wrapperNostrAddr } = lndConfig;
+    const p = nip19.decode(wrapperNostrAddr).data
+    const relay = relays[0]
+    const skBuffer = generateSecretKey();
+    const secret = Buffer.from(skBuffer).toString('hex')
+    const pubkey = getPublicKey(secret);
+    const retInsert = await insertNWC({ pubkey, sk: secret, relay }).catch(e => {
+        console.log(e.message);
+    });
+    if (retInsert === 1) {
+        console.log('insert new nwc success.');
+        return { connectStr: `nostr+walletconnect://${p}?relay=${relay}&secret=${secret}` }
+    }
+    throw new Error('Get nwc error')
+}
 module.exports = {
     send,
     receive,
@@ -486,5 +507,6 @@ module.exports = {
     nstSendCoins,
     nstCloseChannel,
     nstConnectPeer,
-    nstUnlock
+    nstUnlock,
+    generateNWCStr
 }
