@@ -8,7 +8,7 @@ const { getNWCList, insertEvent, getUnReplayEvents, updateEvent } = require('../
 const nwcMethodMap = require('./nwcCall.js')
 const { NWC_SUPPORT, EVENT_HANDLE_STATUS } = require('../../constants/index.js')
 const { resiterNodeLoop } = require('./nostrAssetsService.js')
-//const { getRepayByMessage, keepAlive } = require('./nostrService.js')
+
 const getRepayByMessage = async (message) => {
     const methodMap = lndMathodMap();
     if (message === 'show command list') {
@@ -54,10 +54,15 @@ const getRepayByMessage = async (message) => {
         }, '');
         return `Missing parameters, Example: ${command} ${argStr}`
     }
+    let error = null
     const callRet = await willExecCommand.method(paramsObj).catch(e => {
-        return e.message
+        console.error('❌ ~ getRepayByMessage ~ e.message:', e.message)
+        error = e.message
     })
-    return typeof callRet === 'object' ? JSON.stringify({ code: 0, data: callRet, msg: 'success' }, null, 2) : JSON.stringify({ code: 500, data: null, msg: callRet })
+    if (error) {
+        return JSON.stringify({ code: 500, data: null, msg: error })
+    }
+    return JSON.stringify({ code: 0, data: callRet, msg: 'success' }, null, 2)
 };
 
 const sendInfo = async (sk) => {
@@ -127,7 +132,7 @@ const parseEvent = async (event, sk) => {
             result: true
         }
     } catch (e) {
-        console.log("🚀 NWC::: ~ handleEvent ~ e.message:", e?.message)
+        console.log("❌ ListenerEvent::: ~ handleEvent ~ e.message:", e?.message)
         updateEvent(event.id, { status: EVENT_HANDLE_STATUS.ERROR, replayErr: e?.message });
     }
 }
@@ -141,14 +146,14 @@ const intervalParseEvent = async () => {
             if (unhandleEvent.length > 0) {
                 for (const event of unhandleEvent) {
                     await parseEvent(event, sk);
-                    await sleep(200);
+                    await sleep(500);
                 }
             } else {
                 await sleep(500);
             }
         }
     } catch (e) {
-        console.log('intervalParseEvent error', e.message)
+        console.log('❌intervalParseEvent error', e.message)
         await sleep(1000);
         intervalParseEvent();
     }
@@ -158,7 +163,7 @@ const intervalParseEvent = async () => {
 const getSubList = async (wrapperOwner) => {
 
     const nwcList = await getNWCList().catch(e => {
-        console.log('getNWCList error', e.message)
+        console.log('❌getNWCList error', e.message)
         return []
     })
     const decodeOwner = nip19.decode(wrapperOwner).data
@@ -180,7 +185,7 @@ const listenerEvent = async () => {
     const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'));
 
     await sendInfo(lndConfig.wrappersk).catch(e => {
-        console.log('sendInfo error', e.message)
+        console.log('❌sendInfo error', e.message)
     })
     const p = nip19.decode(lndConfig.wrapperNostrAddr).data
     let h = null;
@@ -193,20 +198,20 @@ const listenerEvent = async () => {
         }], {
             onevent: async (event) => {
                 let subFromArr = await getSubList(lndConfig.wrapperOwner)
-                //console.log("🚀 ~ onevent: ~ subFromArr:", subFromArr)
+
                 if (subFromArr.includes(event.pubkey)) {
                     //store event
                     const ret = await insertEvent(event).catch(e => {
-                        console.error(`insertEvent ${event.id} error`, e.message)
+                        console.error(`❌insertEvent ${event.id} error`, e.message)
                     });
                     console.log(`🚀 ~ onevent:${event.id} ~store ${ret > 0 ? 'success' : 'failed'}:`)
                 }
             },
             onclose: (reason) => {
-                console.log(`NWC Onclose:relay connection closed at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}:${reason}`);
+                console.log(`ListenerEvent Onclose:relay connection closed at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}:${reason}`);
                 setTimeout(async () => {
                     await relayConnect().catch(e => {
-                        console.log('relayConnect error', e.message)
+                        console.log('❌relayConnect error', e.message)
                     })
                 }, 500);
             },

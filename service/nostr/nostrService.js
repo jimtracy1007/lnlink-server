@@ -232,7 +232,4 @@ const keepAlive = (lndConfig, h) => {
   keepAlive(lndConfig, h);
   //resiterNodeLoop();
 }; */
-module.exports = {
-  getRepayByMessage,
-  keepAlive
-};
+

@@ -1,13 +1,13 @@
 
 const getlndInstance = require('../lnd/instance');
 const getWalletInstance = require('../walletUnlocker/instance');
-//const bitcoin = require('../../utils/mempool')
+
 const fs = require('fs');
 const { nip19, generateSecretKey, getPublicKey } = require('nostr-tools')
 const { getConfigFilePath, sleep } = require('../../utils/index.js')
-const { execSendMessageAndReturn } = require('../../utils/nostrPool.js');
+const { execSendMessageAndReturn, relays } = require('../../utils/nostrPool.js');
 const packageJSON = require('../../package.json');
-// const { WALLET_STATE } = require('../../constants/index.js');
+
 const dayjs = require('dayjs');
 const { insertNWC } = require('../db/lndSqliteService.js')
 const { lndConfigFilePath } = getConfigFilePath()
@@ -206,7 +206,7 @@ const combineNodeInfoAsync = async () => {
         wrapperCache.set('nodeInfo', retInfo)
         return retInfo
     } catch (e) {
-        console.log('combineNodeInfo err--->', e.message)
+        console.log('❌combineNodeInfo err--->', e.message)
     }
 
 }
@@ -277,13 +277,13 @@ const registerNode = async () => {
             if (walletState?.state > 2) {
                 console.log(`🚀Current walletState:${walletState?.state},start register--${dayjs().format('YYYY-MM-DD HH:mm:ss')}`)
                 registerRet = await callRegiste();
-                if (registerRet) {
+                if (registerRet && registerRet?.code !== 500) {
                     if (!wrapperCache.get('hasRegistered')) {
-                        console.log(`register node success`, registerRet)
+                        console.log(`√register node success`, registerRet)
                     }
                     break;
                 } else {
-                    console.log(`registe failed`)
+                    console.error(`❌register failed--->`, registerRet?.data)
                     await sleep(5000)
                     continue;
                 }
@@ -300,7 +300,7 @@ const registerNode = async () => {
         return registerRet
     }
     catch (e) {
-        console.log(`Register node err--->`, e.message)
+        console.log(`❌Register node err--->`, e.message)
         return e.message
     }
 
@@ -316,7 +316,7 @@ const resiterNodeLoop = async () => {
         const hasRegistered = wrapperCache.get('hasRegistered')
         if (!hasRegistered) {
             if (registeRet?.code !== 0) {
-                console.log(`Loop Register node err--->,will retry after 1 min`, registeRet?.message)
+                console.log(`❌Loop Register node err--->,will retry after 1 min`, registeRet?.message)
             } else {
                 console.log(`Loop Register node success---> will retry after 1 min`)
                 wrapperCache.set('hasRegistered', true)
@@ -328,7 +328,7 @@ const resiterNodeLoop = async () => {
     });
     global.registeNodeTimer = setInterval(() => {
         fnRegisterNode().catch(e => {
-            console.log('Register loop error:', e.message)
+            console.log('❌Register loop error:', e.message)
         })
     }, 1000 * 60 * 1)
 }
@@ -440,7 +440,7 @@ const nstConnectPeer = async (args) => {
         perm: perm || false,
         timeout: timeout || 30
     }).catch(e => {
-        console.log('connectPeer err--->', e.message)
+        console.log('❌connectPeer err--->', e.message)
     })
     let cur = 0;
     while (true) {
