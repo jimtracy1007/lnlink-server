@@ -222,7 +222,7 @@ const getCacheNodeInfo = async () => {
         const retInfo = await combineNodeInfoAsync();
         return retInfo
     } catch (e) {
-        console.log('getCacheInfo err--->', e.message)
+        console.log('❌getCacheInfo err--->', e.message)
     }
 }
 const registerNode = async () => {
@@ -256,7 +256,7 @@ const registerNode = async () => {
                 kind: 4,
                 from: nip19.decode(wrapper).data
             }).catch(e => {
-                console.log('resite err', e.message)
+                console.log('❌resite err', e.message)
             })
 
             if (registerRet?.code === 0) {
@@ -312,12 +312,12 @@ const resiterNodeLoop = async () => {
 
     const fnRegisterNode = async () => {
         const registeRet = await registerNode().catch(e => {
-            console.log(`Loop Register node err--->`, e.message)
+            console.log(`❌Loop Register node err--->`, e.message)
         })
         const hasRegistered = wrapperCache.get('hasRegistered')
         if (!hasRegistered) {
             if (registeRet?.code !== 0) {
-                console.log(`❌Loop Register node err--->,will retry after 1 min`, registeRet?.message)
+                console.log(`❌Loop Register node err--->,will retry after 1 min`, registeRet?.data)
             } else {
                 console.log(`Loop Register node success---> will retry after 1 min`)
                 wrapperCache.set('hasRegistered', true)
