@@ -1,6 +1,7 @@
 const sqlite3 = require('sqlite3');
 const { open } = require('sqlite');
-
+const path = require('path');
+const dbPath = path.resolve(__dirname, '../lnd.db');
 class DbUtil {
     static dbInstance = null;
 
@@ -13,7 +14,7 @@ class DbUtil {
 
     async _getDb() {
         if (!this.db) {
-            this.db = await open({ filename: 'lnd.db', driver: sqlite3.Database });
+            this.db = await open({ filename: dbPath, driver: sqlite3.Database });
         }
         return this.db;
     }
