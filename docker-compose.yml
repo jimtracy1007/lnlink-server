@@ -49,7 +49,6 @@ services:
       --tor.dns=nodes.lightning.directory
       --tor.socks=tor-service:9050
       --tor.control=tor-service:9051
-
     restart: always
     volumes:
       - ${VOLUME}/${SERVICENAME}/lnd:/root/.lnd

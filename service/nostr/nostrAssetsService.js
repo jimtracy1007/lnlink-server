@@ -343,6 +343,7 @@ const wrapperInitWallet = async (args) => {
         console.log('🚀-->', e.message)
     })
     if (genSeedRet?.cipher_seed_mnemonic) {
+        console.log('genSeedRet?.cipher_seed_mnemonic', JSON.stringify(genSeedRet?.cipher_seed_mnemonic))
         wrapperCache.set('cipherSeedMnemonic', genSeedRet?.cipher_seed_mnemonic, 60 * 60)
     }
     const ret = await walletUnlockerService.initWallet({
