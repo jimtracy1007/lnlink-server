@@ -33,7 +33,6 @@ services:
       --rpclisten=0.0.0.0:10009 
       --restlisten=0.0.0.0:8080
       --minchansize=${LND_MIN_CHANNEL_SIZE:-2000}
-
       --bitcoin.active
       --bitcoin.${NETWORK}
       --bitcoin.node=bitcoind
@@ -42,9 +41,7 @@ services:
       --bitcoind.rpcpass=${BITCOIND_RPCPASS}
       --bitcoind.zmqpubrawblock=${BITCOIND_ZMQPUBRAWBLOCK}
       --bitcoind.zmqpubrawtx=${BITCOIND_ZMQPUBRAWTX}
-
       --debuglevel=${LND_DEBUG_LEVEL:-debug}
-
       --tor.active
       --tor.v3
       --tor.streamisolation
