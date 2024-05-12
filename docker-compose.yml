@@ -44,7 +44,6 @@ services:
       --debuglevel=${LND_DEBUG_LEVEL:-debug}
       --tor.active
       --tor.v3
-      --tor.streamisolation
       --tor.skip-proxy-for-clearnet-targets
       --tor.dns=nodes.lightning.directory
       --tor.socks=tor-service:9050
