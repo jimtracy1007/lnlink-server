@@ -25,12 +25,12 @@ services:
     hostname: lnd-service
     command: >-
       lnd 
-      --trickledelay=5000 
+      --trickledelay=5000
       --alias=micronode-user@lnfi.network
-      --tlsextradomain=lnd 
+      --tlsextradomain=lnd
       --tlsextradomain=${SERVICENAME}-lnd
-      --listen=0.0.0.0:9735 
-      --rpclisten=0.0.0.0:10009 
+      --listen=0.0.0.0:9735
+      --rpclisten=0.0.0.0:10009
       --restlisten=0.0.0.0:8080
       --minchansize=${LND_MIN_CHANNEL_SIZE:-2000}
       --bitcoin.active
