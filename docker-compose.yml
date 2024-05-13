@@ -25,15 +25,14 @@ services:
     hostname: lnd-service
     command: >-
       lnd 
-      --trickledelay=5000 
+      --trickledelay=5000
       --alias=micronode-user@lnfi.network
-      --tlsextradomain=lnd 
+      --tlsextradomain=lnd
       --tlsextradomain=${SERVICENAME}-lnd
-      --listen=0.0.0.0:9735 
-      --rpclisten=0.0.0.0:10009 
+      --listen=0.0.0.0:9735
+      --rpclisten=0.0.0.0:10009
       --restlisten=0.0.0.0:8080
       --minchansize=${LND_MIN_CHANNEL_SIZE:-2000}
-
       --bitcoin.active
       --bitcoin.${NETWORK}
       --bitcoin.node=bitcoind
@@ -42,17 +41,13 @@ services:
       --bitcoind.rpcpass=${BITCOIND_RPCPASS}
       --bitcoind.zmqpubrawblock=${BITCOIND_ZMQPUBRAWBLOCK}
       --bitcoind.zmqpubrawtx=${BITCOIND_ZMQPUBRAWTX}
-
       --debuglevel=${LND_DEBUG_LEVEL:-debug}
-
       --tor.active
       --tor.v3
-      --tor.streamisolation
       --tor.skip-proxy-for-clearnet-targets
       --tor.dns=nodes.lightning.directory
       --tor.socks=tor-service:9050
       --tor.control=tor-service:9051
-
     restart: always
     volumes:
       - ${VOLUME}/${SERVICENAME}/lnd:/root/.lnd

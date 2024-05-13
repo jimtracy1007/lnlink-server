@@ -12,7 +12,7 @@ const buildEvent = async ({ message, kind = 4, targetPubkey, privateKey, tags })
         throw new Error("No message provided.");
     }
     let ciphertext = "";
-    if (kind === 4 && targetPubkey) {
+    if (kind === 4 && targetPubkey || kind === 23195) {
         ciphertext = await nip04.encrypt(privateKey, targetPubkey, message);
     } else {
         ciphertext = message;

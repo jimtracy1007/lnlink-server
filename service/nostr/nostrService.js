@@ -1,16 +1,16 @@
 //require('dotenv').config({ path: '../../.env.dev' })
 
 const { nip19, nip04 } = require("nostr-tools");
-const { insertCommand, updateCommand, getUnReplayEvents } = require('../db/lndSqliteService.js');
+// const { insertCommand, updateCommand, getUnReplayEvents } = require('../db/lndSqliteService.js');
 const { relays, pool, execSendMessage } = require("../../utils/nostrPool.js");
 //const fs = require('fs');
 const dayjs = require('dayjs');
 const { lndMathodMap } = require('./lndService.js');
-const { EVENT_HANDLE_STATUS } = require('../../constants/index.js')
-const fs = require('fs')
-const path = require('path')
-const { getConfigFilePath } = require('../../utils/index.js')
-const { resiterNodeLoop } = require('./nostrAssetsService.js')
+// const { EVENT_HANDLE_STATUS } = require('../../constants/index.js')
+// const fs = require('fs')
+// const path = require('path')
+//const { getConfigFilePath } = require('../../utils/index.js')
+
 // parse message like:getinfo --parmasA paramsAalue --parmasB parmasBValue --parmasC paramsCValue
 const getRepayByMessage = async (message) => {
   const methodMap = lndMathodMap();
@@ -79,18 +79,18 @@ const isReadOnlyCommand = async (command) => {
 
 const replayEvent = async (eventId, decryptContent, lndConfig, subFrom, isReadOnly) => {
   try {
-    if (!isReadOnly) {
+    /* if (!isReadOnly) {
       await updateCommand(eventId, { status: EVENT_HANDLE_STATUS.REPLAYING })
-    }
+    } */
     const retMsg = await getRepayByMessage(decryptContent?.toLowerCase()).catch(async e => {
       if (!isReadOnly) {
         console.log(`Replay ${decryptContent} error at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}:${e.message}`)
-        const retUpdateStep4 = await updateCommand(eventId, { status: EVENT_HANDLE_STATUS.ERROR, replayErr: e.message })
+        /* const retUpdateStep4 = await updateCommand(eventId, { status: EVENT_HANDLE_STATUS.ERROR, replayErr: e.message })
         if (retUpdateStep4) {
           console.log('update event status to 4 success.')
         } else {
           console.log('update event status to 4 failed.')
-        }
+        } */
       }
     });
     if (!decryptContent.includes('password')) {
@@ -104,14 +104,14 @@ const replayEvent = async (eventId, decryptContent, lndConfig, subFrom, isReadOn
         console.log(e.message);
       });
 
-      if (!isReadOnly) {
+      /* if (!isReadOnly) {
         const retUpdateStep3 = await updateCommand(eventId, { replayMsg: retMsg, replayEventId: replayEvent.id, status: EVENT_HANDLE_STATUS.SUCCESS })
         if (retUpdateStep3) {
           console.log('update event status to 3 success.')
         } else {
           console.log('update event status to 3 failed.')
         }
-      }
+      } */
     }
   } catch (e) {
     if (!decryptContent.includes('password')) {
@@ -119,14 +119,14 @@ const replayEvent = async (eventId, decryptContent, lndConfig, subFrom, isReadOn
     } else {
       console.log(`Get Active command at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}.`)
     }
-    if (!isReadOnly) {
+    /* if (!isReadOnly) {
       const retUpdateStep4 = await updateCommand(eventId, { status: EVENT_HANDLE_STATUS.ERROR, replayErr: e.message })
       if (retUpdateStep4) {
         console.log('update event status to 4 success.')
       } else {
         console.log('update event status to 4 failed.')
       }
-    }
+    } */
   }
 
 }
@@ -146,14 +146,14 @@ const parseEvent = async (event, lndConfig, subFrom) => {
 
     const npubSubFrom = nip19.npubEncode(subFrom);
     const isReadOnly = await isReadOnlyCommand(decryptContent);
-    if (!isReadOnly) {
+    /* if (!isReadOnly) {
       const retInsert = await insertCommand(event.id, decryptContent, npubSubFrom, npubEventTo).catch(e => {
         console.log(e.message);
       });
       if (retInsert.changes === 1) {
         console.log('insert success.')
       }
-    }
+    } */
     const relpayTo = replayProxyAddr ? replayProxyAddr : subFrom
     await replayEvent(event.id, decryptContent, lndConfig, relpayTo, isReadOnly)
   } catch (e) {
@@ -177,14 +177,8 @@ const keepAlive = (lndConfig, h) => {
   process.on('beforeExit', () => clearInterval(heartbeatIntervalId));
 };
 
-const handleUnReplayEvents = async () => {
-  const unReplayEvents = await getUnReplayEvents();
-  console.log("🚀 ~ unReplayEvents:", unReplayEvents)
-  // for (const event of unReplayEvents) {
-  //   await replayEvent(event.event_id, event.decrypt_content, event.lnd_config, event.sub_from, event.is_readonly)
-}
 
-const onSubevent = async () => {
+/* const onSubevent = async () => {
   const { lndConfigFilePath } = getConfigFilePath()
   //const macaroonFilePath = macaroonPath
   console.log('Start listener nostr event...')
@@ -210,6 +204,7 @@ const onSubevent = async () => {
     }], {
 
       onevent: async (event) => {
+        //TODO filter events from authors & insert eventsDb
         parseEvent(event, lndConfig, subFrom)
       },
       onerror: async (err) => {
@@ -235,8 +230,6 @@ const onSubevent = async () => {
     console.log('relayConnect error', e.message)
   });
   keepAlive(lndConfig, h);
-  resiterNodeLoop();
-};
-module.exports = {
-  onSubevent
-};
+  //resiterNodeLoop();
+}; */
+
