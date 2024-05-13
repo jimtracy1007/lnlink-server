@@ -176,10 +176,16 @@ const intervalParseEvent = async () => {
 
         while (true) {
             const unhandledEvents = await getUnReplayEvents(2);
-            for (const event of unhandledEvents) {
-                await sleep(300)
-                processSingleEvent(event).catch(e => console.error('Promise error in processSingleEvent:', e));
+            //console.log("🚀 ~ intervalParseEvent ~ unhandledEvents:", unhandledEvents)
+            if (unhandledEvents.length > 0) {
+                for (const event of unhandledEvents) {
+                    await sleep(300)
+                    processSingleEvent(event).catch(e => console.error('Promise error in processSingleEvent:', e));
+                }
+            } else {
+                await sleep(500)
             }
+
         }
     } catch (e) {
         console.log('❌intervalParseEvent error', e.message);
