@@ -52,26 +52,29 @@ const nwcMethodMap = () => {
         },
         get_balance: async (params = {}) => {
             //msats
-            const lightningService = getlndInstance().getLightningService();
-            let error = null;
-            const balance = await lightningService.walletBalance().catch(e => {
-                error = {
-                    "code": "INTERNAL",
-                    "message": e.message
-                }
-                return {
-                    confirmed_balance: 0
-                }
-            })
+            try {
+                const lightningService = getlndInstance().getLightningService();
+                const channelListRet = await lightningService.listChannels({});
 
-            const msatsBalance = balance.confirmed_balance * 1000
+                let balance = 0;
+                const activeChannelList = channelListRet?.channels?.filter(item => item.active === true)
 
-            return combineResult({
-                result_type: 'get_balance', result: {
-                    //msats
-                    balance: msatsBalance
-                }
-            })
+                activeChannelList.forEach(channel => {
+                    balance += (channel.local_balance - channel.local_chan_reserve_sat)
+                })
+
+                const msatsBalance = balance * 1000
+
+                return combineResult({
+                    result_type: 'get_balance', result: {
+                        //msats
+                        balance: msatsBalance
+                    }
+                })
+            } catch (e) {
+                return combineResult({ result_type: 'make_invoice', error: { "code": "INTERNAL", "message": e.message } })
+            }
+
 
         },
         make_invoice: async (params = {}) => {
@@ -101,7 +104,7 @@ const nwcMethodMap = () => {
             }).catch(e => {
                 return combineResult({ result_type: 'pay_invoice', error: { "code": "INTERNAL", "message": e.message } })
             })
-            console.log('payment', payment)
+            //console.log('payment', payment)
             if (payment?.payment_preimage) {
                 return combineResult({ result_type: 'pay_invoice', result: { preimage: payment?.payment_preimage, payment_hash: payment?.payment_hash } })
             }
