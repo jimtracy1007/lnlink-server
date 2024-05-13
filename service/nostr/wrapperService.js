@@ -136,7 +136,7 @@ const parseEvent = async (event, sk) => {
         updateEvent(event.id, { status: EVENT_HANDLE_STATUS.ERROR, replayErr: e?.message });
     }
 }
-const intervalParseEvent = async () => {
+/* const intervalParseEvent = async () => {
     try {
         const { lndConfigFilePath } = getConfigFilePath()
         const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'));
@@ -158,7 +158,35 @@ const intervalParseEvent = async () => {
         intervalParseEvent();
     }
 
-}
+} */
+const intervalParseEvent = async () => {
+    try {
+        const { lndConfigFilePath } = getConfigFilePath();
+        const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'));
+        const sk = lndConfig.wrappersk;
+
+
+        async function processSingleEvent(event) {
+            try {
+                await parseEvent(event, sk);
+            } catch (e) {
+                console.error('Error processing event:', e);
+            }
+        }
+
+        while (true) {
+            const unhandledEvents = await getUnReplayEvents(2);
+            for (const event of unhandledEvents) {
+                await sleep(300)
+                processSingleEvent(event).catch(e => console.error('Promise error in processSingleEvent:', e));
+            }
+        }
+    } catch (e) {
+        console.log('❌intervalParseEvent error', e.message);
+        await sleep(1000);
+        intervalParseEvent();
+    }
+};
 
 const getSubList = async (wrapperOwner) => {
 

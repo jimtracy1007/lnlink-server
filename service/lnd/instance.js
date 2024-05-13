@@ -4,9 +4,9 @@ const path = require('path')
 const fs = require('fs');
 const { getConfigFilePath } = require('../../utils/index.js')
 const host = process.env.GRPC_HOST
-const certFilePath = process.env.CERT_FILE_PATH
+//const certFilePath = process.env.CERT_FILE_PATH
 
-const { macaroonPath } = getConfigFilePath()
+const { macaroonPath, certFilePath } = getConfigFilePath()
 const getlndInstance = function () {
     const macaroonStr = fs.existsSync(macaroonPath) ? fs.readFileSync(macaroonPath).toString('hex') : '';
     const lndInstance = new LND({

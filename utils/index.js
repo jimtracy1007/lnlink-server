@@ -134,11 +134,14 @@ const formatJson = (json) => {
 const getConfigFilePath = () => {
   const relativeConfigPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/lndconfig.json`) : '/wrapper/lndconfig.json';
   const relativeMacaroonPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/admin.macaroon`) : '/wrapper/admin.macaroon';
+  const relativeTlsCertPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/lnd/tls.cert`) : '/lnd/tls.cert';
   const lndConfigFilePath = process.env.LND_CONFIG_FILE_PATH || relativeConfigPath
   const macaroonPath = process.env.MACAROON_FILE_PATH || relativeMacaroonPath
+  const certFilePath = process.env.CERT_FILE_PATH || relativeTlsCertPath
   return {
     lndConfigFilePath,
-    macaroonPath
+    macaroonPath,
+    certFilePath
   }
 }
 const getDbPath = () => {
