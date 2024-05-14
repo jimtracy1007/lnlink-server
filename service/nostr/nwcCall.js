@@ -42,14 +42,7 @@ const nwcMethodMap = () => {
 
             return combineResult({ result_type: 'get_info', error: { "code": "INTERNAL", "message": "getInfo error" } })
         },
-        list_transactions: async (params = {}) => {
-            return {
-                result_type: 'list_transactions',
-                result: {
-                    transactions: []
-                }
-            }
-        },
+
         get_balance: async (params = {}) => {
             //msats
             try {
@@ -109,7 +102,121 @@ const nwcMethodMap = () => {
                 return combineResult({ result_type: 'pay_invoice', result: { preimage: payment?.payment_preimage, payment_hash: payment?.payment_hash } })
             }
             return combineResult({ result_type: 'pay_invoice', error: { "code": "PAYMENT_FAILED", "message": payment.payment_error } })
-        }
+        },
+        lookup_invoice: async (params = {}) => {
+            try {
+                const { payment_hash } = params
+                const lightningService = getlndInstance().getLightningService();
+
+                const retInvoice = await lightningService.lookupInvoice({ r_hash: payment_hash })
+                //console.log("🚀 ~ lookup_invoice: ~ retInvoice:", retInvoice)
+                if (!retInvoice) {
+                    throw new Error('invoice not found')
+                }
+                if (retInvoice) {
+                    const result = {
+                        "type": retInvoice.payment_request ? 'incoming' : 'outgoing', // "incoming" for invoices, "outgoing" for payments
+                        "invoice": retInvoice.payment_request, // encoded invoice, optional
+                        "description": retInvoice.memo, // invoice's description, optional
+                        "description_hash": retInvoice.description_hash, // invoice's description hash, optional
+                        "preimage": retInvoice.r_preimage, // payment's preimage, optional if unpaid
+                        "payment_hash": retInvoice.description_hash,// Payment hash for the payment
+                        "amount": retInvoice.value_msat, // value in msats
+                        "fees_paid": '', // value in msats
+                        "created_at": retInvoice.creation_date, // invoice/payment creation time
+                        "expires_at": '', // invoice expiration time, optional if not applicable
+                        "settled_at": Number(retInvoice.settle_date) > 0 ? retInvoice.settle_date : '', // invoice/payment settlement time, optional if unpaid
+                        "metadata": {}
+                    }
+                    return combineResult({ result_type: 'lookup_invoice', result })
+                }
+
+            } catch (e) {
+                return combineResult({ result_type: 'lookup_invoice', error: { "code": "INTERNAL", "message": e.message } })
+            }
+
+        },
+        list_transactions: async (params = {}) => {
+            const { from, until, limit, offset = 0, unpaid, type } = params;
+            //console.log('params', params)
+            try {
+                const lightningService = getlndInstance().getLightningService();
+                const getInvoices = async () => {
+                    const retInvoice = await lightningService.listInvoices({
+                        num_max_invoices: limit,
+                        index_offset: from,
+                        pending_only: unpaid,
+                        creation_date_start: from,
+                        creation_date_end: until,
+                    })
+                    const transactions = retInvoice.invoices.filter(item => item.state === 1).map(item => ({
+                        "type": "incoming",
+                        "invoice": item.payment_request,
+                        "description": item.memo,
+                        "description_hash": item.description_hash,
+                        "preimage": item.r_preimage,
+                        "payment_hash": item.r_hash,
+                        "amount": item.value_msat,
+                        "fees_paid": '',
+                        "created_at": item.creation_date,
+                        "expires_at": '',
+                        "settled_at": Number(item.settle_date) > 0 ? item.settle_date : 0,
+                        "metadata": {}
+                    }))
+                    return transactions
+                }
+                const getPayments = async () => {
+                    const retPayments = await lightningService.listPayments({
+                        max_payments: limit,
+                        index_offset: offset,
+                        include_incomplete: unpaid,
+                        creation_date_start: from,
+                        creation_date_end: until,
+                    })
+                    //const state = retPayments.payments.map(item => item.status)
+                    //console.log("🚀 ~ getPayments ~ state:", state)
+                    const transactions = retPayments.payments.map(item => ({
+                        "type": "outgoing",
+                        "invoice": item.payment_request,
+                        "description": '',
+                        "description_hash": '',
+                        "preimage": item.payment_preimage,
+                        "payment_hash": item.payment_hash,
+                        "amount": item.value_msat,
+                        "fees_paid": item.fee_msat,
+                        "created_at": item.creation_time_ns ? parseInt(item.creation_time_ns / 1000000000) : '',
+                        "expires_at": '',
+                        "settled_at": item.creation_time_ns ? parseInt(item.creation_time_ns / 1000000000) : '',
+                        "metadata": {}
+                    }))
+                    return transactions
+                }
+                if (type === 'incoming') {
+                    const transactions = await getInvoices();
+                    transactions.sort((a, b) => b.created_at - a.created_at)
+                    return combineResult({ result_type: 'list_transactions', result: { transactions } })
+                }
+                if (type === 'outgoing') {
+                    const transactions = await getPayments();
+                    transactions.sort((a, b) => b.created_at - a.created_at)
+                    return combineResult({ result_type: 'list_transactions', result: { transactions } })
+                }
+                if (!type) {
+                    const invoices = await getInvoices();
+                    const payments = await getPayments();
+                    const transactions = [...invoices, ...payments]
+                    transactions.sort((a, b) => b.created_at - a.created_at)
+                    return combineResult({ result_type: 'list_transactions', result: { transactions: transactions } })
+                }
+            }
+            catch (e) {
+                return {
+                    result_type: 'list_transactions',
+                    error: { "code": "INTERNAL", "message": e.message }
+                }
+            }
+
+        },
     }
 }
 module.exports = nwcMethodMap

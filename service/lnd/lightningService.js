@@ -237,10 +237,10 @@ const lightningService = (client) => {
    * @param {number} listPaymentsRequest.creation_date_start - The start date for filtering payments. Default is 10 seconds ago.
    * @returns {Promise<Array<Object>>} - A promise that resolves to an array of payment objects.
    */
-  const listPayments = (listPaymentsRequest = { include_incomplete: true, index_offset: 0, max_payments: 20, reversed: false, count_total_payments: true, creation_date_start: Math.floor(Date.now() / 1000) - 10 * 1000 }) => {
-    let request = { ...listPaymentsRequest }
+  const listPayments = (listPaymentsRequest) => {
+
     return new Promise((resolve, reject) => {
-      client.listPayments(request, function (err, response) {
+      client.listPayments(listPaymentsRequest, function (err, response) {
         if (err) {
           reject(err)
           return
