@@ -11,8 +11,10 @@ const { setProfile } = require('../utils/nostrPool')
 const { registerNode, nstInitWallet } = require('../service/nostr/nostrAssetsService')
 const { REISTE_ROBOT_ADDR } = require('../constants/index')
 const initWrapperDb = require('../service/db/initWrapperDb')
+const loopConnectPeer = require('../service/tasks/loopConnectPeer')
 initWrapperDb();
 listenerEvent();
+loopConnectPeer();
 const init = async function (username, password, wrapperOwner, registeRobot) {
   const passwordToStr = password?.toString()
   try {
@@ -84,7 +86,6 @@ router.post('/init', async function (req, res) {
   try {
     const ret = await init(username, passwordToStr, wrapperOwner, registeRobot)
     listenerEvent();
-
     sendResponse(res, 200, 'Init success', ret)
   } catch (e) {
     console.error('Unhandled exception in lnd init:', e.message)

@@ -58,6 +58,7 @@ const getOpenedChannelList = async () => {
             active: channel.active,
             localChanReserveSat: channel.local_chan_reserve_sat,
             remoteChanReserveSat: channel.remote_chan_reserve_sat,
+            commitFee: channel.commit_fee
         }
 
         return obj
@@ -108,7 +109,8 @@ const getNSTNodeInfo = async () => {
         balance: balance,
         channelList,
         version,
-        uri: cacheInfo?.uris?.[0]
+        uri: cacheInfo?.uris?.[0],
+        peers: cacheInfo?.peers
     }
     return data
 }
@@ -148,35 +150,31 @@ const nstOpenChannel = async (args) => {
     const { node_pubkey, host, amount, sat_per_vbyte, fund_max, withinfo } = args
     const lightningService = getLightningService();
     const NODE_PUBKEY = node_pubkey ? node_pubkey : process.env.NOSTR_NODE_NPUBKEY
-    const HOST = host ? host : process.env.NOSTR_NODE_HOST
+    //const HOST = host ? host : process.env.NOSTR_NODE_HOST
     const hadConnect = await isConnectPeer({ node_pubkey: NODE_PUBKEY });
-
+    let ret;
     if (!hadConnect) {
-        console.log('need connectPeer--->', NODE_PUBKEY, HOST)
-        let response = await lightningService.connectPeer({
-            addr: {
-                pubkey: NODE_PUBKEY,
-                host: HOST
-            },
-            perm: true,
-            timeout: 30
-        })
-        console.log('connectPeer result --->', response)
+        ret = {
+            isConnected: false
+        }
+    } else {
+        let request = {
+            node_pubkey: NODE_PUBKEY,
+            local_funding_amount: amount,
+        }
+        if (sat_per_vbyte) {
+            request.sat_per_vbyte = sat_per_vbyte
+        }
+        if (fund_max) {
+            request.fund_max = fund_max
+            request.local_funding_amount = '0'
+        }
+        //console.log('request', request);
+        ret = await lightningService.openChannelSync(request)
+        ret.isConnected = true
+        console.log('openChannelSync ret--->', request, ret)
     }
-    let request = {
-        node_pubkey: NODE_PUBKEY,
-        local_funding_amount: amount,
-    }
-    if (sat_per_vbyte) {
-        request.sat_per_vbyte = sat_per_vbyte
-    }
-    if (fund_max) {
-        request.fund_max = fund_max
-        request.local_funding_amount = '0'
-    }
-    //console.log('request', request);
-    const ret = await lightningService.openChannelSync(request)
-    console.log('openChannelSync ret--->', request, ret)
+
     if (withinfo) {
         const nodeinfo = await getNSTNodeInfo();
         ret.nodeInfo = nodeinfo
@@ -202,8 +200,13 @@ const combineNodeInfoAsync = async () => {
         const lightningService = getLightningService();
         const walletService = getWalletService();
         const walletState = await walletService.walletStateService.getState()
-        console.log('walletState?.state --->', walletState?.state)
-        const retInfo = walletState?.state > 2 ? await lightningService.getInfo() : {};
+        //console.log('walletState?.state --->', walletState?.state)
+        let retInfo = walletState?.state > 2 ? await lightningService.getInfo() : {};
+        //console.log("🚀 ~ combineNodeInfoAsync ~ retInfo:", retInfo)
+        const retListpeers = walletState?.state > 3 ? await lightningService.listPeers({}) : {};
+        if (retListpeers?.peers) {
+            retInfo = { ...retInfo, peers: retListpeers?.peers }
+        }
         wrapperCache.set('nodeInfo', retInfo)
         return retInfo
     } catch (e) {
@@ -227,7 +230,7 @@ const getCacheNodeInfo = async () => {
 }
 const registerNode = async () => {
     try {
-        console.log('start register node')
+
         const walletService = getWalletService();
         const callRegiste = async () => {
             const lightningService = getLightningService();
@@ -263,6 +266,7 @@ const registerNode = async () => {
                 user.registe = true
                 user.pubkey = nodepubkey
                 fs.writeFileSync(lndConfigFilePath, JSON.stringify(user, null, 2));
+                // /console.log('-> start register node')
             }
             return registerRet
         }
@@ -276,11 +280,11 @@ const registerNode = async () => {
             const walletState = await walletService.walletStateService.getState();
 
             if (walletState?.state > 2) {
-                console.log(`🚀Current walletState:${walletState?.state},start register--${dayjs().format('YYYY-MM-DD HH:mm:ss')}`)
+                //console.log(`🚀Current walletState:${walletState?.state},start register--${dayjs().format('YYYY-MM-DD HH:mm:ss')}`)
                 registerRet = await callRegiste();
                 if (registerRet && registerRet?.code !== 500) {
                     if (!wrapperCache.get('hasRegistered')) {
-                        console.log(`√register node success`, registerRet)
+                        console.log(`register node success`, registerRet)
                     }
                     break;
                 } else {
@@ -319,7 +323,7 @@ const resiterNodeLoop = async () => {
             if (registeRet?.code !== 0) {
                 console.log(`❌Loop Register node err--->,will retry after 1 min`, registeRet?.data)
             } else {
-                console.log(`Loop Register node success---> will retry after 1 min`)
+                console.log(`✅ Loop Register node success---> will retry after 1 min`)
                 wrapperCache.set('hasRegistered', true)
             }
         }
@@ -408,6 +412,7 @@ const nstSendCoins = async (args) => {
     if (send_all) {
         request.send_all = send_all
     }
+    console.log('sendcoins', request)
     const ret = await lightningService.sendCoins(request)
     if (withinfo) {
         const nodeinfo = await getNSTNodeInfo();
@@ -431,39 +436,51 @@ const nstConnectPeer = async (args) => {
     const { pubkey, host, perm, timeout, withinfo } = args
     const NODE_PUBKEY = pubkey ? pubkey : process.env.NOSTR_NODE_NPUBKEY
     const HOST = host ? host : process.env.NOSTR_NODE_HOST
+
     const lightningService = getLightningService();
     let ret = false
     let retryMax = 20;
-    await lightningService.connectPeer({
-        addr: {
-            pubkey: NODE_PUBKEY,
-            host: HOST
-        },
-        perm: perm || false,
-        timeout: timeout || 30
-    }).catch(e => {
-        console.log('❌connectPeer err--->', e.message)
-    })
-    let cur = 0;
-    while (true) {
-        cur++;
-        if (cur > retryMax) {
-            ret = {
-                isConnected: false
-            }
-            break;
+    const ifConnected = await isConnectPeer({ node_pubkey: NODE_PUBKEY });
+
+    if (!!ifConnected) {
+        ret = {
+            isConnected: true
         }
-        const isConnected = await isConnectPeer({ node_pubkey: NODE_PUBKEY });
-        if (isConnected) {
-            ret = {
-                isConnected: true
+    } else {
+        console.log('start reconnect peer')
+        const res = await lightningService.connectPeer({
+            addr: {
+                pubkey: NODE_PUBKEY,
+                host: HOST
+            },
+            perm: perm || false,
+            timeout: timeout || 30
+        }).catch(e => {
+            console.log('❌connectPeer err--->', e.message)
+        })
+        console.log('res', res)
+        let cur = 0;
+        while (true) {
+            cur++;
+            if (cur > retryMax) {
+                ret = {
+                    isConnected: false
+                }
+                break;
             }
-            break;
-        } else {
-            await sleep(1500);
-            continue;
+            const isConnected = await isConnectPeer({ node_pubkey: NODE_PUBKEY });
+            if (isConnected) {
+                ret = {
+                    isConnected: true
+                }
+                break;
+            } else {
+                await sleep(1000);
+                continue;
+            }
         }
     }
+
     if (withinfo) {
         const nodeinfo = await getNSTNodeInfo();
         ret.nodeInfo = nodeinfo
@@ -526,6 +543,7 @@ module.exports = {
     wrapperInitWallet,
     nstInitWallet,
     resiterNodeLoop,
+    isConnectPeer,
     nstSendCoins,
     nstCloseChannel,
     nstConnectPeer,
