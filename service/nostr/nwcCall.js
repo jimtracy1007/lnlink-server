@@ -88,20 +88,22 @@ const nwcMethodMap = () => {
         },
         pay_invoice: async (params = {}) => {
             const { invoice } = params;
-            if (!invoice) {
-                return combineResult({ result_type: 'pay_invoice', error: { "code": "BAD_REQUEST", "message": "invoice is required" } })
+            try {
+                if (!invoice) {
+                    return combineResult({ result_type: 'pay_invoice', error: { "code": "BAD_REQUEST", "message": "invoice is required" } })
+                }
+                const lightningService = getlndInstance().getLightningService();
+                const payment = await lightningService.sendPaymentSync({
+                    payment_request: invoice
+                })
+
+                if (payment?.payment_preimage) {
+                    return combineResult({ result_type: 'pay_invoice', result: { preimage: payment?.payment_preimage, payment_hash: payment?.payment_hash } })
+                }
+            } catch (e) {
+                return combineResult({ result_type: 'pay_invoice', error: { "code": "PAYMENT_FAILED", "message": e.message } })
             }
-            const lightningService = getlndInstance().getLightningService();
-            const payment = await lightningService.sendPaymentSync({
-                payment_request: invoice
-            }).catch(e => {
-                return combineResult({ result_type: 'pay_invoice', error: { "code": "INTERNAL", "message": e.message } })
-            })
-            //console.log('payment', payment)
-            if (payment?.payment_preimage) {
-                return combineResult({ result_type: 'pay_invoice', result: { preimage: payment?.payment_preimage, payment_hash: payment?.payment_hash } })
-            }
-            return combineResult({ result_type: 'pay_invoice', error: { "code": "PAYMENT_FAILED", "message": payment.payment_error } })
+
         },
         lookup_invoice: async (params = {}) => {
             try {
