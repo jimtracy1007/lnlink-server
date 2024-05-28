@@ -28,6 +28,7 @@ const init = async function (username, password, wrapperOwner, registeRobot) {
       throw new Error('wrapperOwner format error')
     }
     const { lndConfigFilePath, macaroonPath } = getConfigFilePath()
+    console.log("🚀 ~ init ~ lndConfigFilePath:", lndConfigFilePath)
     if (fs.existsSync(lndConfigFilePath) && fs.existsSync(macaroonPath)) {
       throw new Error('You have already initialized')
     }

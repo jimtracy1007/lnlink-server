@@ -132,6 +132,10 @@ const formatJson = (json) => {
 };
 
 const getConfigFilePath = () => {
+  const baseUrl = `../docker/volumes/${process.env.SERVICENAME}/wrapper`
+  if (!fs.existsSync(path.join(__dirname, baseUrl))) {
+    fs.mkdirSync(path.join(__dirname, baseUrl), { recursive: true });
+  }
   const relativeConfigPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/lndconfig.json`) : '/wrapper/lndconfig.json';
   const relativeMacaroonPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/admin.macaroon`) : '/wrapper/admin.macaroon';
   const relativeTlsCertPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/lnd/tls.cert`) : '/lnd/tls.cert';
@@ -142,6 +146,15 @@ const getConfigFilePath = () => {
     lndConfigFilePath,
     macaroonPath,
     certFilePath
+  }
+}
+const getLoopFilePath = () => {
+  const loopMacaroonPath = path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/loop/${process.env.NETWORK}/loop.macaroon`)
+  const loopCertfilePath = path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/lit/tls.cert`);
+  //const loopCertfilePath = '/Users/wjl/Documents/gamichi/2024/loop/regtest/lndclient/tls.cert';
+  return {
+    loopMacaroonPath,
+    loopCertfilePath
   }
 }
 const getDbPath = () => {
@@ -160,5 +173,6 @@ module.exports = {
   sleep,
   formatJson,
   getConfigFilePath,
-  getDbPath
+  getDbPath,
+  getLoopFilePath
 }

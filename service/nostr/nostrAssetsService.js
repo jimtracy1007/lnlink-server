@@ -1,14 +1,15 @@
 
 const getlndInstance = require('../lnd/instance');
 const getWalletInstance = require('../walletUnlocker/instance');
-
+const getSwapClientInstance = require('../loop/instance.js')
 const fs = require('fs');
 const { nip19, generateSecretKey, getPublicKey } = require('nostr-tools')
 const { getConfigFilePath, sleep } = require('../../utils/index.js')
 const { execSendMessageAndReturn, relays } = require('../../utils/nostrPool.js');
+// const { getInfo } = require('../loop/swapHttpClientService.js')
 const packageJSON = require('../../package.json');
 
-const dayjs = require('dayjs');
+//const dayjs = require('dayjs');
 const { insertNWC } = require('../db/lndSqliteService.js')
 const { lndConfigFilePath } = getConfigFilePath()
 const wrapperCache = require('../../utils/nodeCache.js')
@@ -21,6 +22,11 @@ const getWalletService = () => {
     const walletUnlockerService = walletInstance.getWalletUnlockerService();
     const walletStateService = walletInstance.getStateService();
     return { walletUnlockerService, walletStateService }
+}
+const getLoopService = () => {
+    const swapClientInstance = getSwapClientInstance();
+    const swapClientService = swapClientInstance.getSwapClientService();
+    return swapClientService
 }
 
 const getNSTClosedChannelList = async () => {
@@ -530,6 +536,14 @@ const generateNWCStr = async () => {
     }
     throw new Error('Get nwc error')
 }
+
+/* loop start */
+const getLoopInfo = async () => {
+    const swapClientService = getLoopService();
+    const swapInfo = await swapClientService.getInfo();
+    return swapInfo
+
+}
 module.exports = {
     send,
     receive,
@@ -548,5 +562,6 @@ module.exports = {
     nstCloseChannel,
     nstConnectPeer,
     nstUnlock,
-    generateNWCStr
+    generateNWCStr,
+    getLoopInfo
 }
