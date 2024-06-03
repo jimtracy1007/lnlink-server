@@ -55,6 +55,7 @@ const getRepayByMessage = async (message) => {
         return `Missing parameters, Example: ${command} ${argStr}`
     }
     let error = null
+
     const callRet = await willExecCommand.method(paramsObj).catch(e => {
         console.error('❌ ~ getRepayByMessage ~ e.message:', e.message)
         error = e.message

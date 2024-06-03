@@ -6,14 +6,50 @@ const walletKitService = (client) => {
       client.listAddresses(request, function (err, response) {
         if (err) {
           reject(err)
-          return
         }
         resolve(convertBuffers(response))
       });
     })
   }
+
+  const deriveKey = (request) => {
+    return new Promise((resolve, reject) => {
+      client.deriveKey(request, function (err, response) {
+        if (err) {
+          reject(err)
+        }
+        resolve(convertBuffers(response))
+      });
+    })
+  }
+
+  const listUnspent = (request) => {
+    return new Promise((resolve, reject) => {
+      client.listUnspent(request, function (err, response) {
+        if (err) {
+          reject(err)
+        }
+        resolve(convertBuffers(response))
+      });
+    })
+  }
+
+  const importPublicKey = (request) => {
+    return new Promise((resolve, reject) => {
+      client.importPublicKey(request, function (err, response) {
+        if (err) {
+          reject(err)
+        }
+        resolve(convertBuffers(response))
+      });
+    })
+  }
+
   return {
-    getTransaction
+    getTransaction,
+    deriveKey,
+    importPublicKey,
+    listUnspent
   }
 
 }

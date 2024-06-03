@@ -1,4 +1,4 @@
-const getlndInstance = require('../lnd/instance');
+const getlndInstance = require('../lnd/instance.js');
 
 const { NWC_SUPPORT } = require('../../constants/index.js')
 const Decimal = require('decimal.js')

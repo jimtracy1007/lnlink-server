@@ -4,15 +4,15 @@ const path = require('path')
 
 
 const WalletUnlocker = require('./index')
-const certFilePath = '/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/docker/volumes/lightning/lnd/tls.cert'
+const certFilePath = './a.cert'
 
 
 const walletUnlocker = new WalletUnlocker({
-  host: 'localhost:10009',
-  certFilePath: certFilePath
+  host: '//voltage-example.t.voltageapp.io:10009',
+  certFilePath: ''
 })
 //const lightningService = lnd.getLightningService();
-const walletUnlockerService = walletUnlocker.getWalletUnlockerService();
+//const walletUnlockerService = walletUnlocker.getWalletUnlockerService();
 const stateService = walletUnlocker.getStateService();
 const test = async () => {
   /* const initWalletRet = await walletUnlockerService.initWallet({

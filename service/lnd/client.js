@@ -12,8 +12,8 @@ const { CLIENT_TYPE } = require('../../constants/index.js')
 const getClient = (clientType = CLIENT_TYPE.LN, { host, macaroonFilePath, macaroonStr, certFilePath }) => {
   const loaderOptions = {
     keepCase: true,
-    longs: "",
-    enums: "",
+    longs: String,
+    enums: String,
     defaults: true,
     oneofs: true,
   };

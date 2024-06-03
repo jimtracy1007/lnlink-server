@@ -11,9 +11,9 @@ const LND = require('./index.js');
 
 const lnd = new LND({
 
-  host: 'localhost:10009',
-  macaroonFilePath: '/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/files/admin.macaroon',
-  certFilePath: '/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/docker/volumes/lightning/lnd/tls.cert'
+  host: 'voltage-example.t.voltageapp.io:10009',
+  macaroonFilePath: '',
+  certFilePath: ''
 
 
 })

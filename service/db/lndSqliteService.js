@@ -52,10 +52,51 @@ const getNWCList = async () => {
     return ret
 }
 
+const getPendingChannel = async (channelId) => {
+    let sql = `select id,channel_id,capacity,local_fund_key,remote_fund_key,fund_addr,txid,tx_index,created_time,status from "fundingchannels"`;
+    if (!channelId) {
+        sql += ' where status = 0 or status = 1';
+    } else {
+        sql += ` where channel_id = '${channelId}'`;
+    }
+    const ret = await db.get(sql);
+    return ret;
+}
+
+const insertFundingChannel = async ({ channel_id, capacity, local_fund_key, remote_fund_key, fund_addr }) => {
+    const ret = await db.insert(`insert into "fundingchannels" (channel_id,capacity,local_fund_key,remote_fund_key,fund_addr) values (?,?,?,?,?)`, [channel_id, capacity, local_fund_key, remote_fund_key, fund_addr]);
+    return ret?.changes || 0;
+}
+
+const updateFundingChannel = async ({ channel_id, status, txid, txIndex, channelPoint }) => {
+    let updateSql = '';
+    updateSql = 'update "fundingchannels" set ';
+    let args = []
+    if (txid) {
+        updateSql += 'txid=?,tx_index=?,';
+        args = args.concat([txid, txIndex])
+    }
+    if (channelPoint) {
+        updateSql += 'channel_point=?,';
+        args = args.concat([channelPoint])
+    }
+    if (status) {
+        updateSql += 'status=?';
+        args = args.concat([status])
+    }
+    updateSql += ' where channel_id = ?';
+    args = args.concat([channel_id])
+    const ret = await db.update(updateSql, args);
+    return ret?.changes || 0;
+}
+
 module.exports = {
     insertEvent,
     updateEvent,
     getUnReplayEvents,
     insertNWC,
-    getNWCList
+    getNWCList,
+    getPendingChannel,
+    insertFundingChannel,
+    updateFundingChannel
 }

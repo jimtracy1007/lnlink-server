@@ -5,16 +5,18 @@ const path = require('path')
 const fs = require('fs')
 const { nip19, getPublicKey, generateSecretKey } = require('nostr-tools')
 const { sendResponse, getConfigFilePath, sleep } = require('../utils/index')
-const { listenerEvent } = require('../service/nostr/wrapperService')
-const { initWallet } = require('../service/nostr/lndService')
+const { listenerEvent } = require('../service/core/wrapperService')
+const { initWallet } = require('../service/core/lndService')
 const { setProfile } = require('../utils/nostrPool')
-const { registerNode, nstInitWallet } = require('../service/nostr/nostrAssetsService')
+const { registerNode, nstInitWallet } = require('../service/core/nostrAssetsService')
 const { REISTE_ROBOT_ADDR } = require('../constants/index')
 const initWrapperDb = require('../service/db/initWrapperDb')
 const loopConnectPeer = require('../service/tasks/loopConnectPeer')
+const loopCheckFundingShimChannel = require('../service/tasks/loopCheckFundingShimChannel')
 initWrapperDb();
 listenerEvent();
 loopConnectPeer();
+loopCheckFundingShimChannel();
 const init = async function (username, password, wrapperOwner, registeRobot) {
   const passwordToStr = password?.toString()
   try {

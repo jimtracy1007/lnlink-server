@@ -2,7 +2,7 @@ const fs = require('fs');
 const { getConfigFilePath, sleep } = require('../../utils/index.js')
 const getWalletInstance = require('../walletUnlocker/instance');
 const getlndInstance = require('../lnd/instance');
-const { isConnectPeer } = require('../nostr/nostrAssetsService.js');
+const { isConnectPeer } = require('../core/nostrAssetsService.js');
 const dayjs = require('dayjs');
 const loopConnectPeer = async (loopTime = 60 * 1000) => {
     try {
@@ -11,12 +11,12 @@ const loopConnectPeer = async (loopTime = 60 * 1000) => {
         const HOST = process.env.NOSTR_NODE_HOST
         let walletStateService = null;
         let lightningService = null;
+        console.log(`-> Start loop connectPeer at ${dayjs().format('YYYY-MM-DD HH:mm:ss')} `);
         while (true) {
             if (!fs.existsSync(lndConfigFilePath)) {
                 await sleep(loopTime);
                 continue;
             } else {
-                console.log(`-> Start loop connectPeer at ${dayjs().format('YYYY-MM-DD HH:mm:ss')} `);
                 if (!walletStateService) {
                     walletStateService = getWalletInstance().getStateService();
                 }

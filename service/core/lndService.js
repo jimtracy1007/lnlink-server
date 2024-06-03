@@ -10,6 +10,8 @@ const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelLi
     getNSTClosedChannelList, nstOpenChannel, getNSTNodeConfig, wrapperInitWallet,
     nstInitWallet, nstSendCoins, nstCloseChannel, nstConnectPeer, nstUnlock, generateNWCStr, getLoopInfo } = require('./nostrAssetsService.js')
 
+const { getChannelDepositAddr, deletePendingPayChannel } = require('./channelService.js')
+
 const { macaroonPath } = getConfigFilePath()
 
 const getWalletUnlockService = () => {
@@ -335,6 +337,21 @@ const lndMathodMap = () => {
                 argNames: [],
                 readonly: true
             }
+        },
+        nstgetchanneldepositaddr: async () => {
+            return {
+                method: getChannelDepositAddr,
+                argNames: ['capacity'],
+                readonly: true
+            }
+        },
+        nstdeletependingpaychannel: async () => {
+            return {
+                method: deletePendingPayChannel,
+                argNames: ['channel_id'],
+                readonly: false
+            }
+
         }
     }
 }

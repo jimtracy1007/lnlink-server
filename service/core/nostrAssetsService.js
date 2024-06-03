@@ -1,6 +1,6 @@
 
-const getlndInstance = require('../lnd/instance');
-const getWalletInstance = require('../walletUnlocker/instance');
+const getlndInstance = require('../lnd/instance.js');
+const getWalletInstance = require('../walletUnlocker/instance.js');
 const getSwapClientInstance = require('../loop/instance.js')
 const fs = require('fs');
 const { nip19, generateSecretKey, getPublicKey } = require('nostr-tools')
@@ -8,9 +8,8 @@ const { getConfigFilePath, sleep } = require('../../utils/index.js')
 const { execSendMessageAndReturn, relays } = require('../../utils/nostrPool.js');
 // const { getInfo } = require('../loop/swapHttpClientService.js')
 const packageJSON = require('../../package.json');
-
 //const dayjs = require('dayjs');
-const { insertNWC } = require('../db/lndSqliteService.js')
+const { insertNWC, getPendingChannel } = require('../db/lndSqliteService.js')
 const { lndConfigFilePath } = getConfigFilePath()
 const wrapperCache = require('../../utils/nodeCache.js')
 const getLightningService = () => {
@@ -86,6 +85,25 @@ const getNSTChannelList = async () => {
     const channelList = rets[0].value
     const channelPendingListRet = rets[1].value
     const closedChannelList = rets[2].value
+    const pendingOpenChannels = channelPendingListRet?.pending_open_channels || [];
+    const fundingPendingOpenChannel = await getPendingChannel();
+    if (fundingPendingOpenChannel) {
+        const isInPendingOpenChanels = pendingOpenChannels?.find(item => item.channel.channel_point === fundingPendingOpenChannel.channel_point)
+        if (!isInPendingOpenChanels) {
+            pendingOpenChannels.push({
+                channel: {
+                    capacity: fundingPendingOpenChannel.capacity,
+                    channel_point: fundingPendingOpenChannel.channel_point,
+                    channel_id: fundingPendingOpenChannel.channel_id,
+                    local_balance: 0,
+                    remote_balance: 0,
+                    status: fundingPendingOpenChannel.status,
+                    pending_channel_type: 'FUNDING_SHIM_CHANNEL'
+                }
+            })
+        }
+    }
+
     return {
         openChannelList: channelList,
         pendingChannelList: channelPendingListRet,
@@ -267,7 +285,6 @@ const registerNode = async () => {
             }).catch(e => {
                 console.log('❌resite err', e.message)
             })
-
             if (registerRet?.code === 0) {
                 user.registe = true
                 user.pubkey = nodepubkey
@@ -288,6 +305,7 @@ const registerNode = async () => {
             if (walletState?.state > 2) {
                 //console.log(`🚀Current walletState:${walletState?.state},start register--${dayjs().format('YYYY-MM-DD HH:mm:ss')}`)
                 registerRet = await callRegiste();
+                console.log("🚀 ~ registerNode ~ registerRet:", registerRet)
                 if (registerRet && registerRet?.code !== 500) {
                     if (!wrapperCache.get('hasRegistered')) {
                         console.log(`register node success`, registerRet)

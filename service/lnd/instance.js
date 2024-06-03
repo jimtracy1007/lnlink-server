@@ -16,4 +16,12 @@ const getlndInstance = function () {
     })
     return lndInstance
 }
+const getLightningService = () => {
+    return getlndInstance().getLightningService();
+}
+const getWalletKitService = () => {
+    return getlndInstance().getWalletKitService();
+}
 module.exports = getlndInstance
+module.exports.getLightningService = getLightningService
+module.exports.getWalletKitService = getWalletKitService

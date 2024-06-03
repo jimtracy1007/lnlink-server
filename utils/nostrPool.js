@@ -1,7 +1,6 @@
-
-const { SimplePool, nip04, useWebSocketImplementation, finalizeEvent } = require('nostr-tools')
-const NSTWebsocket = require('ws');
-useWebSocketImplementation(NSTWebsocket)
+const ws = require('ws');
+const { SimplePool, nip04, finalizeEvent, useWebSocketImplementation } = require('nostr-tools')
+useWebSocketImplementation(ws)
 const dayjs = require("dayjs");
 const pool = new SimplePool({ getTimeout: 20 * 1000 })
 let relays = [process.env.NOSTR_RELAY_URI]
@@ -53,6 +52,8 @@ async function execSendMessageAndReturn({ message, from, sendToNostrAddress, rob
         ["p", sendToNostrAddress],
         ["r", "json"]
     ] : []
+    const since = dayjs().unix();
+
     const event = await buildEvent({
         message: message,
         kind: kind,
@@ -65,20 +66,23 @@ async function execSendMessageAndReturn({ message, from, sendToNostrAddress, rob
 
     const filter = {
         kinds: [kind],
-        since: dayjs().unix() - 500,
-        '#p': [from]
+        since: 0,
+        '#p': [from],
+        '#e': [event.id]
     };
-
-    const retEvent = await pool.get([...relays], filter, { maxWait: 3000 }).catch((e) => {
+    const retEvent = await pool.get([...relays], filter).catch((e) => {
         console.log('e.message---->', e.message)
         return null;
     });
-
     if (!retEvent) {
         return null;
     }
     const content = retEvent.content;
-    const decryptContent = await nip04.decrypt(robotPrivatekey, sendToNostrAddress, content);
+
+    const decryptContent = await nip04.decrypt(robotPrivatekey, sendToNostrAddress, content).catch(e => {
+        console.error('decryptContent error', e.message)
+    });
+
     if (decryptContent) {
         try {
             result = JSON.parse(decryptContent);

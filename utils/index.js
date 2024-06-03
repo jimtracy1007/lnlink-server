@@ -71,7 +71,7 @@ function convertHexObjToBase64Obj(obj) {
       }
       if (isHex(obj)) {
         const buffer = Buffer.from(obj, 'hex');
-        return buffer.toString('base64');
+        return buffer
       }
       if (isBase64(obj)) {
         return obj
@@ -157,6 +157,11 @@ const getLoopFilePath = () => {
     loopCertfilePath
   }
 }
+const getMempoolBaseUrl = (network) => {
+  const NETWORK = network || process.env.NETWORK;
+  const baseURl = NETWORK === 'testnet' ? 'https://mempool.space/testnet/api' : 'https://mempool.space/api';
+  return baseURl
+}
 const getDbPath = () => {
   const relativeConfigPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/wrapper.db`) : '/wrapper/wrapper.db';
   const dbPath = process.env.WRAPPER_DB_PATH || relativeConfigPath
@@ -174,5 +179,6 @@ module.exports = {
   formatJson,
   getConfigFilePath,
   getDbPath,
-  getLoopFilePath
+  getLoopFilePath,
+  getMempoolBaseUrl
 }
