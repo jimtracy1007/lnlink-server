@@ -4,12 +4,12 @@ const path = require('path')
 
 
 const WalletUnlocker = require('./index')
-const certFilePath = './a.cert'
+const certFilePath = './tls.cert'
 
 
 const walletUnlocker = new WalletUnlocker({
-  host: '//voltage-example.t.voltageapp.io:10009',
-  certFilePath: ''
+  host: 'og001-lnfi.t.voltageapp.io:10009',
+  certFilePath: certFilePath
 })
 //const lightningService = lnd.getLightningService();
 //const walletUnlockerService = walletUnlocker.getWalletUnlockerService();

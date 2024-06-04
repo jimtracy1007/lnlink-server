@@ -16,7 +16,7 @@ const getClient = (clientType, { host, certFilePath, macaroonFilePath }) => {
   };
   process.env.GRPC_SSL_CIPHER_SUITES = 'HIGH+ECDSA';
 
-  const tlsCert = certFilePath ? fs.readFileSync(certFilePath) : '';
+  const tlsCert = certFilePath && fs.existsSync(certFilePath) ? fs.readFileSync(certFilePath) : '';
 
   if (!macaroonFilePath) {
     throw new Error('macaroonFilePath is required')

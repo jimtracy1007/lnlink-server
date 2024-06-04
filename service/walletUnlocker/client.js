@@ -17,7 +17,7 @@ const getClient = (clientType, { host, certFilePath }) => {
     oneofs: true,
   };
   process.env.GRPC_SSL_CIPHER_SUITES = 'HIGH+ECDSA';
-  const tlsCert = certFilePath ? fs.readFileSync(certFilePath) : '';
+  const tlsCert = certFilePath && fs.existsSync(certFilePath) ? fs.readFileSync(certFilePath) : '';
   const sslCreds = grpc.credentials.createSsl(tlsCert);
   const packageDefinition = protoLoader.loadSync([protoLightning, protoWallet, protoState], loaderOptions);
   const lnrpc = grpc.loadPackageDefinition(packageDefinition).lnrpc;

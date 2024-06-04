@@ -436,7 +436,7 @@ const nstSendCoins = async (args) => {
     if (send_all) {
         request.send_all = send_all
     }
-    console.log('sendcoins', request)
+    //console.log('sendcoins', request)
     const ret = await lightningService.sendCoins(request)
     if (withinfo) {
         const nodeinfo = await getNSTNodeInfo();
