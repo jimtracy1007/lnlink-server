@@ -12,11 +12,11 @@ const { registerNode, nstInitWallet } = require('../service/core/nostrAssetsServ
 const { REISTE_ROBOT_ADDR } = require('../constants/index')
 const initWrapperDb = require('../service/db/initWrapperDb')
 const loopConnectPeer = require('../service/tasks/loopConnectPeer')
-const loopCheckFundingShimChannel = require('../service/tasks/loopCheckFundingShimChannel')
+// const loopCheckFundingShimChannel = require('../service/tasks/loopCheckFundingShimChannel')
 initWrapperDb();
 listenerEvent();
 loopConnectPeer();
-loopCheckFundingShimChannel();
+// loopCheckFundingShimChannel();
 const init = async function (username, password, wrapperOwner, registeRobot) {
   const passwordToStr = password?.toString()
   try {
