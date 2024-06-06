@@ -7,7 +7,6 @@ const { lndMathodMap } = require('./lndService.js');
 const { getNWCList, insertEvent, getUnReplayEvents, updateEvent } = require('../db/lndSqliteService.js')
 const nwcMethodMap = require('./nwcCall.js')
 const { NWC_SUPPORT, EVENT_HANDLE_STATUS } = require('../../constants/index.js')
-const { resiterNodeLoop } = require('./nostrAssetsService.js')
 
 const getRepayByMessage = async (message) => {
     const methodMap = lndMathodMap();
@@ -208,7 +207,6 @@ const getSubList = async (wrapperOwner) => {
 
 const listenerEvent = async () => {
     const { lndConfigFilePath } = getConfigFilePath()
-    //const macaroonFilePath = macaroonPath
     console.log('Start listener wrapper nostr event...')
     if (!fs.existsSync(lndConfigFilePath)) {
         console.log('You should init wallet first.');
@@ -256,7 +254,6 @@ const listenerEvent = async () => {
         console.log('relayConnect error', e.message)
     });
     intervalParseEvent();
-    resiterNodeLoop();
 };
 
 

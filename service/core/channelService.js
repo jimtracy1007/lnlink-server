@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const { nip19 } = require('nostr-tools')
 const { getLightningService, getWalletKitService } = require('../lnd/instance');
-const { base64ToHex, sleep, getMempoolBaseUrl, getConfigFilePath, convertHexObjToBase64Obj, hexToBase64 } = require('../../utils/index')
+const { base64ToHex, sleep, getMempoolBaseUrl, getConfigFilePath, convertHexObjToBase64Obj, hexToBase64, getLndConfigJson } = require('../../utils/index')
 //const { callApi } = require('./tempApi')
 const { execSendMessageAndReturn } = require('../../utils/nostrPool.js');
 const Client = require('bitcoin-core');
@@ -21,8 +21,7 @@ const NETWORK = process.env.NETWORK
 
 async function deriveFundingKey({ key_family, key_index }) {
     const walletKitService = getWalletKitService();
-    const { lndConfigFilePath } = getConfigFilePath()
-    const user = fs.existsSync(lndConfigFilePath) ? JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8')) : null
+    const user = getLndConfigJson()
     let requestBody = {
         key_family: key_family,
         key_index: key_index

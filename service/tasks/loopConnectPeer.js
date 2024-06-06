@@ -1,5 +1,5 @@
 const fs = require('fs');
-const { getConfigFilePath, sleep } = require('../../utils/index.js')
+const { getConfigFilePath, sleep, isInit } = require('../../utils/index.js')
 const getWalletInstance = require('../walletUnlocker/instance');
 const getlndInstance = require('../lnd/instance');
 const { isConnectPeer } = require('../core/nostrAssetsService.js');
@@ -7,6 +7,7 @@ const dayjs = require('dayjs');
 const loopConnectPeer = async (loopTime = 60 * 1000) => {
     try {
         const { lndConfigFilePath } = getConfigFilePath()
+        const { isMacaroonDecrypted } = isInit();
         const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY
         const HOST = process.env.NOSTR_NODE_HOST
         let walletStateService = null;
@@ -20,11 +21,12 @@ const loopConnectPeer = async (loopTime = 60 * 1000) => {
                 if (!walletStateService) {
                     walletStateService = getWalletInstance().getStateService();
                 }
-                if (!lightningService) {
-                    lightningService = getlndInstance().getLightningService();
-                }
+
                 const walletState = await walletStateService.getState();
-                if (walletState?.state === 4) {
+                if (walletState?.state === 4 && isMacaroonDecrypted) {
+                    if (!lightningService) {
+                        lightningService = getlndInstance().getLightningService();
+                    }
                     const isConnected = await isConnectPeer({});
                     if (!isConnected) {
                         await lightningService.connectPeer({

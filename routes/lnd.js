@@ -1,21 +1,16 @@
 const express = require('express');
 const router = express.Router();
-const crypto = require('crypto');
-const path = require('path')
 const fs = require('fs')
 const { nip19, getPublicKey, generateSecretKey } = require('nostr-tools')
-const { sendResponse, getConfigFilePath, sleep } = require('../utils/index')
+const { sendResponse, getConfigFilePath, isInit } = require('../utils/index')
 const { listenerEvent } = require('../service/core/wrapperService')
 const { initWallet } = require('../service/core/lndService')
 const { setProfile } = require('../utils/nostrPool')
 const { registerNode, nstInitWallet } = require('../service/core/nostrAssetsService')
 const { REISTE_ROBOT_ADDR } = require('../constants/index')
-const initWrapperDb = require('../service/db/initWrapperDb')
-const loopConnectPeer = require('../service/tasks/loopConnectPeer')
+const globalInit = require('../service/tasks/index')
+globalInit();
 // const loopCheckFundingShimChannel = require('../service/tasks/loopCheckFundingShimChannel')
-initWrapperDb();
-listenerEvent();
-loopConnectPeer();
 // loopCheckFundingShimChannel();
 const init = async function (username, password, wrapperOwner, registeRobot) {
   const passwordToStr = password?.toString()
@@ -29,9 +24,10 @@ const init = async function (username, password, wrapperOwner, registeRobot) {
     if (!/^npub[a-z0-9]{59,}$/.test(wrapperOwner)) {
       throw new Error('wrapperOwner format error')
     }
-    const { lndConfigFilePath, macaroonPath } = getConfigFilePath()
-    console.log("🚀 ~ init ~ lndConfigFilePath:", lndConfigFilePath)
-    if (fs.existsSync(lndConfigFilePath) && fs.existsSync(macaroonPath)) {
+    const { lndConfigFilePath } = getConfigFilePath()
+    const { isInitOwner, isMacaroonDecrypted } = isInit()
+
+    if (isInitOwner && isMacaroonDecrypted) {
       throw new Error('You have already initialized')
     }
     const skBuffer = generateSecretKey();
@@ -162,9 +158,9 @@ router.post('/initWallet', async function (req, res) {
 })
 // api get info
 router.get('/info', async function (req, res) {
-  const { lndConfigFilePath, macaroonPath } = getConfigFilePath()
-  const isInit = fs.existsSync(lndConfigFilePath)
-  if (!isInit) {
+  const { lndConfigFilePath } = getConfigFilePath()
+  const { isInitOwner } = isInit();
+  if (!isInitOwner) {
     sendResponse(res, 500, 'Please init the wallet or init owner first', null)
     return
   }
@@ -177,9 +173,10 @@ router.get('/info', async function (req, res) {
 })
 router.post('/register', async (req, res) => {
   try {
-    const { lndConfigFilePath, macaroonPath } = getConfigFilePath()
-    const isInit = fs.existsSync(lndConfigFilePath) && fs.existsSync(macaroonPath)
-    if (!isInit) {
+    const { lndConfigFilePath } = getConfigFilePath()
+    const { isInitOwner, isMacaroonDecrypted } = isInit();
+    const hasInit = isInitOwner && isMacaroonDecrypted
+    if (!hasInit) {
       throw new Error('Please initialize the wallet first')
     }
     const ret = await registerNode();

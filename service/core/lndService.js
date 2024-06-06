@@ -12,7 +12,7 @@ const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelLi
 
 const { getChannelDepositAddr, deletePendingPayChannel } = require('./channelService.js')
 
-const { macaroonPath } = getConfigFilePath()
+const wrapperCache = require('../../utils/nodeCache.js')
 
 const getWalletUnlockService = () => {
     const walletUnlockerService = getWalletInstance().getWalletUnlockerService()
@@ -42,7 +42,6 @@ const withCheckWallet = (method) => {
     }
 }
 
-
 const wrapperStop = async () => {
     await lightningService().stopDaemon()
     return { msg: 'Stop success. You can run lnd unlock to unlock an existing wallet,or lnd changepassword to change password of an existing wallet' }
@@ -55,7 +54,7 @@ const wrapperChangePasword = async (args) => {
         new_password: Buffer.from(new_password)
     })
     if (ret?.admin_macaroon) {
-        fs.writeFileSync(macaroonPath, ret.admin_macaroon, { flag: 'w' })
+        wrapperCache.set('adminMacaroon', ret.admin_macaroon)
     }
     return {
         ...ret,

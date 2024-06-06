@@ -52,8 +52,6 @@ async function execSendMessageAndReturn({ message, from, sendToNostrAddress, rob
         ["p", sendToNostrAddress],
         ["r", "json"]
     ] : []
-    const since = dayjs().unix();
-
     const event = await buildEvent({
         message: message,
         kind: kind,
@@ -66,14 +64,16 @@ async function execSendMessageAndReturn({ message, from, sendToNostrAddress, rob
 
     const filter = {
         kinds: [kind],
-        since: 0,
+        until: event.created_at + 3000,
         '#p': [from],
         '#e': [event.id]
     };
-    const retEvent = await pool.get([...relays], filter).catch((e) => {
+
+    const retEvent = await pool.get(relays, filter, { maxWait: 10 * 1000 }).catch((e) => {
         console.log('e.message---->', e.message)
         return null;
     });
+
     if (!retEvent) {
         return null;
     }

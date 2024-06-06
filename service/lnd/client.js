@@ -24,6 +24,7 @@ const getClient = (clientType = CLIENT_TYPE.LN, { host, macaroonFilePath, macaro
     throw new Error('macaroonFilePath or macaroonStr is required')
   }
   const macaroon = macaroonStr ? macaroonStr : fs.readFileSync(macaroonFilePath).toString('hex');
+
   const macaroonCreds = grpc.credentials.createFromMetadataGenerator(function (args, callback) {
     let metadata = new grpc.Metadata();
     metadata.add('macaroon', macaroon);

@@ -1,6 +1,8 @@
 const Long = require("long");
 const fs = require('fs')
 const path = require('path')
+const wrapperCache = require('./nodeCache')
+const CryptoJS = require('crypto-js')
 function isHex(str) {
   return /^[0-9A-Fa-f]+$/g.test(str);
 }
@@ -13,6 +15,9 @@ function isBase64(str) {
   } catch (err) {
     return false;
   }
+}
+function isBuffer(obj) {
+  return Buffer.isBuffer(obj)
 }
 function hexToBase64(hexStr) {
   return Buffer.from(hexStr, 'hex').toString('base64');
@@ -148,6 +153,11 @@ const getConfigFilePath = () => {
     certFilePath
   }
 }
+const getLndConfigJson = () => {
+  const { lndConfigFilePath } = getConfigFilePath()
+  return fs.existsSync(lndConfigFilePath) ? JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8')) : null
+}
+
 const getLoopFilePath = () => {
   const loopMacaroonPath = path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/loop/${process.env.NETWORK}/loop.macaroon`)
   const loopCertfilePath = path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/lit/tls.cert`);
@@ -167,6 +177,42 @@ const getDbPath = () => {
   const dbPath = process.env.WRAPPER_DB_PATH || relativeConfigPath
   return dbPath
 }
+const isInit = () => {
+  const { lndConfigFilePath } = getConfigFilePath()
+  const isInitOwner = fs.existsSync(lndConfigFilePath)
+  const adminMacaroon = wrapperCache.get('adminMacaroon')
+
+  return {
+    isInitOwner: isInitOwner,
+    isMacaroonDecrypted: adminMacaroon ? true : false,
+    adminMacaroon: adminMacaroon
+  }
+}
+const aesEncrypt = (data, secret) => {
+  return CryptoJS.AES.encrypt(data, secret).toString();
+}
+
+const aesDecrypt = (cipherText, secret) => {
+  const bytes = CryptoJS.AES.decrypt(cipherText, secret);
+  const originalText = bytes.toString(CryptoJS.enc.Utf8);
+  return originalText;
+}
+
+const storeMacroon = (bufferMacaroon, secret) => {
+  const { macaroonPath } = getConfigFilePath()
+  const encryptMacarron = aesEncrypt(bufferMacaroon.toString('base64'), secret).toString()
+  fs.writeFileSync(macaroonPath, encryptMacarron)
+}
+const getMacaroon = (secret) => {
+  const { macaroonPath } = getConfigFilePath()
+  const encryptedMacaroon = fs.readFileSync(macaroonPath, 'utf8');
+  const decryptedMacaroon = aesDecrypt(encryptedMacaroon, secret);
+  return Buffer.from(decryptedMacaroon, 'base64');
+}
+const setCacheMacaroon = (secret) => {
+  const macaroon = getMacaroon(secret);
+  wrapperCache.set('adminMacaroon', macaroon)
+}
 module.exports = {
   convertBuffers,
   sendResponse,
@@ -180,5 +226,13 @@ module.exports = {
   getConfigFilePath,
   getDbPath,
   getLoopFilePath,
-  getMempoolBaseUrl
+  getMempoolBaseUrl,
+  isInit,
+  getLndConfigJson,
+  aesEncrypt,
+  aesDecrypt,
+  storeMacroon,
+  getMacaroon,
+  setCacheMacaroon,
+  isBuffer
 }

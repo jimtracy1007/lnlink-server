@@ -4,11 +4,11 @@ const getWalletInstance = require('../walletUnlocker/instance.js');
 const getSwapClientInstance = require('../loop/instance.js')
 const fs = require('fs');
 const { nip19, generateSecretKey, getPublicKey } = require('nostr-tools')
-const { getConfigFilePath, sleep } = require('../../utils/index.js')
+const { getConfigFilePath, sleep, isInit, getLndConfigJson, storeMacroon, getMacaroon, setCacheMacaroon } = require('../../utils/index.js')
 const { execSendMessageAndReturn, relays } = require('../../utils/nostrPool.js');
-// const { getInfo } = require('../loop/swapHttpClientService.js')
+
 const packageJSON = require('../../package.json');
-//const dayjs = require('dayjs');
+
 const { insertNWC, getPendingChannel } = require('../db/lndSqliteService.js')
 const { lndConfigFilePath } = getConfigFilePath()
 const wrapperCache = require('../../utils/nodeCache.js')
@@ -73,7 +73,9 @@ const getOpenedChannelList = async () => {
 }
 const getNSTChannelList = async () => {
     const walletState = await getWalletService().walletStateService.getState();
-    if (walletState?.state !== 4) {
+    const { isMacaroonDecrypted } = isInit();
+    let nodeState = walletState?.state
+    if (nodeState !== 4 || !isMacaroonDecrypted) {
         return {
             openChannelList: [],
             pendingChannelList: [],
@@ -111,14 +113,20 @@ const getNSTChannelList = async () => {
     }
 }
 const getNSTNodeInfo = async () => {
-    const lndconfig = fs.existsSync(lndConfigFilePath) ? JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8')) : null
+    const lndconfig = getLndConfigJson();
     const walletService = getWalletService();
     const walletState = await walletService.walletStateService.getState()
 
     let balance = {}
-    if (walletState?.state > 2) {
-        const lightningService = getLightningService();
-        balance = await lightningService.walletBalance()
+    let state = walletState?.state
+    if (state > 2) {
+        const { isMacaroonDecrypted } = isInit();
+        if (isMacaroonDecrypted) {
+            const lightningService = getLightningService();
+            balance = await lightningService.walletBalance()
+        } else {
+            state = 1
+        }
     }
     const channelList = await getNSTChannelList()
     const cacheInfo = await getCacheNodeInfo();
@@ -128,7 +136,7 @@ const getNSTNodeInfo = async () => {
         block_height: cacheInfo?.block_height || 0,
         synced_to_chain: cacheInfo?.synced_to_chain || false,
         name: lndconfig?.username,
-        status: walletState,
+        status: { state: state },
         owner: lndconfig?.wrapperOwner,
         balance: balance,
         channelList,
@@ -138,7 +146,6 @@ const getNSTNodeInfo = async () => {
     }
     return data
 }
-
 
 const getNSTPendingChannelList = async () => {
     const lightningService = getLightningService();
@@ -208,7 +215,7 @@ const nstOpenChannel = async (args) => {
 
 const getNSTNodeConfig = async () => {
 
-    const lndconfigJson = fs.existsSync(lndConfigFilePath) ? JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8')) : null
+    const lndconfigJson = getLndConfigJson();
     if (lndconfigJson) {
         return {
             username: lndconfigJson.username,
@@ -221,13 +228,16 @@ const getNSTNodeConfig = async () => {
 
 const combineNodeInfoAsync = async () => {
     try {
-        const lightningService = getLightningService();
+        const { isMacaroonDecrypted } = isInit();
         const walletService = getWalletService();
         const walletState = await walletService.walletStateService.getState()
-        //console.log('walletState?.state --->', walletState?.state)
-        let retInfo = walletState?.state > 2 ? await lightningService.getInfo() : {};
+
+        let retInfo = {};
+        if (walletState?.state > 2 && isMacaroonDecrypted) {
+            retInfo = await getLightningService().getInfo()
+        }
         //console.log("🚀 ~ combineNodeInfoAsync ~ retInfo:", retInfo)
-        const retListpeers = walletState?.state > 3 ? await lightningService.listPeers({}) : {};
+        const retListpeers = walletState?.state > 3 && isMacaroonDecrypted ? await getLightningService().listPeers({}) : {};
         if (retListpeers?.peers) {
             retInfo = { ...retInfo, peers: retListpeers?.peers }
         }
@@ -254,11 +264,10 @@ const getCacheNodeInfo = async () => {
 }
 const registerNode = async () => {
     try {
-
         const walletService = getWalletService();
         const callRegiste = async () => {
             const lightningService = getLightningService();
-            const user = fs.existsSync(lndConfigFilePath) ? JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8')) : null
+            const user = getLndConfigJson();
             const refInfo = await getCacheNodeInfo();
             const nodepubkey = refInfo?.identity_pubkey
             if (!nodepubkey) {
@@ -276,6 +285,7 @@ const registerNode = async () => {
 
             const sendTo = nip19.decode(user.resiteRobot).data;
             const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
+
             const registerRet = await execSendMessageAndReturn({
                 message: message,
                 sendToNostrAddress: sendTo,
@@ -301,9 +311,8 @@ const registerNode = async () => {
                 break;
             }
             const walletState = await walletService.walletStateService.getState();
-
-            if (walletState?.state > 2) {
-                //console.log(`🚀Current walletState:${walletState?.state},start register--${dayjs().format('YYYY-MM-DD HH:mm:ss')}`)
+            const { isMacaroonDecrypted } = isInit();
+            if (walletState?.state > 2 && isMacaroonDecrypted) {
                 registerRet = await callRegiste();
                 console.log("🚀 ~ registerNode ~ registerRet:", registerRet)
                 if (registerRet && registerRet?.code !== 500) {
@@ -317,7 +326,7 @@ const registerNode = async () => {
                     continue;
                 }
             }
-            console.log(`wallet current state is ${walletState?.state}, min wallet state is 3, will retry after 5s.`)
+            console.log(`wallet current state is ${walletState?.state} and isMacaroonDecrypted is ${isMacaroonDecrypted}, min wallet state is 3, will retry after 5s.`)
             await sleep(5000);
         }
         if (!registerRet) {
@@ -335,43 +344,14 @@ const registerNode = async () => {
 
 }
 
-const resiterNodeLoop = async () => {
-    clearInterval(global.registeNodeTimer);
-
-    const fnRegisterNode = async () => {
-        const registeRet = await registerNode().catch(e => {
-            console.log(`❌Loop Register node err--->`, e.message)
-        })
-        const hasRegistered = wrapperCache.get('hasRegistered')
-        if (!hasRegistered) {
-            if (registeRet?.code !== 0) {
-                console.log(`❌Loop Register node err--->,will retry after 1 min`, registeRet?.data)
-            } else {
-                console.log(`✅ Loop Register node success---> will retry after 1 min`)
-                wrapperCache.set('hasRegistered', true)
-            }
-        }
-    }
-    fnRegisterNode().catch(e => {
-        console.log('Register error:', e.message)
-    });
-    global.registeNodeTimer = setInterval(() => {
-        fnRegisterNode().catch(e => {
-            console.log('❌Register loop error:', e.message)
-        })
-    }, 1000 * 60 * 1)
-}
-
 const wrapperInitWallet = async (args) => {
     const { walletUnlockerService } = getWalletService();
-    const { macaroonPath } = getConfigFilePath()
     const { wallet_password } = args
     const genSeedRet = await walletUnlockerService.genSeed({
     }).catch(e => {
         console.log('🚀-->', e.message)
     })
     if (genSeedRet?.cipher_seed_mnemonic) {
-        //console.log('genSeedRet?.cipher_seed_mnemonic', JSON.stringify(genSeedRet?.cipher_seed_mnemonic))
         wrapperCache.set('cipherSeedMnemonic', genSeedRet?.cipher_seed_mnemonic, 60 * 60)
     }
     const ret = await walletUnlockerService.initWallet({
@@ -380,7 +360,8 @@ const wrapperInitWallet = async (args) => {
         stateless_init: process.env.DEBUG == 'true' ? false : true
     })
     if (ret?.admin_macaroon) {
-        fs.writeFileSync(macaroonPath, ret.admin_macaroon, { flag: 'w' })
+        storeMacroon(ret?.admin_macaroon, wallet_password)
+        wrapperCache.set('adminMacaroon', ret.admin_macaroon)
     }
     return ret
 
@@ -395,11 +376,12 @@ const nstInitWallet = async (args) => {
     if (passwordToStr && passwordToStr.length < 8) {
         throw new Error('Password length must be at least 8 characters.')
     }
-    const { lndConfigFilePath, macaroonPath } = getConfigFilePath()
-    if (!fs.existsSync(lndConfigFilePath)) {
+    const { lndConfigFilePath } = getConfigFilePath()
+    const { isInitOwner, isMacaroonDecrypted } = isInit()
+    if (!isInitOwner) {
         throw new Error('Please call initOwner first.')
     }
-    if (fs.existsSync(macaroonPath)) {
+    if (isMacaroonDecrypted) {
         throw new Error('You have already initialized.')
     }
     await wrapperInitWallet({
@@ -515,14 +497,21 @@ const nstConnectPeer = async (args) => {
 const nstUnlock = async (args) => {
     const { wallet_password, withinfo } = args
     const { walletUnlockerService } = getWalletService();
-    const retChangePassword = await walletUnlockerService.changePassword({
-        current_password: Buffer.from(wallet_password),
-        new_password: Buffer.from(wallet_password),
-        stateless_init: process.env.DEBUG == 'true' ? false : true
-    })
-    if (retChangePassword?.admin_macaroon) {
-        const { macaroonPath } = getConfigFilePath()
-        fs.writeFileSync(macaroonPath, retChangePassword.admin_macaroon, { flag: 'w' })
+    const walletState = await getWalletService().walletStateService.getState();
+    const state = walletState?.state
+    if (state > 2) {
+        setCacheMacaroon(wallet_password)
+    } else {
+        const retChangePassword = await walletUnlockerService.changePassword({
+            current_password: Buffer.from(wallet_password),
+            new_password: Buffer.from(wallet_password),
+            stateless_init: process.env.DEBUG == 'true' ? false : true,
+        })
+
+        if (retChangePassword?.admin_macaroon) {
+            storeMacroon(retChangePassword?.admin_macaroon, wallet_password)
+            wrapperCache.set('adminMacaroon', retChangePassword.admin_macaroon)
+        }
     }
     const ret = {
         msg: 'Unlock success.'
@@ -574,7 +563,6 @@ module.exports = {
     registerNode,
     wrapperInitWallet,
     nstInitWallet,
-    resiterNodeLoop,
     isConnectPeer,
     nstSendCoins,
     nstCloseChannel,

@@ -1,14 +1,11 @@
 
 const LND = require('./index.js');
-const path = require('path')
-const fs = require('fs');
-const { getConfigFilePath } = require('../../utils/index.js')
+const { getConfigFilePath, isInit, setCacheMacaroon } = require('../../utils/index.js')
 const host = process.env.GRPC_HOST
-//const certFilePath = process.env.CERT_FILE_PATH
-
-const { macaroonPath, certFilePath } = getConfigFilePath()
+const { certFilePath } = getConfigFilePath()
 const getlndInstance = function () {
-    const macaroonStr = fs.existsSync(macaroonPath) ? fs.readFileSync(macaroonPath).toString('hex') : '';
+    const { isMacaroonDecrypted, adminMacaroon } = isInit();
+    const macaroonStr = isMacaroonDecrypted ? adminMacaroon.toString('hex') : '';
     const lndInstance = new LND({
         host: host,
         certFilePath: certFilePath,
