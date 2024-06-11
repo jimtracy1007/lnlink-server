@@ -379,16 +379,6 @@ const wrapperInitWallet = async (args) => {
 }
 
 const nstInitWallet = async (args) => {
-    const testSeedMnemonic = [
-        'about', 'floor', 'rubber',
-        'regret', 'palm', 'forget',
-        'join', 'direct', 'shock',
-        'setup', 'group', 'round',
-        'salon', 'sand', 'lab',
-        'journey', 'artist', 'phone',
-        'bless', 'illegal', 'wrist',
-        'shop', 'joy', 'regret'];
-
     const { password, withinfo, cipher_seed_mnemonic_bake } = args
     if (!password) {
         throw new Error('Password is null.')
@@ -407,7 +397,7 @@ const nstInitWallet = async (args) => {
     }
     await wrapperInitWallet({
         wallet_password: passwordToStr,
-        cipher_seed_mnemonic_bake: testSeedMnemonic
+        cipher_seed_mnemonic_bake: cipher_seed_mnemonic_bake
     })
     registerNode();
     const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))

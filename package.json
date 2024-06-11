@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "start:local": "dotenv -e .env.local nodemon ./bin/www",
+    "start:local:loop": "dotenv -e .env.local.loop nodemon ./bin/www",
     "start:dev": "dotenv -e .env.local.dev nodemon ./bin/www"
   },
   "dependencies": {
