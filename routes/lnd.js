@@ -4,7 +4,6 @@ const fs = require('fs')
 const { nip19, getPublicKey, generateSecretKey } = require('nostr-tools')
 const { sendResponse, getConfigFilePath, isInit } = require('../utils/index')
 const { listenerEvent } = require('../service/core/wrapperService')
-const { initWallet } = require('../service/core/lndService')
 const { setProfile } = require('../utils/nostrPool')
 const { registerNode, nstInitWallet } = require('../service/core/nostrAssetsService')
 const { REISTE_ROBOT_ADDR } = require('../constants/index')
@@ -45,8 +44,8 @@ const init = async function (username, password, wrapperOwner, registeRobot) {
     }
     data.hasInitWallet = false
     fs.writeFileSync(lndConfigFilePath, JSON.stringify(data, null, 2));
-    await initWallet({
-      wallet_password: passwordToStr
+    await nstInitWallet({
+      password: passwordToStr,
     })
     data.hasInitWallet = true
 

@@ -147,10 +147,18 @@ const getConfigFilePath = () => {
   const lndConfigFilePath = process.env.LND_CONFIG_FILE_PATH || relativeConfigPath
   const macaroonPath = process.env.MACAROON_FILE_PATH || relativeMacaroonPath
   const certFilePath = process.env.CERT_FILE_PATH || relativeTlsCertPath
+  const channelBackupPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/channel-all.bak`) : '/wrapper/channel-all.bak'
+  const lndNodeOriginPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/lnd`) : '/lnd'
+  const targetNodeBackupPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/lnd_backup.tar.gz`) : '/wrapper/lnd_backup.tar.gz'
+  const basePath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}`) : '/'
   return {
     lndConfigFilePath,
     macaroonPath,
-    certFilePath
+    certFilePath,
+    channelBackupPath,
+    lndNodeOriginPath,
+    targetNodeBackupPath,
+    basePath
   }
 }
 const getLndConfigJson = () => {

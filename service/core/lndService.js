@@ -5,10 +5,12 @@ const fs = require('fs');
 const getWalletInstance = require('../walletUnlocker/instance.js')
 const getlndInstance = require('../lnd/instance.js');
 const { WALLET_STATE } = require('../../constants/index.js');
-const { getConfigFilePath } = require('../../utils/index.js')
+// /const { getConfigFilePath } = require('../../utils/index.js')
 const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelList,
     getNSTClosedChannelList, nstOpenChannel, getNSTNodeConfig, wrapperInitWallet,
-    nstInitWallet, nstSendCoins, nstCloseChannel, nstConnectPeer, nstUnlock, generateNWCStr, getLoopInfo } = require('./nostrAssetsService.js')
+    nstInitWallet, nstSendCoins, nstCloseChannel, nstConnectPeer, nstUnlock,
+    generateNWCStr, getLoopInfo, nstBakeNode, nstRestoreNode, nstRestoreChannels, nstUnlockForce
+} = require('./nostrAssetsService.js')
 
 const { getChannelDepositAddr, deletePendingPayChannel } = require('./channelService.js')
 
@@ -75,6 +77,13 @@ const lndMathodMap = () => {
             return {
                 method: nstUnlock,
                 argNames: ['wallet_password'],
+                readonly: false
+            }
+        },
+        unlockforce: async () => {
+            return {
+                method: nstUnlockForce,
+                argNames: ['wallet_password', 'recovery_window'],
                 readonly: false
             }
         },
@@ -348,6 +357,30 @@ const lndMathodMap = () => {
             return {
                 method: deletePendingPayChannel,
                 argNames: ['channel_id'],
+                readonly: false
+            }
+
+        },
+        nstbakenode: async () => {
+            return {
+                method: nstBakeNode,
+                argNames: [],
+                readonly: false
+            }
+
+        },
+        nstrestorenode: async () => {
+            return {
+                method: nstRestoreNode,
+                argNames: [],
+                readonly: false
+            }
+
+        },
+        nstrestorechannels: async () => {
+            return {
+                method: nstRestoreChannels,
+                argNames: [],
                 readonly: false
             }
 

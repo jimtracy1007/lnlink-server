@@ -530,6 +530,29 @@ const lightningService = (client) => {
     })
   }
 
+  const exportAllChannelBackups = () => {
+    return new Promise((resolve, reject) => {
+      client.exportAllChannelBackups({}, function (err, response) {
+        if (err) {
+          reject(err)
+          return
+        }
+        resolve(response)
+      });
+    })
+  }
+  const restoreChannelBackups = (request) => {
+    return new Promise((resolve, reject) => {
+      client.restoreChannelBackups(request, function (err, response) {
+        if (err) {
+          reject(err)
+          return
+        }
+        resolve(response)
+      });
+    })
+  }
+
   return {
     addInvoice,
     listInvoices,
@@ -559,7 +582,9 @@ const lightningService = (client) => {
     signMessage,
     verifyMessage,
     sendCoins,
-    fundingStateStep
+    fundingStateStep,
+    exportAllChannelBackups,
+    restoreChannelBackups
   }
 
 }

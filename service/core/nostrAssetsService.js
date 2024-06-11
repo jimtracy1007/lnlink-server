@@ -3,6 +3,7 @@ const getlndInstance = require('../lnd/instance.js');
 const getWalletInstance = require('../walletUnlocker/instance.js');
 const getSwapClientInstance = require('../loop/instance.js')
 const fs = require('fs');
+const path = require('path');
 const { nip19, generateSecretKey, getPublicKey } = require('nostr-tools')
 const { getConfigFilePath, sleep, isInit, getLndConfigJson, storeMacroon, getMacaroon, setCacheMacaroon } = require('../../utils/index.js')
 const { execSendMessageAndReturn, relays } = require('../../utils/nostrPool.js');
@@ -12,6 +13,7 @@ const packageJSON = require('../../package.json');
 const { insertNWC, getPendingChannel } = require('../db/lndSqliteService.js')
 const { lndConfigFilePath } = getConfigFilePath()
 const wrapperCache = require('../../utils/nodeCache.js')
+const exec = require('child_process').exec;
 const getLightningService = () => {
     return getlndInstance().getLightningService();
 }
@@ -343,20 +345,29 @@ const registerNode = async () => {
     }
 
 }
-
+// generate cipher_seed_mnemonic
 const wrapperInitWallet = async (args) => {
     const { walletUnlockerService } = getWalletService();
-    const { wallet_password } = args
-    const genSeedRet = await walletUnlockerService.genSeed({
-    }).catch(e => {
-        console.log('🚀-->', e.message)
-    })
-    if (genSeedRet?.cipher_seed_mnemonic) {
-        wrapperCache.set('cipherSeedMnemonic', genSeedRet?.cipher_seed_mnemonic, 60 * 60)
+    const { wallet_password, cipher_seed_mnemonic_bake } = args
+    console.log('cipher_seed_mnemonic_bake', cipher_seed_mnemonic_bake)
+    let cipher_seed_mnemonic;
+    if (!cipher_seed_mnemonic_bake) {
+        const genSeedRet = await walletUnlockerService.genSeed({
+        }).catch(e => {
+            console.log('🚀-->', e.message)
+        })
+        if (genSeedRet?.cipher_seed_mnemonic) {
+            cipher_seed_mnemonic = genSeedRet?.cipher_seed_mnemonic
+            wrapperCache.set('cipherSeedMnemonic', cipher_seed_mnemonic)
+        }
+    } else {
+        cipher_seed_mnemonic = cipher_seed_mnemonic_bake
+        wrapperCache.set('cipherSeedMnemonic', cipher_seed_mnemonic)
     }
+
     const ret = await walletUnlockerService.initWallet({
         wallet_password: Buffer.from(wallet_password),
-        cipher_seed_mnemonic: genSeedRet?.cipher_seed_mnemonic,
+        cipher_seed_mnemonic: cipher_seed_mnemonic,
         stateless_init: process.env.DEBUG == 'true' ? false : true
     })
     if (ret?.admin_macaroon) {
@@ -368,7 +379,17 @@ const wrapperInitWallet = async (args) => {
 }
 
 const nstInitWallet = async (args) => {
-    const { password, withinfo } = args
+    const testSeedMnemonic = [
+        'about', 'floor', 'rubber',
+        'regret', 'palm', 'forget',
+        'join', 'direct', 'shock',
+        'setup', 'group', 'round',
+        'salon', 'sand', 'lab',
+        'journey', 'artist', 'phone',
+        'bless', 'illegal', 'wrist',
+        'shop', 'joy', 'regret'];
+
+    const { password, withinfo, cipher_seed_mnemonic_bake } = args
     if (!password) {
         throw new Error('Password is null.')
     }
@@ -385,7 +406,8 @@ const nstInitWallet = async (args) => {
         throw new Error('You have already initialized.')
     }
     await wrapperInitWallet({
-        wallet_password: passwordToStr
+        wallet_password: passwordToStr,
+        cipher_seed_mnemonic_bake: testSeedMnemonic
     })
     registerNode();
     const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
@@ -494,6 +516,7 @@ const nstConnectPeer = async (args) => {
     return ret
 }
 
+
 const nstUnlock = async (args) => {
     const { wallet_password, withinfo } = args
     const { walletUnlockerService } = getWalletService();
@@ -521,6 +544,24 @@ const nstUnlock = async (args) => {
         ret.nodeInfo = nodeinfo
     }
     return ret
+}
+
+const nstUnlockForce = async (args) => {
+    const { wallet_password, withinfo, recovery_window } = args
+    const { walletUnlockerService } = getWalletService();
+    const recovery_window_number = Number(recovery_window) || 2500
+    console.log("🚀 ~ nstUnlockForce ~ recovery_window:", recovery_window_number)
+    const ret = await walletUnlockerService.unlockWallet({
+        wallet_password: Buffer.from(wallet_password),
+        recovery_window: recovery_window_number,
+        stateless_init: process.env.DEBUG == 'true' ? false : true,
+    })
+    console.log('ret--->', ret);
+    setCacheMacaroon(wallet_password)
+    return {
+        msg: 'Unlock success.'
+    }
+
 }
 const generateNWCStr = async () => {
     const { lndConfigFilePath } = getConfigFilePath()
@@ -551,6 +592,101 @@ const getLoopInfo = async () => {
     return swapInfo
 
 }
+
+const nstBakeNode = async (args) => {
+    const { withinfo } = args
+    const { channelBackupPath, lndNodeOriginPath, targetNodeBackupPath } = getConfigFilePath();
+    const lightningService = getLightningService();
+    const response = await lightningService.exportAllChannelBackups({});
+    fs.writeFileSync(channelBackupPath, response.multi_chan_backup.multi_chan_backup);
+    await lightningService.stopDaemon({});
+    const dir = path.dirname(lndNodeOriginPath)
+    const base = path.basename(lndNodeOriginPath);
+    const cmdStr = `cd ${dir} && tar -zcvf ${targetNodeBackupPath} ${base}`;
+    const promiseTar = new Promise((resolve, reject) => {
+        exec(cmdStr, function (err, stdout, stderr) {
+            if (err) {
+                reject(err)
+            } else {
+                resolve('success.')
+            }
+        });
+    })
+
+    const bakeNodeFile = await promiseTar;
+    const ret = {
+        channelBakeup: 'success.',
+        nodeBackup: bakeNodeFile
+    }
+    if (withinfo) {
+        await sleep(3000);
+        const nodeinfo = await getNSTNodeInfo();
+        ret.nodeInfo = nodeinfo
+    }
+    return ret
+
+
+}
+
+const nstRestoreNode = async (args) => {
+    const { withinfo } = args
+    const lightningService = getLightningService();
+    //const { channelBackupPath } = getConfigFilePath();
+    // const channelBackup = fs.readFileSync(channelBackupPath);
+
+    // const hex = channelBackup.toString('hex')
+
+
+    /* const response = await lightningService.restoreChannelBackups({
+        multi_chan_backup: Buffer.from(hex, 'hex')
+    });
+    console.log('response', response) */
+    //stop node
+    await lightningService.stopDaemon({}).catch(e => {
+        console.log('❌stopDaemon err--->', e.message)
+    });
+
+
+    const { basePath, targetNodeBackupPath } = getConfigFilePath();
+
+    const cmdStr = `tar -zxvf ${targetNodeBackupPath} -C ${basePath}`;
+
+    const promiseTar = new Promise((resolve, reject) => {
+        exec(cmdStr, function (err, stdout, stderr) {
+            if (err) {
+                reject(err)
+            } else {
+                resolve('success.')
+            }
+        });
+    })
+
+    const tarRet = await promiseTar;
+    const ret = {
+        //channelRestore: response,
+        nodeRestore: tarRet
+    }
+    if (withinfo) {
+        const nodeinfo = await getNSTNodeInfo();
+        ret.nodeInfo = nodeinfo
+    }
+    return ret
+}
+
+const nstRestoreChannels = async (args) => {
+    const { withinfo } = args
+    const lightningService = getLightningService();
+    const { channelBackupPath } = getConfigFilePath();
+    const channelBackup = fs.readFileSync(channelBackupPath);
+    const hex = channelBackup.toString('hex')
+    const response = await lightningService.restoreChannelBackups({
+        multi_chan_backup: Buffer.from(hex, 'hex')
+    });
+    return {
+        channelRestore: response
+    }
+}
+
 module.exports = {
     send,
     receive,
@@ -568,6 +704,10 @@ module.exports = {
     nstCloseChannel,
     nstConnectPeer,
     nstUnlock,
+    nstUnlockForce,
     generateNWCStr,
-    getLoopInfo
+    getLoopInfo,
+    nstBakeNode,
+    nstRestoreNode,
+    nstRestoreChannels
 }

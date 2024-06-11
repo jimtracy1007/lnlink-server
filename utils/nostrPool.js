@@ -64,12 +64,12 @@ async function execSendMessageAndReturn({ message, from, sendToNostrAddress, rob
 
     const filter = {
         kinds: [kind],
-        until: event.created_at + 3000,
+        since: 0,
         '#p': [from],
-        '#e': [event.id]
+        '#e': [event.id],
     };
 
-    const retEvent = await pool.get(relays, filter, { maxWait: 10 * 1000 }).catch((e) => {
+    const retEvent = await pool.get(relays, filter).catch((e) => {
         console.log('e.message---->', e.message)
         return null;
     });
