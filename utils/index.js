@@ -167,8 +167,8 @@ const getLndConfigJson = () => {
 }
 
 const getLoopFilePath = () => {
-  const loopMacaroonPath = path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/loop/${process.env.NETWORK}/loop.macaroon`)
-  const loopCertfilePath = path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/lit/tls.cert`);
+  const loopMacaroonPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/lit/${process.env.NETWORK}/lit.macaroon`) : '/lit/lit.macaroon'
+  const loopCertfilePath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/lit/tls.cert`) : '/lit/tls.cert';
   //const loopCertfilePath = '/Users/wjl/Documents/gamichi/2024/loop/regtest/lndclient/tls.cert';
   return {
     loopMacaroonPath,
@@ -213,6 +213,9 @@ const storeMacroon = (bufferMacaroon, secret) => {
 }
 const getMacaroon = (secret) => {
   const { macaroonPath } = getConfigFilePath()
+  if (!fs.existsSync(macaroonPath)) {
+    return null
+  }
   const encryptedMacaroon = fs.readFileSync(macaroonPath, 'utf8');
   const decryptedMacaroon = aesDecrypt(encryptedMacaroon, secret);
   return Buffer.from(decryptedMacaroon, 'base64');

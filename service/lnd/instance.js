@@ -1,6 +1,6 @@
 
 const LND = require('./index.js');
-const { getConfigFilePath, isInit, setCacheMacaroon } = require('../../utils/index.js')
+const { getConfigFilePath, isInit } = require('../../utils/index.js')
 const host = process.env.GRPC_HOST
 const { certFilePath } = getConfigFilePath()
 const getlndInstance = function () {

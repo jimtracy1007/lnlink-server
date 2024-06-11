@@ -322,10 +322,6 @@ const registerNode = async () => {
                         console.log(`register node success`, registerRet)
                     }
                     break;
-                } else {
-                    console.error(`❌register failed--->`, registerRet?.data)
-                    await sleep(5000)
-                    continue;
                 }
             }
             console.log(`wallet current state is ${walletState?.state} and isMacaroonDecrypted is ${isMacaroonDecrypted}, min wallet state is 3, will retry after 5s.`)

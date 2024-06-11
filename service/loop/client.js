@@ -6,7 +6,7 @@ const protoLoader = require('@grpc/proto-loader')
 const protoCommon = path.join(__dirname, '../../proto/swapserverrpc/common.proto')
 const protoClient = path.join(__dirname, '../../proto/looprpc/client.proto')
 
-const getClient = (clientType, { host, certFilePath, macaroonFilePath }) => {
+const getClient = (clientType, { host, certFilePath, macaroonFilePath, macaroonStr }) => {
   const loaderOptions = {
     keepCase: true,
     longs: String,
@@ -17,11 +17,11 @@ const getClient = (clientType, { host, certFilePath, macaroonFilePath }) => {
   process.env.GRPC_SSL_CIPHER_SUITES = 'HIGH+ECDSA';
 
   const tlsCert = certFilePath && fs.existsSync(certFilePath) ? fs.readFileSync(certFilePath) : '';
-
-  if (!macaroonFilePath) {
-    throw new Error('macaroonFilePath is required')
+  const sslCreds = grpc.credentials.createSsl(tlsCert);
+  if (!macaroonFilePath && !macaroonStr) {
+    throw new Error('macaroonFilePath or macaroonStr is required')
   }
-  const macaroon = fs.readFileSync(macaroonFilePath).toString('hex');
+  const macaroon = macaroonStr ? macaroonStr : fs.readFileSync(macaroonFilePath).toString('hex');
 
 
   const macaroonCreds = grpc.credentials.createFromMetadataGenerator(function (args, callback) {
@@ -31,20 +31,12 @@ const getClient = (clientType, { host, certFilePath, macaroonFilePath }) => {
   });
 
 
-  let creds = grpc.credentials.combineChannelCredentials(grpc.credentials.createSsl(tlsCert), macaroonCreds);
-  //const increds = grpc.credentials.createInsecure();
+  let creds = grpc.credentials.combineChannelCredentials(sslCreds, macaroonCreds);
+
   const packageDefinition = protoLoader.loadSync([protoCommon, protoClient], loaderOptions);
   const looprpc = grpc.loadPackageDefinition(packageDefinition).looprpc;
 
   let client = new looprpc.SwapClient('127.0.0.1:8443', creds);
-
-  /* client.waitForReady(Date.now() + 30000, (error) => {
-    if (error) {
-      console.error('Error waiting for client to become ready:', error);
-    } else {
-      console.log('Client is ready to connect');
-    }
-  }); */
 
   return client
 }

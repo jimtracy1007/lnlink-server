@@ -13,6 +13,9 @@ const loopConnectPeer = async (loopTime = 60 * 1000) => {
         let walletStateService = null;
         let lightningService = null;
         console.log(`-> Start loop connectPeer at ${dayjs().format('YYYY-MM-DD HH:mm:ss')} `);
+        if (!process.env.NOSTR_NODE_NPUBKEY || !process.env.NOSTR_NODE_HOST) {
+            return;
+        }
         while (true) {
             if (!fs.existsSync(lndConfigFilePath)) {
                 await sleep(loopTime);

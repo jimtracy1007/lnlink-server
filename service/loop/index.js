@@ -3,20 +3,22 @@ const swapClientService = require('./swapClientService.js');
 const getClient = require('./client.js')
 
 class SwapClient {
-  constructor({ host, certFilePath, macaroonFilePath }) {
+  constructor({ host, macaroonFilePath, macaroonStr, certFilePath }) {
     this.host = host
-    this.certFilePath = certFilePath
     this.macaroonFilePath = macaroonFilePath
+    this.certFilePath = certFilePath
+    this.macaroonStr = macaroonStr
   }
-  _setClientType(clientType) {
+  getCurrentClient(clientType) {
     const host = this.host
-    const certFilePath = this.certFilePath
     const macaroonFilePath = this.macaroonFilePath
-    this.client = getClient(clientType, { host: host, certFilePath: certFilePath, macaroonFilePath: macaroonFilePath })
+    const certFilePath = this.certFilePath
+    const macaroonStr = this.macaroonStr
+    return getClient(clientType, { host: host, macaroonFilePath: macaroonFilePath, macaroonStr: macaroonStr, certFilePath: certFilePath })
   }
   getSwapClientService() {
-    this._setClientType('')
-    return swapClientService(this.client)
+    const client = this.getCurrentClient('')
+    return swapClientService(client)
   }
 }
 
