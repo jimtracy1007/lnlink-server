@@ -7,6 +7,7 @@ const protoCommon = path.join(__dirname, '../../proto/swapserverrpc/common.proto
 const protoClient = path.join(__dirname, '../../proto/looprpc/client.proto')
 
 const getClient = (clientType, { host, certFilePath, macaroonFilePath, macaroonStr }) => {
+  console.log("🚀 ~ getClient ~ macaroonFilePath:", host, certFilePath, macaroonFilePath)
   const loaderOptions = {
     keepCase: true,
     longs: String,
@@ -36,7 +37,7 @@ const getClient = (clientType, { host, certFilePath, macaroonFilePath, macaroonS
   const packageDefinition = protoLoader.loadSync([protoCommon, protoClient], loaderOptions);
   const looprpc = grpc.loadPackageDefinition(packageDefinition).looprpc;
 
-  let client = new looprpc.SwapClient('127.0.0.1:8443', creds);
+  let client = new looprpc.SwapClient(host, creds);
 
   return client
 }

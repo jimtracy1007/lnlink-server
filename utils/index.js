@@ -167,7 +167,7 @@ const getLndConfigJson = () => {
 }
 
 const getLoopFilePath = () => {
-  const loopMacaroonPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/lit/${process.env.NETWORK}/lit.macaroon`) : '/lit/lit.macaroon'
+  const loopMacaroonPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/loop/${process.env.NETWORK}/loop.macaroon`) : '/loop/${process.env.NETWORK}/loop.macaroon'
   const loopCertfilePath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/lit/tls.cert`) : '/lit/tls.cert';
   //const loopCertfilePath = '/Users/wjl/Documents/gamichi/2024/loop/regtest/lndclient/tls.cert';
   return {
