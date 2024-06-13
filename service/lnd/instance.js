@@ -6,6 +6,7 @@ const { certFilePath } = getConfigFilePath()
 const getlndInstance = function () {
     const { isMacaroonDecrypted, adminMacaroon } = isInit();
     const macaroonStr = isMacaroonDecrypted ? adminMacaroon.toString('hex') : '';
+
     const lndInstance = new LND({
         host: host,
         certFilePath: certFilePath,

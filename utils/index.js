@@ -143,10 +143,11 @@ const getConfigFilePath = () => {
   }
   const relativeConfigPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/lndconfig.json`) : '/wrapper/lndconfig.json';
   const relativeMacaroonPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/admin.macaroon`) : '/wrapper/admin.macaroon';
+  const loopMacaroonPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/loop.macaroon`) : '/wrapper/loop.macaroon';
   const relativeTlsCertPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/lnd/tls.cert`) : '/lnd/tls.cert';
   const lndConfigFilePath = process.env.LND_CONFIG_FILE_PATH || relativeConfigPath
   const macaroonPath = process.env.MACAROON_FILE_PATH || relativeMacaroonPath
-  const certFilePath = process.env.CERT_FILE_PATH || relativeTlsCertPath
+  const certFilePath = !!Number(process.env.NO_TLS) ? '' : (process.env.CERT_FILE_PATH || relativeTlsCertPath)
   const channelBackupPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/channel-all.bak`) : '/wrapper/channel-all.bak'
   const lndNodeOriginPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/lnd`) : '/lnd'
   const targetNodeBackupPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/lnd_backup.tar.gz`) : '/wrapper/lnd_backup.tar.gz'
@@ -154,6 +155,7 @@ const getConfigFilePath = () => {
   return {
     lndConfigFilePath,
     macaroonPath,
+    loopMacaroonPath,
     certFilePath,
     channelBackupPath,
     lndNodeOriginPath,
@@ -166,7 +168,7 @@ const getLndConfigJson = () => {
   return fs.existsSync(lndConfigFilePath) ? JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8')) : null
 }
 
-const getLoopFilePath = () => {
+/* const getLoopFilePath = () => {
   const loopMacaroonPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/loop/${process.env.NETWORK}/loop.macaroon`) : '/loop/${process.env.NETWORK}/loop.macaroon'
   const loopCertfilePath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/lit/tls.cert`) : '/lit/tls.cert';
   //const loopCertfilePath = '/Users/wjl/Documents/gamichi/2024/loop/regtest/lndclient/tls.cert';
@@ -174,7 +176,7 @@ const getLoopFilePath = () => {
     loopMacaroonPath,
     loopCertfilePath
   }
-}
+} */
 const getMempoolBaseUrl = (network) => {
   const NETWORK = network || process.env.NETWORK;
   const baseURl = NETWORK === 'testnet' ? 'https://mempool.space/testnet/api' : 'https://mempool.space/api';
@@ -189,11 +191,12 @@ const isInit = () => {
   const { lndConfigFilePath } = getConfigFilePath()
   const isInitOwner = fs.existsSync(lndConfigFilePath)
   const adminMacaroon = wrapperCache.get('adminMacaroon')
-
+  const loopMacaroon = wrapperCache.get('loopMacaroon')
   return {
     isInitOwner: isInitOwner,
     isMacaroonDecrypted: adminMacaroon ? true : false,
-    adminMacaroon: adminMacaroon
+    adminMacaroon: adminMacaroon,
+    loopMacaroon: loopMacaroon
   }
 }
 const aesEncrypt = (data, secret) => {
@@ -206,10 +209,17 @@ const aesDecrypt = (cipherText, secret) => {
   return originalText;
 }
 
-const storeMacroon = (bufferMacaroon, secret) => {
+const storeEnctryptAdminMacaroon = (bufferMacaroon, secret) => {
+  wrapperCache.set('adminMacaroon', bufferMacaroon);
   const { macaroonPath } = getConfigFilePath()
   const encryptMacarron = aesEncrypt(bufferMacaroon.toString('base64'), secret).toString()
   fs.writeFileSync(macaroonPath, encryptMacarron)
+}
+const storeEnctryptLoopMacaroon = (bufferMacaroon, secret) => {
+  wrapperCache.set('loopMacaroon', bufferMacaroon);
+  const { loopMacaroonPath } = getConfigFilePath()
+  const encryptMacarron = aesEncrypt(bufferMacaroon.toString('base64'), secret).toString()
+  fs.writeFileSync(loopMacaroonPath, encryptMacarron)
 }
 const getMacaroon = (secret) => {
   const { macaroonPath } = getConfigFilePath()
@@ -220,9 +230,20 @@ const getMacaroon = (secret) => {
   const decryptedMacaroon = aesDecrypt(encryptedMacaroon, secret);
   return Buffer.from(decryptedMacaroon, 'base64');
 }
+const getLoopMacaroon = (secret) => {
+  const { loopMacaroonPath } = getConfigFilePath()
+  if (!fs.existsSync(loopMacaroonPath)) {
+    return null
+  }
+  const encryptedMacaroon = fs.readFileSync(loopMacaroonPath, 'utf8');
+  const decryptedMacaroon = aesDecrypt(encryptedMacaroon, secret);
+  return Buffer.from(decryptedMacaroon, 'base64');
+}
 const setCacheMacaroon = (secret) => {
   const macaroon = getMacaroon(secret);
-  wrapperCache.set('adminMacaroon', macaroon)
+  const loopMacaroon = getLoopMacaroon(secret);
+  wrapperCache.set('adminMacaroon', macaroon);
+  wrapperCache.set('loopMacaroon', loopMacaroon);
 }
 module.exports = {
   convertBuffers,
@@ -236,13 +257,13 @@ module.exports = {
   formatJson,
   getConfigFilePath,
   getDbPath,
-  getLoopFilePath,
   getMempoolBaseUrl,
   isInit,
   getLndConfigJson,
   aesEncrypt,
   aesDecrypt,
-  storeMacroon,
+  storeEnctryptAdminMacaroon,
+  storeEnctryptLoopMacaroon,
   getMacaroon,
   setCacheMacaroon,
   isBuffer

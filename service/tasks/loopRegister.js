@@ -1,10 +1,11 @@
-const { registerNode } = require('../core/nostrAssetsService')
+const { callRegiste } = require('../core/nostrAssetsService')
 const wrapperCache = require('../../utils/nodeCache')
 const executeWithRetry = require('../../utils/executeWithRetry')
 const dayjs = require('dayjs');
 const resiter = async () => {
-
-    const registeRet = await registerNode();
+    const registeRet = await callRegiste().catch(e => {
+        console.log('callRegiste error:', e.message)
+    });
     const hasRegistered = wrapperCache.get('hasRegistered')
     if (!hasRegistered) {
         if (registeRet?.code !== 0) {

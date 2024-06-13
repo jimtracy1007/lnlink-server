@@ -12,7 +12,7 @@ const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelLi
     generateNWCStr, getLoopInfo, nstBakeNode, nstRestoreNode, nstRestoreChannels, nstUnlockForce
 } = require('./nostrAssetsService.js')
 
-const { getChannelDepositAddr, deletePendingPayChannel } = require('./channelService.js')
+// const { getChannelDepositAddr, deletePendingPayChannel } = require('./channelService.js')
 
 const wrapperCache = require('../../utils/nodeCache.js')
 
@@ -346,21 +346,21 @@ const lndMathodMap = () => {
                 readonly: true
             }
         },
-        nstgetchanneldepositaddr: async () => {
-            return {
-                method: getChannelDepositAddr,
-                argNames: ['capacity'],
-                readonly: true
-            }
-        },
-        nstdeletependingpaychannel: async () => {
-            return {
-                method: deletePendingPayChannel,
-                argNames: ['channel_id'],
-                readonly: false
-            }
+        // nstgetchanneldepositaddr: async () => {
+        //     return {
+        //         method: getChannelDepositAddr,
+        //         argNames: ['capacity'],
+        //         readonly: true
+        //     }
+        // },
+        // nstdeletependingpaychannel: async () => {
+        //     return {
+        //         method: deletePendingPayChannel,
+        //         argNames: ['channel_id'],
+        //         readonly: false
+        //     }
 
-        },
+        // },
         nstbakenode: async () => {
             return {
                 method: nstBakeNode,

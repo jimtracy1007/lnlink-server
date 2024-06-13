@@ -3,11 +3,9 @@ const path = require('path')
 const fs = require('fs');
 const grpc = require('@grpc/grpc-js');
 const protoLoader = require('@grpc/proto-loader')
-const protoCommon = path.join(__dirname, '../../proto/swapserverrpc/common.proto')
 const protoClient = path.join(__dirname, '../../proto/looprpc/client.proto')
 
 const getClient = (clientType, { host, certFilePath, macaroonFilePath, macaroonStr }) => {
-  console.log("🚀 ~ getClient ~ macaroonFilePath:", host, certFilePath, macaroonFilePath)
   const loaderOptions = {
     keepCase: true,
     longs: String,
@@ -34,7 +32,7 @@ const getClient = (clientType, { host, certFilePath, macaroonFilePath, macaroonS
 
   let creds = grpc.credentials.combineChannelCredentials(sslCreds, macaroonCreds);
 
-  const packageDefinition = protoLoader.loadSync([protoCommon, protoClient], loaderOptions);
+  const packageDefinition = protoLoader.loadSync([protoClient], loaderOptions);
   const looprpc = grpc.loadPackageDefinition(packageDefinition).looprpc;
 
   let client = new looprpc.SwapClient(host, creds);

@@ -5,9 +5,9 @@ const getSwapClientInstance = require('../loop/instance.js')
 const fs = require('fs');
 const path = require('path');
 const { nip19, generateSecretKey, getPublicKey } = require('nostr-tools')
-const { getConfigFilePath, sleep, isInit, getLndConfigJson, storeMacroon, getMacaroon, setCacheMacaroon } = require('../../utils/index.js')
+const { getConfigFilePath, sleep, isInit, getLndConfigJson, storeEnctryptAdminMacaroon, getMacaroon, setCacheMacaroon, storeEnctryptLoopMacaroon } = require('../../utils/index.js')
 const { execSendMessageAndReturn, relays } = require('../../utils/nostrPool.js');
-
+const { WALLET_STATE_CODE } = require('../../constants/index.js')
 const packageJSON = require('../../package.json');
 
 const { insertNWC, getPendingChannel } = require('../db/lndSqliteService.js')
@@ -264,47 +264,47 @@ const getCacheNodeInfo = async () => {
         console.log('❌getCacheInfo err--->', e.message)
     }
 }
+
+const callRegiste = async () => {
+    const lightningService = getLightningService();
+    const user = getLndConfigJson();
+    const refInfo = await getCacheNodeInfo();
+    const nodepubkey = refInfo?.identity_pubkey
+    if (!nodepubkey) {
+        throw new Error('nodepubkey is null')
+    }
+    const sk = user.wrappersk
+    const owner = user.wrapperOwner
+    const wrapper = user.wrapperNostrAddr
+    const name = user.username
+    const msgStr = `${nodepubkey}_${wrapper}_${owner}_${name}`
+    const signatureRet = await lightningService.signMessage({
+        msg: Buffer.from(msgStr),
+    })
+    const signature = signatureRet?.signature
+
+    const sendTo = nip19.decode(user.resiteRobot).data;
+    const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
+
+    const registerRet = await execSendMessageAndReturn({
+        message: message,
+        sendToNostrAddress: sendTo,
+        robotPrivatekey: sk,
+        kind: 4,
+        from: nip19.decode(wrapper).data
+    }).catch(e => {
+        console.log('❌resite err', e.message)
+    })
+    if (registerRet?.code === 0) {
+        user.registe = true
+        user.pubkey = nodepubkey
+        fs.writeFileSync(lndConfigFilePath, JSON.stringify(user, null, 2));
+    }
+    return registerRet
+}
 const registerNode = async () => {
     try {
         const walletService = getWalletService();
-        const callRegiste = async () => {
-            const lightningService = getLightningService();
-            const user = getLndConfigJson();
-            const refInfo = await getCacheNodeInfo();
-            const nodepubkey = refInfo?.identity_pubkey
-            if (!nodepubkey) {
-                throw new Error('nodepubkey is null')
-            }
-            const sk = user.wrappersk
-            const owner = user.wrapperOwner
-            const wrapper = user.wrapperNostrAddr
-            const name = user.username
-            const msgStr = `${nodepubkey}_${wrapper}_${owner}_${name}`
-            const signatureRet = await lightningService.signMessage({
-                msg: Buffer.from(msgStr),
-            })
-            const signature = signatureRet?.signature
-
-            const sendTo = nip19.decode(user.resiteRobot).data;
-            const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
-
-            const registerRet = await execSendMessageAndReturn({
-                message: message,
-                sendToNostrAddress: sendTo,
-                robotPrivatekey: sk,
-                kind: 4,
-                from: nip19.decode(wrapper).data
-            }).catch(e => {
-                console.log('❌resite err', e.message)
-            })
-            if (registerRet?.code === 0) {
-                user.registe = true
-                user.pubkey = nodepubkey
-                fs.writeFileSync(lndConfigFilePath, JSON.stringify(user, null, 2));
-                // /console.log('-> start register node')
-            }
-            return registerRet
-        }
         let callTimes = 0;
         let registerRet = null
         while (true) {
@@ -341,11 +341,53 @@ const registerNode = async () => {
     }
 
 }
+const bakeLoopMacaroon = async (secret) => {
+    const { walletStateService } = getWalletService();
+    const lightningService = getLightningService();
+    while (true) {
+        try {
+            const walletState = await walletStateService.getState();
+            if (walletState.state !== WALLET_STATE_CODE.SERVER_ACTIVE) {
+                await sleep(5000);
+                continue;
+            }
+            const permissions = [
+                { entity: 'uri', action: '/looprpc.SwapClient/GetInfo' },
+                { entity: 'uri', action: '/looprpc.SwapClient/LoopOut' },
+                { entity: 'uri', action: '/looprpc.SwapClient/LoopIn' },
+                { entity: 'uri', action: '/looprpc.SwapClient/ListSwaps' },
+                { entity: 'uri', action: '/looprpc.SwapClient/SwapInfo' },
+                { entity: 'uri', action: '/looprpc.SwapClient/AbandonSwap' },
+                { entity: 'uri', action: '/looprpc.SwapClient/Monitor' },
+                { entity: 'uri', action: '/looprpc.SwapClient/LoopOutTerms' },
+                { entity: 'uri', action: '/looprpc.SwapClient/LoopOutQuote' },
+                { entity: 'uri', action: '/looprpc.SwapClient/GetLoopInTerms' },
+                { entity: 'uri', action: '/looprpc.SwapClient/GetLoopInQuote' },
+            ];
+            const bakeMacaroonRequest = {
+                permissions,
+                root_key_id: '18441921392371827000'
+            };
+
+            const bakeMacarnoonRet = await lightningService.bakeMacaroon(bakeMacaroonRequest);
+            if (bakeMacarnoonRet?.macaroon) {
+                const bufferBakeMacaroon = Buffer.from(bakeMacarnoonRet?.macaroon, 'hex')
+                storeEnctryptLoopMacaroon(bufferBakeMacaroon, secret)
+            }
+            break;
+        } catch (e) {
+            console.log('❌bakeLoopMacaroon err--->', e.message)
+            await sleep(5000);
+            continue;
+        }
+
+    }
+
+}
 // generate cipher_seed_mnemonic
 const wrapperInitWallet = async (args) => {
     const { walletUnlockerService } = getWalletService();
     const { wallet_password, cipher_seed_mnemonic_bake } = args
-    console.log('cipher_seed_mnemonic_bake', cipher_seed_mnemonic_bake)
     let cipher_seed_mnemonic;
     if (!cipher_seed_mnemonic_bake) {
         const genSeedRet = await walletUnlockerService.genSeed({
@@ -367,8 +409,8 @@ const wrapperInitWallet = async (args) => {
         stateless_init: process.env.DEBUG == 'true' ? false : true
     })
     if (ret?.admin_macaroon) {
-        storeMacroon(ret?.admin_macaroon, wallet_password)
-        wrapperCache.set('adminMacaroon', ret.admin_macaroon)
+        storeEnctryptAdminMacaroon(ret?.admin_macaroon, wallet_password)
+        bakeLoopMacaroon(wallet_password)
     }
     return ret
 
@@ -503,12 +545,13 @@ const nstConnectPeer = async (args) => {
 }
 
 
+
 const nstUnlock = async (args) => {
     const { wallet_password, withinfo } = args
     const { walletUnlockerService } = getWalletService();
     const walletState = await getWalletService().walletStateService.getState();
     const state = walletState?.state
-    if (state > 2) {
+    if (state > WALLET_STATE_CODE.UNLOCKED && state < WALLET_STATE_CODE.WAITING_TO_START) {
         setCacheMacaroon(wallet_password)
     } else {
         const retChangePassword = await walletUnlockerService.changePassword({
@@ -518,8 +561,8 @@ const nstUnlock = async (args) => {
         })
 
         if (retChangePassword?.admin_macaroon) {
-            storeMacroon(retChangePassword?.admin_macaroon, wallet_password)
-            wrapperCache.set('adminMacaroon', retChangePassword.admin_macaroon)
+            storeEnctryptAdminMacaroon(retChangePassword?.admin_macaroon, wallet_password)
+            bakeLoopMacaroon(wallet_password);
         }
     }
     const ret = {
@@ -536,7 +579,7 @@ const nstUnlockForce = async (args) => {
     const { wallet_password, withinfo, recovery_window } = args
     const { walletUnlockerService } = getWalletService();
     const recovery_window_number = Number(recovery_window) || 2500
-    console.log("🚀 ~ nstUnlockForce ~ recovery_window:", recovery_window_number)
+
     const ret = await walletUnlockerService.unlockWallet({
         wallet_password: Buffer.from(wallet_password),
         recovery_window: recovery_window_number,
@@ -576,7 +619,6 @@ const getLoopInfo = async () => {
     const swapClientService = getLoopService();
     const swapInfo = await swapClientService.getInfo();
     return swapInfo
-
 }
 
 const nstBakeNode = async (args) => {
@@ -695,5 +737,6 @@ module.exports = {
     getLoopInfo,
     nstBakeNode,
     nstRestoreNode,
-    nstRestoreChannels
+    nstRestoreChannels,
+    callRegiste
 }

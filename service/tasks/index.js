@@ -9,8 +9,7 @@ const globalInit = () => {
     }
     initWrapperDb();
     listenerEvent();
-    loopConnectPeer();
+    //loopConnectPeer();
     loopRegister();
 }
 module.exports = globalInit
-//const loopCheckFundingShimChannel = require('./loopCheckFundingShimChannel')

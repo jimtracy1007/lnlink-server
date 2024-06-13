@@ -466,7 +466,7 @@ const lightningService = (client) => {
           reject(err)
           return
         }
-        resolve(convertBuffers(response))
+        resolve(response)
       });
     })
   }
@@ -553,6 +553,17 @@ const lightningService = (client) => {
     })
   }
 
+  const listMacaroonIDs = () => {
+    return new Promise((resolve, reject) => {
+      client.listMacaroonIDs({}, function (err, response) {
+        if (err) {
+          reject(err)
+        }
+        resolve(response)
+      });
+    })
+  }
+
   return {
     addInvoice,
     listInvoices,
@@ -584,7 +595,8 @@ const lightningService = (client) => {
     sendCoins,
     fundingStateStep,
     exportAllChannelBackups,
-    restoreChannelBackups
+    restoreChannelBackups,
+    listMacaroonIDs
   }
 
 }

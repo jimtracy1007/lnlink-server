@@ -7,6 +7,7 @@ const protoLightning = path.join(__dirname, '../../proto/lightning.proto')
 const walletkitProto = path.join(__dirname, '../../proto/walletkit.proto')
 const signerProto = path.join(__dirname, '../../proto/signrpc/signer.proto')
 const chainkitProto = path.join(__dirname, '../../proto/chainkit.proto')
+const protoClient = path.join(__dirname, '../../proto/looprpc/client.proto')
 const { CLIENT_TYPE } = require('../../constants/index.js')
 
 const getClient = (clientType = CLIENT_TYPE.LN, { host, macaroonFilePath, macaroonStr, certFilePath }) => {
@@ -35,7 +36,7 @@ const getClient = (clientType = CLIENT_TYPE.LN, { host, macaroonFilePath, macaro
   let client;
   switch (clientType) {
     case CLIENT_TYPE.LN:
-      const lnPackageDefinition = protoLoader.loadSync(protoLightning, loaderOptions);
+      const lnPackageDefinition = protoLoader.loadSync([protoLightning, protoClient], loaderOptions);
       const lnrpc = grpc.loadPackageDefinition(lnPackageDefinition).lnrpc;
       client = new lnrpc.Lightning(host, creds);
       break;
