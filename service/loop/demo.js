@@ -23,9 +23,33 @@ const testLnd = async () => {
     })
     console.log("🚀 ~ testLnd ~ ret:", ret)
 
-    /*  const loopinRet = await swapService.loopIn({ amt: 250000, max_swap_fee: 100 }).catch(e => {
-         console.log(e.message)
-     }) */
+    /* const retLoopInQuote = await swapService.getLoopInQuote({
+        amt: 250000,
+    }).catch(e => {
+        console.log(e.message)
+    })
+    console.log('retLoopInQuote', retLoopInQuote) */
+
+
+    /* 
+        loop_in_route_hints: [{
+    hop_hints: [{
+      node_id: 'Yournodepubkey'
+      chan_id: Your channelId,
+      fee_base_msat: 1000, ?
+      fee_proportional_millionths: 100, ?
+      cltv_expiry_delta: 40 
+    }]
+  }]
+    
+    */
+
+    /* const loopinRet = await swapService.loopIn({ amt: 250000, max_swap_fee: 500, external_htlc: true }).catch(e => {
+        console.log(e.message)
+    })
+    console.log('loopinRet', loopinRet) */
+
+
     /* 
         {
   id: 'a70b3b1c0658b6ae53efad898646dcb6838bb147c45c2d14a0b4a1bb310db9ad',
@@ -55,6 +79,15 @@ const testLnd = async () => {
      
      */
     // console.log("🚀 ~ testLnd ~ loopoutRet:", loopoutRet)
+
+    /* const loopOutQuoteRet = await swapService.loopOutQuote({
+        amt: 250000,
+        conf_target: 2
+    }).catch(e => {
+        console.log(e.message)
+    })
+    console.log('loopOutQuoteRet', loopOutQuoteRet) */
+
 
     /*  const retSwapInfo = await swapService.swapInfo({
          id: Buffer.from('139f02f57cd3a21c27e0a451f173fd671474150b72e8e06d9e67914731c6afdd', 'hex')

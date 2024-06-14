@@ -1,13 +1,13 @@
 const fs = require('fs');
 const { getConfigFilePath, sleep } = require('../../utils/index.js')
-const { nip19, nip04 } = require("nostr-tools")
-const { relays, pool, execSendMessage } = require("../../utils/nostrPool.js");
+const { nip19, nip04, SimplePool } = require("nostr-tools")
+const { relays, execSendMessage } = require("../../utils/nostrPool.js");
 const dayjs = require('dayjs');
 const { lndMathodMap } = require('./lndService.js');
 const { getNWCList, insertEvent, getUnReplayEvents, updateEvent } = require('../db/lndSqliteService.js')
 const nwcMethodMap = require('./nwcCall.js')
 const { NWC_SUPPORT, EVENT_HANDLE_STATUS } = require('../../constants/index.js')
-
+const pool = new SimplePool({ getTimeout: 20 * 1000 })
 const getRepayByMessage = async (message) => {
     const methodMap = lndMathodMap();
     if (message === 'show command list') {

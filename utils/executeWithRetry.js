@@ -1,11 +1,11 @@
 const { sleep } = require("./index.js");
 
-const executeWithRetry = async (fn, taskName, retryCount = 3, interval = 60000) => {
+const executeWithRetry = async (fn, args = [], taskName, retryCount = 3, interval = 60000) => {
     while (true) {
         let success = false;
         for (let i = 0; i < retryCount; i++) {
             try {
-                await fn();
+                await fn(...args);
                 success = true;
                 break;
             } catch (error) {

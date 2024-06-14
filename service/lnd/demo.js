@@ -245,7 +245,7 @@ const testLnd = async () => {
 
   //bakeMacaroon();
   // entity-list: [onchain offchain address message peers info invoices signer macaroon uri]
-  /* const permissions = [
+  const permissions = [
     { entity: 'uri', action: '/looprpc.SwapClient/GetInfo' },
     { entity: 'uri', action: '/looprpc.SwapClient/LoopOut' },
     { entity: 'uri', action: '/looprpc.SwapClient/LoopIn' },
@@ -265,7 +265,7 @@ const testLnd = async () => {
   const bakeMacarnoonRet = await lightningService.bakeMacaroon(bakeMacaroonRequest).catch(e => {
     console.log(e.message)
   })
-  console.log("🚀 ~ testLnd ~ bakeMacarnoonRet:", bakeMacarnoonRet) */
+  console.log("🚀 ~ testLnd ~ bakeMacarnoonRet:", bakeMacarnoonRet)
 
   /* const listPermissionsRet = await lightningService.listPermissions().catch(e => {
     console.log(e.message)

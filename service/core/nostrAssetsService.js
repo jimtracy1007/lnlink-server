@@ -5,7 +5,7 @@ const getSwapClientInstance = require('../loop/instance.js')
 const fs = require('fs');
 const path = require('path');
 const { nip19, generateSecretKey, getPublicKey } = require('nostr-tools')
-const { getConfigFilePath, sleep, isInit, getLndConfigJson, storeEnctryptAdminMacaroon, getMacaroon, setCacheMacaroon, storeEnctryptLoopMacaroon } = require('../../utils/index.js')
+const { getConfigFilePath, sleep, isInit, getLndConfigJson, storeEnctryptAdminMacaroon, filterParams, setCacheMacaroon, storeEnctryptLoopMacaroon } = require('../../utils/index.js')
 const { execSendMessageAndReturn, relays } = require('../../utils/nostrPool.js');
 const { WALLET_STATE_CODE } = require('../../constants/index.js')
 const packageJSON = require('../../package.json');
@@ -266,6 +266,12 @@ const getCacheNodeInfo = async () => {
 }
 
 const callRegiste = async () => {
+    const { walletStateService } = getWalletService();
+    const walletState = await walletStateService.getState();
+    const { isMacaroonDecrypted } = isInit();
+    if (walletState.state < WALLET_STATE_CODE.UNLOCKED || walletState?.state === WALLET_STATE_CODE.WAITING_TO_START || !isMacaroonDecrypted) {
+        return null
+    }
     const lightningService = getLightningService();
     const user = getLndConfigJson();
     const refInfo = await getCacheNodeInfo();
@@ -273,6 +279,7 @@ const callRegiste = async () => {
     if (!nodepubkey) {
         throw new Error('nodepubkey is null')
     }
+
     const sk = user.wrappersk
     const owner = user.wrapperOwner
     const wrapper = user.wrapperNostrAddr
@@ -299,12 +306,12 @@ const callRegiste = async () => {
         user.registe = true
         user.pubkey = nodepubkey
         fs.writeFileSync(lndConfigFilePath, JSON.stringify(user, null, 2));
+        wrapperCache.set('hasRegistered', true)
     }
     return registerRet
 }
 const registerNode = async () => {
     try {
-        const walletService = getWalletService();
         let callTimes = 0;
         let registerRet = null
         while (true) {
@@ -312,17 +319,13 @@ const registerNode = async () => {
             if (callTimes > 6) {
                 break;
             }
-            const walletState = await walletService.walletStateService.getState();
-            const { isMacaroonDecrypted } = isInit();
-            if (walletState?.state > 2 && isMacaroonDecrypted) {
-                registerRet = await callRegiste();
-                console.log("🚀 ~ registerNode ~ registerRet:", registerRet)
-                if (registerRet && registerRet?.code !== 500) {
-                    if (!wrapperCache.get('hasRegistered')) {
-                        console.log(`register node success`, registerRet)
-                    }
-                    break;
+            registerRet = await callRegiste();
+            console.log("🚀 ~ registerNode ~ registerRet:", registerRet)
+            if (registerRet && registerRet?.code !== 500) {
+                if (!wrapperCache.get('hasRegistered')) {
+                    console.log(`register node success`, registerRet)
                 }
+                break;
             }
             console.log(`wallet current state is ${walletState?.state} and isMacaroonDecrypted is ${isMacaroonDecrypted}, min wallet state is 3, will retry after 5s.`)
             await sleep(5000);
@@ -544,8 +547,6 @@ const nstConnectPeer = async (args) => {
     return ret
 }
 
-
-
 const nstUnlock = async (args) => {
     const { wallet_password, withinfo } = args
     const { walletUnlockerService } = getWalletService();
@@ -612,13 +613,6 @@ const generateNWCStr = async () => {
         return { connectStr: `nostr+walletconnect://${p}?relay=${relay}&secret=${secret}` }
     }
     throw new Error('Get nwc error')
-}
-
-/* loop start */
-const getLoopInfo = async () => {
-    const swapClientService = getLoopService();
-    const swapInfo = await swapClientService.getInfo();
-    return swapInfo
 }
 
 const nstBakeNode = async (args) => {
@@ -715,6 +709,43 @@ const nstRestoreChannels = async (args) => {
     }
 }
 
+/* loop start */
+const nstGetLoopInfo = async () => {
+    const swapClientService = getLoopService();
+    const loopInfo = await swapClientService.getInfo({});
+    return loopInfo
+}
+const nstGetLoopInQuote = async (args) => {
+    const { amt } = args
+    const swapClientService = getLoopService();
+    const retLoopInQuote = await swapClientService.getLoopInQuote({
+        amt: amt, // min 250000
+    })
+    return retLoopInQuote
+}
+const nstGetLoopOutQuote = async (args) => {
+    const { amt } = args
+    const swapClientService = getLoopService();
+    const retLoopOutQuote = await swapClientService.loopOutQuote({
+        amt: amt, // min 250000
+    })
+    return retLoopOutQuote
+}
+const nstLoopIn = async (args) => {
+    const { amt, max_swap_fee, max_miner_fee } = args
+    const request = filterParams({ amt, max_swap_fee, max_miner_fee })
+    const swapClientService = getLoopService();
+    const loopInRet = await swapClientService.loopIn(request)
+    return loopInRet
+}
+
+const nstLoopOut = async (args) => {
+    const { amt, dest, max_swap_fee, max_prepay_amt } = args
+    const request = filterParams({ amt, dest, max_swap_fee, max_prepay_amt })
+    const swapClientService = getLoopService();
+    const loopOutRet = await swapClientService.loopOut(request)
+    return loopOutRet
+}
 module.exports = {
     send,
     receive,
@@ -734,9 +765,13 @@ module.exports = {
     nstUnlock,
     nstUnlockForce,
     generateNWCStr,
-    getLoopInfo,
+    nstGetLoopInfo,
     nstBakeNode,
     nstRestoreNode,
     nstRestoreChannels,
-    callRegiste
+    callRegiste,
+    nstGetLoopInQuote,
+    nstGetLoopOutQuote,
+    nstLoopIn,
+    nstLoopOut
 }

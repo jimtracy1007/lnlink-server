@@ -52,11 +52,6 @@ function convertBuffers(obj, key) {
     else {
       const result = {};
       Object.keys(obj).forEach(key => {
-        /* if ((key.includes('tx_id') || key.includes('tx_hash')) && Buffer.isBuffer(obj[key])) {
-          result[key] = bytesToTxHash(Array.from(obj[key]));
-        } else {
-        } */
-
         result[key] = convertBuffers(obj[key], key);
       });
       return result;
@@ -245,6 +240,20 @@ const setCacheMacaroon = (secret) => {
   wrapperCache.set('adminMacaroon', macaroon);
   wrapperCache.set('loopMacaroon', loopMacaroon);
 }
+function filterParams(params) {
+
+  let requestParams = {};
+
+  for (let key in params) {
+
+    if (params[key] !== undefined) {
+
+      requestParams[key] = params[key];
+    }
+  }
+
+  return requestParams;
+}
 module.exports = {
   convertBuffers,
   sendResponse,
@@ -266,5 +275,6 @@ module.exports = {
   storeEnctryptLoopMacaroon,
   getMacaroon,
   setCacheMacaroon,
-  isBuffer
+  isBuffer,
+  filterParams
 }

@@ -2,6 +2,7 @@ const ws = require('ws');
 const { SimplePool, nip04, finalizeEvent, useWebSocketImplementation } = require('nostr-tools')
 useWebSocketImplementation(ws)
 const dayjs = require("dayjs");
+const { sleep } = require('.');
 const pool = new SimplePool({ getTimeout: 20 * 1000 })
 let relays = [process.env.NOSTR_RELAY_URI]
 
@@ -61,19 +62,17 @@ async function execSendMessageAndReturn({ message, from, sendToNostrAddress, rob
     });
 
     await Promise.any(pool.publish(relays, event))
-
+    await sleep(1000)
     const filter = {
         kinds: [kind],
-        since: 0,
+        since: event.created_at,
         '#p': [from],
         '#e': [event.id],
     };
-
     const retEvent = await pool.get(relays, filter).catch((e) => {
         console.log('e.message---->', e.message)
         return null;
     });
-
     if (!retEvent) {
         return null;
     }

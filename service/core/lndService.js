@@ -9,7 +9,8 @@ const { WALLET_STATE } = require('../../constants/index.js');
 const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelList,
     getNSTClosedChannelList, nstOpenChannel, getNSTNodeConfig, wrapperInitWallet,
     nstInitWallet, nstSendCoins, nstCloseChannel, nstConnectPeer, nstUnlock,
-    generateNWCStr, getLoopInfo, nstBakeNode, nstRestoreNode, nstRestoreChannels, nstUnlockForce
+    generateNWCStr, nstGetLoopInfo, nstBakeNode, nstRestoreNode, nstRestoreChannels, nstUnlockForce,
+    nstGetLoopInQuote, nstGetLoopOutQuote, nstLoopIn, nstLoopOut
 } = require('./nostrAssetsService.js')
 
 // const { getChannelDepositAddr, deletePendingPayChannel } = require('./channelService.js')
@@ -341,9 +342,37 @@ const lndMathodMap = () => {
         },
         nstgetloopinfo: async () => {
             return {
-                method: getLoopInfo,
+                method: nstGetLoopInfo,
                 argNames: [],
                 readonly: true
+            }
+        },
+        nstgetloopinquote: async () => {
+            return {
+                method: nstGetLoopInQuote,
+                argNames: ['amt'],
+                readonly: true
+            }
+        },
+        nstgetloopoutquote: async () => {
+            return {
+                method: nstGetLoopOutQuote,
+                argNames: ['amt'],
+                readonly: true
+            }
+        },
+        nstloopin: async () => {
+            return {
+                method: nstLoopIn,
+                argNames: ['amt'],
+                readonly: false
+            }
+        },
+        nstloopout: async () => {
+            return {
+                method: nstLoopIn,
+                argNames: ['amt', 'dest'],
+                readonly: false
             }
         },
         // nstgetchanneldepositaddr: async () => {
