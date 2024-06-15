@@ -48,7 +48,7 @@ async function deriveFundingKey({ key_family, key_index }) {
         console.log('get remote fund key from nostr')
         const sendTo = nip19.decode(user.resiteRobot).data;
         const sk = user.wrappersk
-        const from = user.wrapperNostrAddr
+        const from = user.nodeAddr
         const remoteRet = await execSendMessageAndReturn({
             message: 'fundkey',
             sendToNostrAddress: sendTo,

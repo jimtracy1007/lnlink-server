@@ -36,7 +36,7 @@ const init = async function (username, password, owner, registeRobot) {
     const data = {
       username,
       owner: owner,
-      wrapperNostrAddr: pubkey,
+      nodeAddr: pubkey,
       wrappersk: sk,
       relayUri: process.env.NOSTR_RELAY_URI,
       resiteRobot: registeRobotAddr,
@@ -62,7 +62,7 @@ const init = async function (username, password, owner, registeRobot) {
     const ret = {
       username: username,
       owner: owner,
-      wrapperNostrAddr: pubkey,
+      nodeAddr: pubkey,
       relayUri: process.env.NOSTR_RELAY_URI,
       registe: false,
       hasInitWallet: true
@@ -116,7 +116,7 @@ router.post('/initOwner', async function (req, res) {
     const data = {
       username,
       owner: owner,
-      wrapperNostrAddr: pubkey,
+      nodeAddr: pubkey,
       wrappersk: sk,
       relayUri: process.env.NOSTR_RELAY_URI,
       resiteRobot: registeRobotAddr,
@@ -129,7 +129,7 @@ router.post('/initOwner', async function (req, res) {
     const ret = {
       username: username,
       owner: owner,
-      wrapperNostrAddr: pubkey,
+      nodeAddr: pubkey,
       relayUri: process.env.NOSTR_RELAY_URI,
       registeRobot: registeRobotAddr,
       registe: false,
@@ -165,9 +165,9 @@ router.get('/info', async function (req, res) {
   }
 
   const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
-  const { username, owner, wrapperNostrAddr, relayUri, registe, registeRobot, hasInitWallet } = lndConfig
+  const { username, owner, nodeAddr, relayUri, registe, registeRobot, hasInitWallet } = lndConfig
   sendResponse(res, 200, 'success', {
-    username, owner, wrapperNostrAddr, relayUri, registe, registeRobot, hasInitWallet
+    username, owner, nodeAddr, relayUri, registe, registeRobot, hasInitWallet
   })
 })
 router.post('/register', async (req, res) => {

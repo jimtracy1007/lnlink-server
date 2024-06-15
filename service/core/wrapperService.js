@@ -220,7 +220,7 @@ const listenerEvent = async () => {
     await sendInfo(lndConfig.wrappersk).catch(e => {
         console.log('❌sendInfo error', e.message)
     })
-    const p = nip19.decode(lndConfig.wrapperNostrAddr).data
+    const p = nip19.decode(lndConfig.nodeAddr).data
     let h = null;
 
     const relayConnect = async () => {

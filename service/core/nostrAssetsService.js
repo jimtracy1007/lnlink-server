@@ -223,7 +223,7 @@ const getNSTNodeConfig = async () => {
         return {
             username: lndconfigJson.username,
             owner: lndconfigJson.owner,
-            wrapperNostrAddr: lndconfigJson.wrapperNostrAddr,
+            nodeAddr: lndconfigJson.nodeAddr,
         }
     }
 }
@@ -283,7 +283,7 @@ const callRegiste = async () => {
 
     const sk = user.wrappersk
     const owner = user.owner
-    const wrapper = user.wrapperNostrAddr
+    const wrapper = user.nodeAddr
     const name = user.username
     const msgStr = `${nodepubkey}_${wrapper}_${owner}_${name}`
     const signatureRet = await lightningService.signMessage({
@@ -600,8 +600,8 @@ const generateNWCStr = async () => {
         throw new Error('Please init the wallet first.')
     }
     const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
-    const { wrapperNostrAddr } = lndConfig;
-    const p = nip19.decode(wrapperNostrAddr).data
+    const { nodeAddr } = lndConfig;
+    const p = nip19.decode(nodeAddr).data
     const relay = relays[0]
     const skBuffer = generateSecretKey();
     const secret = Buffer.from(skBuffer).toString('hex')
