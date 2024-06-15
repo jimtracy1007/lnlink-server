@@ -194,7 +194,7 @@ const nstOpenChannel = async (args) => {
         let request = {
             node_pubkey: NODE_PUBKEY,
             local_funding_amount: amount,
-            target_conf: 1
+            min_confs: 1
         }
         if (sat_per_vbyte) {
             request.sat_per_vbyte = sat_per_vbyte
