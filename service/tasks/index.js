@@ -9,7 +9,7 @@ const globalInit = () => {
     }
     initWrapperDb();
     listenerEvent();
-    //loopConnectPeer();
+    loopConnectPeer();
     loopRegister();
 }
 module.exports = globalInit

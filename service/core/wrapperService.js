@@ -194,13 +194,13 @@ const intervalParseEvent = async () => {
     }
 };
 
-const getSubList = async (wrapperOwner) => {
+const getSubList = async (owner) => {
 
     const nwcList = await getNWCList().catch(e => {
         console.log('❌getNWCList error', e.message)
         return []
     })
-    const decodeOwner = nip19.decode(wrapperOwner).data
+    const decodeOwner = nip19.decode(owner).data
     const nwcPubkey = nwcList.map(item => item.pubkey);
     return [...nwcPubkey, decodeOwner]
 }
@@ -230,7 +230,7 @@ const listenerEvent = async () => {
             '#p': [p]
         }], {
             onevent: async (event) => {
-                let subFromArr = await getSubList(lndConfig.wrapperOwner)
+                let subFromArr = await getSubList(lndConfig.owner)
 
                 if (subFromArr.includes(event.pubkey)) {
                     //store event

@@ -11,17 +11,17 @@ const globalInit = require('../service/tasks/index')
 globalInit();
 // const loopCheckFundingShimChannel = require('../service/tasks/loopCheckFundingShimChannel')
 // loopCheckFundingShimChannel();
-const init = async function (username, password, wrapperOwner, registeRobot) {
+const init = async function (username, password, owner, registeRobot) {
   const passwordToStr = password?.toString()
   try {
     if (passwordToStr && passwordToStr.length < 8) {
       throw new Error('Password length must be at least 8 characters')
     }
-    if (!username?.trim() || !passwordToStr || !wrapperOwner?.trim()) {
-      throw new Error('username or password or wrapperOwner is required')
+    if (!username?.trim() || !passwordToStr || !owner?.trim()) {
+      throw new Error('username or password or owner is required')
     }
-    if (!/^npub[a-z0-9]{59,}$/.test(wrapperOwner)) {
-      throw new Error('wrapperOwner format error')
+    if (!/^npub[a-z0-9]{59,}$/.test(owner)) {
+      throw new Error('owner format error')
     }
     const { lndConfigFilePath } = getConfigFilePath()
     const { isInitOwner, isMacaroonDecrypted } = isInit()
@@ -35,7 +35,7 @@ const init = async function (username, password, wrapperOwner, registeRobot) {
     const registeRobotAddr = registeRobot || REISTE_ROBOT_ADDR;
     const data = {
       username,
-      wrapperOwner: wrapperOwner,
+      owner: owner,
       wrapperNostrAddr: pubkey,
       wrappersk: sk,
       relayUri: process.env.NOSTR_RELAY_URI,
@@ -61,7 +61,7 @@ const init = async function (username, password, wrapperOwner, registeRobot) {
     registerNode();
     const ret = {
       username: username,
-      wrapperOwner: wrapperOwner,
+      owner: owner,
       wrapperNostrAddr: pubkey,
       relayUri: process.env.NOSTR_RELAY_URI,
       registe: false,
@@ -74,15 +74,15 @@ const init = async function (username, password, wrapperOwner, registeRobot) {
 }
 
 router.post('/init', async function (req, res) {
-  const { username, password, wrapperOwner, registeRobot } = req?.body
-  if (!username || !password || !wrapperOwner) {
-    console.error('username, password, or wrapperOwner is null.')
+  const { username, password, owner, registeRobot } = req?.body
+  if (!username || !password || !owner) {
+    console.error('username, password, or owner is null.')
     sendResponse(res, 500, 'Internal Server Error', null)
     return
   }
   const passwordToStr = password?.toString()
   try {
-    const ret = await init(username, passwordToStr, wrapperOwner, registeRobot)
+    const ret = await init(username, passwordToStr, owner, registeRobot)
     listenerEvent();
     sendResponse(res, 200, 'Init success', ret)
   } catch (e) {
@@ -92,12 +92,12 @@ router.post('/init', async function (req, res) {
 })
 router.post('/initOwner', async function (req, res) {
   try {
-    const { username, wrapperOwner, registeRobot } = req?.body
-    if (!username || !wrapperOwner) {
-      throw new Error(`username or wrapperOwner is null`)
+    const { username, owner, registeRobot } = req?.body
+    if (!username || !owner) {
+      throw new Error(`username or owner is null`)
     }
-    if (!/^npub[a-z0-9]{59,}$/.test(wrapperOwner)) {
-      throw new Error('wrapperOwner format error')
+    if (!/^npub[a-z0-9]{59,}$/.test(owner)) {
+      throw new Error('owner format error')
     }
     const { lndConfigFilePath } = getConfigFilePath()
     if (fs.existsSync(lndConfigFilePath)) {
@@ -115,7 +115,7 @@ router.post('/initOwner', async function (req, res) {
     const registeRobotAddr = registeRobot || REISTE_ROBOT_ADDR;
     const data = {
       username,
-      wrapperOwner: wrapperOwner,
+      owner: owner,
       wrapperNostrAddr: pubkey,
       wrappersk: sk,
       relayUri: process.env.NOSTR_RELAY_URI,
@@ -128,7 +128,7 @@ router.post('/initOwner', async function (req, res) {
 
     const ret = {
       username: username,
-      wrapperOwner: wrapperOwner,
+      owner: owner,
       wrapperNostrAddr: pubkey,
       relayUri: process.env.NOSTR_RELAY_URI,
       registeRobot: registeRobotAddr,
@@ -165,9 +165,9 @@ router.get('/info', async function (req, res) {
   }
 
   const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
-  const { username, wrapperOwner, wrapperNostrAddr, relayUri, registe, registeRobot, hasInitWallet } = lndConfig
+  const { username, owner, wrapperNostrAddr, relayUri, registe, registeRobot, hasInitWallet } = lndConfig
   sendResponse(res, 200, 'success', {
-    username, wrapperOwner, wrapperNostrAddr, relayUri, registe, registeRobot, hasInitWallet
+    username, owner, wrapperNostrAddr, relayUri, registe, registeRobot, hasInitWallet
   })
 })
 router.post('/register', async (req, res) => {

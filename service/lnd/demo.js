@@ -42,7 +42,7 @@ const testLnd = async () => {
   /*  const nodepubkey = `02cca4676a3d5377d7bf41b9c1f3bbef3291c5f9159ddacdd4965cb20197c49a0e`
    const user = require('../../files/lndconfig.json')
    const sk = user.wrappersk
-   const owner = user.wrapperOwner
+   const owner = user.owner
    const wrapper = user.wrapperNostrAddr
    const name = user.username
    const signatureRet = await lightningService.signMessage({

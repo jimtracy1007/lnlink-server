@@ -139,7 +139,7 @@ const getNSTNodeInfo = async () => {
         synced_to_chain: cacheInfo?.synced_to_chain || false,
         name: lndconfig?.username,
         status: { state: state },
-        owner: lndconfig?.wrapperOwner,
+        owner: lndconfig?.owner,
         balance: balance,
         channelList,
         version,
@@ -222,7 +222,7 @@ const getNSTNodeConfig = async () => {
     if (lndconfigJson) {
         return {
             username: lndconfigJson.username,
-            wrapperOwner: lndconfigJson.wrapperOwner,
+            owner: lndconfigJson.owner,
             wrapperNostrAddr: lndconfigJson.wrapperNostrAddr,
         }
     }
@@ -282,7 +282,7 @@ const callRegiste = async () => {
     }
 
     const sk = user.wrappersk
-    const owner = user.wrapperOwner
+    const owner = user.owner
     const wrapper = user.wrapperNostrAddr
     const name = user.username
     const msgStr = `${nodepubkey}_${wrapper}_${owner}_${name}`

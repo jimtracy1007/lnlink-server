@@ -26,7 +26,7 @@
             if (res.code == 200) {
 
                 if (res.data) {
-                    const { hasInitWallet, wrapperOwner, registe, username } = res.data
+                    const { hasInitWallet, owner, registe, username } = res.data
                     if (hasInitWallet) {
                         form.style.display = 'none'
 
@@ -42,9 +42,9 @@
                         form.style.marginTop = '40px'
                         if (username) {
                             document.getElementById('username').value = username
-                            document.getElementById('wrapperOwner').value = wrapperOwner
+                            document.getElementById('owner').value = owner
                             document.getElementById('username').setAttribute('disabled', 'disabled')
-                            document.getElementById('wrapperOwner').setAttribute('disabled', 'disabled')
+                            document.getElementById('owner').setAttribute('disabled', 'disabled')
                             document.getElementById('btn_submit').innerText = 'initWallet'
                         }
                     }
@@ -85,7 +85,7 @@
                     const raw = JSON.stringify({
                         "username": formData.get('username'),
                         "password": formData.get('password'),
-                        "wrapperOwner": formData.get('wrapperOwner')
+                        "owner": formData.get('owner')
                     });
 
                     const requestOptions = {
@@ -204,9 +204,9 @@
                 </div>
             </div>
             <div class="row mb-3">
-                <label for="inputEmail3" class="col-sm-4 col-form-label">WrapperOwner</label>
+                <label for="inputEmail3" class="col-sm-4 col-form-label">owner</label>
                 <div class="col-sm-8">
-                    <input type="text" class="form-control" id="wrapperOwner" name="wrapperOwner" required>
+                    <input type="text" class="form-control" id="owner" name="owner" required>
                     <div class="valid-feedback">
                         Looks good!
                     </div>
