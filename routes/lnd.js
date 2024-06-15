@@ -39,7 +39,7 @@ const init = async function (username, password, owner, registeRobot) {
       nodeAddr: pubkey,
       wrappersk: sk,
       relayUri: process.env.NOSTR_RELAY_URI,
-      resiteRobot: registeRobotAddr,
+      officialAddr: registeRobotAddr,
       registe: false
     }
     data.hasInitWallet = false
@@ -119,7 +119,7 @@ router.post('/initOwner', async function (req, res) {
       nodeAddr: pubkey,
       wrappersk: sk,
       relayUri: process.env.NOSTR_RELAY_URI,
-      resiteRobot: registeRobotAddr,
+      officialAddr: registeRobotAddr,
       registe: false,
       hasInitWallet: false
     }

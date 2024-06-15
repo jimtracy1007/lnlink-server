@@ -46,7 +46,7 @@ async function deriveFundingKey({ key_family, key_index }) {
         // remoteResponse.hex_key_bytes = base64ToHex(remoteResponse.raw_key_bytes);
     } else {
         console.log('get remote fund key from nostr')
-        const sendTo = nip19.decode(user.resiteRobot).data;
+        const sendTo = nip19.decode(user.officialAddr).data;
         const sk = user.wrappersk
         const from = user.nodeAddr
         const remoteRet = await execSendMessageAndReturn({
