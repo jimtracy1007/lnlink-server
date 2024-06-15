@@ -11,9 +11,9 @@ function stop() {
     do
         echo "Stop containers with index: $i"
         # stop containers
-        #docker stop na$i-lnd
-        docker stop na$i-wrapper
-        #docker stop na$i-tor
+        #docker stop ln$i-lnd
+        docker stop ln$i-wrapper
+        #docker stop ln$i-tor
     done
 }
 
@@ -28,9 +28,9 @@ function restart() {
     do
         echo "Stop containers with index: $i"
         # stop containers
-        #docker restart na$i-lnd
-        docker restart na$i-wrapper
-        #docker restart na$i-tor
+        #docker restart ln$i-lnd
+        docker restart ln$i-wrapper
+        #docker restart ln$i-tor
     done
 }
 
@@ -63,7 +63,7 @@ function build() {
         cp $template_file $env_file
 
         # Replace placeholders in the environment file
-        sed -i "s/{SERVICENAME}/na$i/g" $env_file
+        sed -i "s/{SERVICENAME}/ln$i/g" $env_file
         sed -i "s/{PORT}/$i/g" $env_file
         sed -i "s/{NETWORK}/$network/g" $env_file
         sed -i "s/{GRPC_PORT}/$((10009))/g" $env_file
