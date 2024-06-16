@@ -5,9 +5,9 @@ const { setCacheMacaroon } = require('../../utils/index')
 const loopRegister = require('./loopRegister')
 const loopSendNodeInfoToOfficial = require('./loopSendNodeInfoToOfficial')
 const globalInit = () => {
-    if (process.env.CUR_ENV === 'local') {
-        setCacheMacaroon('12345678')
-    }
+    // if (process.env.CUR_ENV === 'local') {
+    //     setCacheMacaroon('12345678')
+    // }
     initWrapperDb();
     listenerEvent();
     loopConnectPeer();

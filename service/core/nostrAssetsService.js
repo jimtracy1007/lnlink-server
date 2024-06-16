@@ -4,12 +4,12 @@ const getWalletInstance = require('../walletUnlocker/instance.js');
 const getSwapClientInstance = require('../loop/instance.js')
 const fs = require('fs');
 const path = require('path');
-const { nip19, generateSecretKey, getPublicKey } = require('nostr-tools')
+const { nip19, nip04, generateSecretKey, getPublicKey } = require('nostr-tools')
 const { getConfigFilePath, sleep, isInit, getLndConfigJson, storeEnctryptAdminMacaroon, filterParams, setCacheMacaroon, storeEnctryptLoopMacaroon, decyptWrapperSK } = require('../../utils/index.js')
 const { execSendMessageAndReturn, relays } = require('../../utils/nostrPool.js');
 const { WALLET_STATE_CODE } = require('../../constants/index.js')
 const packageJSON = require('../../package.json');
-
+const { getLNDConfigJson } = require('../common/index.js')
 const { insertNWC, getPendingChannel } = require('../db/lndSqliteService.js')
 const { lndConfigFilePath } = getConfigFilePath()
 const wrapperCache = require('../../utils/nodeCache.js')
@@ -150,7 +150,9 @@ const getNSTNodeInfo = async () => {
         channelList,
         version,
         uri: cacheInfo?.uris?.[0],
-        peers: cacheInfo?.peers
+        peers: cacheInfo?.peers,
+        nodeType: lndconfig.nodeType,
+        miningRate: lndconfig.miningRate
     }
     return data
 }
@@ -324,7 +326,7 @@ const registerNode = async () => {
         let registerRet = null
         while (true) {
             callTimes++;
-            if (callTimes > 6) {
+            if (callTimes > 10) {
                 break;
             }
             registerRet = await callRegiste();
@@ -421,10 +423,11 @@ const wrapperInitWallet = async (args) => {
     })
     if (ret?.admin_macaroon) {
         storeEnctryptAdminMacaroon(ret?.admin_macaroon, wallet_password)
-        bakeLoopMacaroon(wallet_password)
+        if (process.env.NETWORK === 'mainnet') {
+            bakeLoopMacaroon(wallet_password)
+        }
     }
     return ret
-
 }
 
 const nstInitWallet = async (args) => {
@@ -432,7 +435,18 @@ const nstInitWallet = async (args) => {
     if (!password) {
         throw new Error('Password is null.')
     }
-    const passwordToStr = password?.toString()
+    let passwordToStr = '';
+
+    if (process.env.NETWORK === 'regtest' || process.env.NETWORK === 'testnet') {
+        passwordToStr = password?.toString()
+    } else {
+        const lndConfig = getLNDConfigJson();
+        const sk = lndConfig.wrappersk
+        const from = getPublicKey(getPublicKey(sk))
+        const decodeWalletPassword = await nip04.decrypt(sk, from, password)
+        passwordToStr = decodeWalletPassword
+    }
+
     if (passwordToStr && passwordToStr.length < 8) {
         throw new Error('Password length must be at least 8 characters.')
     }
@@ -444,6 +458,7 @@ const nstInitWallet = async (args) => {
     if (isMacaroonDecrypted) {
         throw new Error('You have already initialized.')
     }
+
     await wrapperInitWallet({
         wallet_password: passwordToStr,
         cipher_seed_mnemonic_bake: cipher_seed_mnemonic_bake
@@ -557,21 +572,31 @@ const nstConnectPeer = async (args) => {
 
 const nstUnlock = async (args) => {
     const { wallet_password, withinfo } = args
+
+    const lndConfig = getLNDConfigJson();
+
+    const sk = lndConfig.wrappersk
+    const from = getPublicKey(getPublicKey(sk))
+
+    const decodeWalletPassword = await nip04.decrypt(sk, from, wallet_password)
+
     const { walletUnlockerService } = getWalletService();
     const walletState = await getWalletService().walletStateService.getState();
     const state = walletState?.state
     if (state > WALLET_STATE_CODE.UNLOCKED && state < WALLET_STATE_CODE.WAITING_TO_START) {
-        setCacheMacaroon(wallet_password)
+        setCacheMacaroon(decodeWalletPassword)
     } else {
         const retChangePassword = await walletUnlockerService.changePassword({
-            current_password: Buffer.from(wallet_password),
-            new_password: Buffer.from(wallet_password),
+            current_password: Buffer.from(decodeWalletPassword),
+            new_password: Buffer.from(decodeWalletPassword),
             stateless_init: process.env.DEBUG == 'true' ? false : true,
         })
 
         if (retChangePassword?.admin_macaroon) {
-            storeEnctryptAdminMacaroon(retChangePassword?.admin_macaroon, wallet_password)
-            bakeLoopMacaroon(wallet_password);
+            storeEnctryptAdminMacaroon(retChangePassword?.admin_macaroon, decodeWalletPassword)
+            if (process.env.NETWORK === 'mainnet') {
+                bakeLoopMacaroon(decodeWalletPassword)
+            }
         }
     }
     const ret = {

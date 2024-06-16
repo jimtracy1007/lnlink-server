@@ -10,7 +10,7 @@ const { REISTE_ROBOT_ADDR } = require('../constants/index')
 const globalInit = require('../service/tasks/index')
 globalInit();
 
-const init = async function (username, password, owner, registeRobot) {
+const init = async function (username, password, owner, officialAddr) {
   const passwordToStr = password?.toString()
   try {
     if (passwordToStr && passwordToStr.length < 8) {
@@ -32,7 +32,7 @@ const init = async function (username, password, owner, registeRobot) {
     const sk = Buffer.from(skBuffer).toString('hex')
     const enctryptSK = encryptWrapperSK(sk)
     const pubkey = nip19.npubEncode(getPublicKey(sk));
-    const registeRobotAddr = registeRobot || REISTE_ROBOT_ADDR;
+    const registeRobotAddr = officialAddr || REISTE_ROBOT_ADDR;
     const data = {
       username,
       owner: owner,
@@ -58,7 +58,7 @@ const init = async function (username, password, owner, registeRobot) {
       console.log(`setProfile error: ${e.message}`)
     })
     console.log('Init success,will register node async')
-    registerNode();
+    await registerNode();
     const ret = {
       username: username,
       owner: owner,
@@ -74,7 +74,7 @@ const init = async function (username, password, owner, registeRobot) {
 }
 
 router.post('/init', async function (req, res) {
-  const { username, password, owner, registeRobot } = req?.body
+  const { username, password, owner, officialAddr } = req?.body
   if (!username || !password || !owner) {
     console.error('username, password, or owner is null.')
     sendResponse(res, 500, 'Internal Server Error', null)
@@ -82,7 +82,7 @@ router.post('/init', async function (req, res) {
   }
   const passwordToStr = password?.toString()
   try {
-    const ret = await init(username, passwordToStr, owner, registeRobot)
+    const ret = await init(username, passwordToStr, owner, officialAddr)
     listenerEvent();
     sendResponse(res, 200, 'Init success', ret)
   } catch (e) {
@@ -92,7 +92,7 @@ router.post('/init', async function (req, res) {
 })
 router.post('/initOwner', async function (req, res) {
   try {
-    const { username, owner, registeRobot } = req?.body
+    const { username, owner, officialAddr, nodeType, miningRate } = req?.body
     if (!username || !owner) {
       throw new Error(`username or owner is null`)
     }
@@ -113,7 +113,7 @@ router.post('/initOwner', async function (req, res) {
       console.log(`setProfile error: ${e.message}`)
     })
     const pubkey = nip19.npubEncode(getPublicKey(sk));
-    const registeRobotAddr = registeRobot || REISTE_ROBOT_ADDR;
+    const registeRobotAddr = officialAddr || REISTE_ROBOT_ADDR;
     const data = {
       username,
       owner: owner,
@@ -122,7 +122,9 @@ router.post('/initOwner', async function (req, res) {
       relayUri: process.env.NOSTR_RELAY_URI,
       officialAddr: registeRobotAddr,
       registe: false,
-      hasInitWallet: false
+      hasInitWallet: false,
+      nodeType: nodeType,
+      miningRate: miningRate
     }
     const content = JSON.stringify(data, null, 2);
     fs.writeFileSync(lndConfigFilePath, content);
@@ -132,9 +134,11 @@ router.post('/initOwner', async function (req, res) {
       owner: owner,
       nodeAddr: pubkey,
       relayUri: process.env.NOSTR_RELAY_URI,
-      registeRobot: registeRobotAddr,
+      officialAddr: registeRobotAddr,
       registe: false,
-      hasInitWallet: false
+      hasInitWallet: false,
+      nodeType: nodeType,
+      miningRate: miningRate
     }
     listenerEvent();
     sendResponse(res, 200, 'owner init success', ret)

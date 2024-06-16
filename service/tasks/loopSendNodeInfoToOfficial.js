@@ -39,7 +39,7 @@ const sendAtMessage = async () => {
             robotPrivatekey: sk,
         })
         if (sendRet) {
-            console.log(`Loop Send node info to official success.`)
+            console.log(`✅ Loop Send node info to official success.`)
         }
     } catch (e) {
         console.log(`Loop Send node info to official Error:${e.message}`)

@@ -118,7 +118,8 @@ const parseEvent = async (event, sk) => {
             const replayProxyAddr = tags?.find(item => item?.[0] === 'a')?.[1]
             const subFrom = event.from
             const replayTo = replayProxyAddr ? replayProxyAddr : subFrom
-            const retMsg = await getRepayByMessage(decryptContent?.toLowerCase())
+            const content = decryptContent.includes('password') ? decryptContent : decryptContent?.toLowerCase()
+            const retMsg = await getRepayByMessage(content)
             if (retMsg) {
                 const replayEvent = await execSendMessage({ message: retMsg, sendToNostrAddress: replayTo, robotPrivatekey: sk, replayEventId: event.eventId })
                 const updateRetSuc = await updateEvent(event.id, { status: EVENT_HANDLE_STATUS.SUCCESS, replayEventId: replayEvent.id });
