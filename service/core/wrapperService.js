@@ -1,5 +1,5 @@
 const fs = require('fs');
-const { getConfigFilePath, sleep } = require('../../utils/index.js')
+const { getConfigFilePath, sleep, decyptWrapperSK } = require('../../utils/index.js')
 const { nip19, nip04, SimplePool } = require("nostr-tools")
 const { relays, execSendMessage } = require("../../utils/nostrPool.js");
 const dayjs = require('dayjs');
@@ -136,34 +136,12 @@ const parseEvent = async (event, sk) => {
         updateEvent(event.id, { status: EVENT_HANDLE_STATUS.ERROR, replayErr: e?.message });
     }
 }
-/* const intervalParseEvent = async () => {
-    try {
-        const { lndConfigFilePath } = getConfigFilePath()
-        const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'));
-        while (true) {
-            const sk = lndConfig.wrappersk
-            const unhandleEvent = await getUnReplayEvents(5);
-            if (unhandleEvent.length > 0) {
-                for (const event of unhandleEvent) {
-                    await parseEvent(event, sk);
-                    await sleep(500);
-                }
-            } else {
-                await sleep(500);
-            }
-        }
-    } catch (e) {
-        console.log('❌intervalParseEvent error', e.message)
-        await sleep(1000);
-        intervalParseEvent();
-    }
 
-} */
 const intervalParseEvent = async () => {
     try {
         const { lndConfigFilePath } = getConfigFilePath();
         const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'));
-        const sk = lndConfig.wrappersk;
+        const sk = decyptWrapperSK(lndConfig.wrappersk);
 
 
         async function processSingleEvent(event) {
@@ -217,7 +195,7 @@ const listenerEvent = async () => {
     }
     const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'));
 
-    await sendInfo(lndConfig.wrappersk).catch(e => {
+    await sendInfo(decyptWrapperSK(lndConfig.wrappersk)).catch(e => {
         console.log('❌sendInfo error', e.message)
     })
     const p = nip19.decode(lndConfig.nodeAddr).data

@@ -2,15 +2,14 @@ const express = require('express');
 const router = express.Router();
 const fs = require('fs')
 const { nip19, getPublicKey, generateSecretKey } = require('nostr-tools')
-const { sendResponse, getConfigFilePath, isInit } = require('../utils/index')
+const { sendResponse, getConfigFilePath, isInit, encryptWrapperSK } = require('../utils/index')
 const { listenerEvent } = require('../service/core/wrapperService')
 const { setProfile } = require('../utils/nostrPool')
 const { registerNode, nstInitWallet } = require('../service/core/nostrAssetsService')
 const { REISTE_ROBOT_ADDR } = require('../constants/index')
 const globalInit = require('../service/tasks/index')
 globalInit();
-// const loopCheckFundingShimChannel = require('../service/tasks/loopCheckFundingShimChannel')
-// loopCheckFundingShimChannel();
+
 const init = async function (username, password, owner, registeRobot) {
   const passwordToStr = password?.toString()
   try {
@@ -31,13 +30,14 @@ const init = async function (username, password, owner, registeRobot) {
     }
     const skBuffer = generateSecretKey();
     const sk = Buffer.from(skBuffer).toString('hex')
+    const enctryptSK = encryptWrapperSK(sk)
     const pubkey = nip19.npubEncode(getPublicKey(sk));
     const registeRobotAddr = registeRobot || REISTE_ROBOT_ADDR;
     const data = {
       username,
       owner: owner,
       nodeAddr: pubkey,
-      wrappersk: sk,
+      wrappersk: enctryptSK,
       relayUri: process.env.NOSTR_RELAY_URI,
       officialAddr: registeRobotAddr,
       registe: false
@@ -105,6 +105,7 @@ router.post('/initOwner', async function (req, res) {
     }
     const skBuffer = generateSecretKey();
     const sk = Buffer.from(skBuffer).toString('hex')
+    const enctryptSK = encryptWrapperSK(sk)
     await setProfile({
       wrappersk: sk,
       name: username
@@ -117,7 +118,7 @@ router.post('/initOwner', async function (req, res) {
       username,
       owner: owner,
       nodeAddr: pubkey,
-      wrappersk: sk,
+      wrappersk: enctryptSK,
       relayUri: process.env.NOSTR_RELAY_URI,
       officialAddr: registeRobotAddr,
       registe: false,

@@ -5,7 +5,7 @@ const getSwapClientInstance = require('../loop/instance.js')
 const fs = require('fs');
 const path = require('path');
 const { nip19, generateSecretKey, getPublicKey } = require('nostr-tools')
-const { getConfigFilePath, sleep, isInit, getLndConfigJson, storeEnctryptAdminMacaroon, filterParams, setCacheMacaroon, storeEnctryptLoopMacaroon } = require('../../utils/index.js')
+const { getConfigFilePath, sleep, isInit, getLndConfigJson, storeEnctryptAdminMacaroon, filterParams, setCacheMacaroon, storeEnctryptLoopMacaroon, decyptWrapperSK } = require('../../utils/index.js')
 const { execSendMessageAndReturn, relays } = require('../../utils/nostrPool.js');
 const { WALLET_STATE_CODE } = require('../../constants/index.js')
 const packageJSON = require('../../package.json');
@@ -23,6 +23,12 @@ const getWalletService = () => {
     const walletUnlockerService = walletInstance.getWalletUnlockerService();
     const walletStateService = walletInstance.getStateService();
     return { walletUnlockerService, walletStateService }
+}
+
+const getWalletState = async () => {
+    const { walletStateService } = getWalletService();
+    const walletState = await walletStateService.getState();
+    return walletState?.state || 0
 }
 const getLoopService = () => {
     const swapClientInstance = getSwapClientInstance();
@@ -239,7 +245,6 @@ const combineNodeInfoAsync = async () => {
         if (walletState?.state > 2 && isMacaroonDecrypted) {
             retInfo = await getLightningService().getInfo()
         }
-        //console.log("🚀 ~ combineNodeInfoAsync ~ retInfo:", retInfo)
         const retListpeers = walletState?.state > 3 && isMacaroonDecrypted ? await getLightningService().listPeers({}) : {};
         if (retListpeers?.peers) {
             retInfo = { ...retInfo, peers: retListpeers?.peers }
@@ -270,6 +275,7 @@ const callRegiste = async () => {
     const { walletStateService } = getWalletService();
     const walletState = await walletStateService.getState();
     const { isMacaroonDecrypted } = isInit();
+
     if (walletState.state < WALLET_STATE_CODE.UNLOCKED || walletState?.state === WALLET_STATE_CODE.WAITING_TO_START || !isMacaroonDecrypted) {
         return null
     }
@@ -281,11 +287,12 @@ const callRegiste = async () => {
         throw new Error('nodepubkey is null')
     }
 
-    const sk = user.wrappersk
+    const sk = decyptWrapperSK(user.wrappersk)
     const owner = user.owner
     const wrapper = user.nodeAddr
     const name = user.username
     const msgStr = `${nodepubkey}_${wrapper}_${owner}_${name}`
+
     const signatureRet = await lightningService.signMessage({
         msg: Buffer.from(msgStr),
     })
@@ -748,6 +755,7 @@ const nstLoopOut = async (args) => {
     return loopOutRet
 }
 module.exports = {
+    getWalletState,
     send,
     receive,
     getNSTNodeInfo,

@@ -204,6 +204,12 @@ const aesDecrypt = (cipherText, secret) => {
   return originalText;
 }
 
+const encryptWrapperSK = (sk, secret = 'wrapper') => {
+  return aesEncrypt(sk, secret)
+}
+const decyptWrapperSK = (cipherSk, secret = 'wrapper') => {
+  return aesDecrypt(cipherSk, secret)
+}
 const storeEnctryptAdminMacaroon = (bufferMacaroon, secret) => {
   wrapperCache.set('adminMacaroon', bufferMacaroon);
   const { macaroonPath } = getConfigFilePath()
@@ -276,5 +282,7 @@ module.exports = {
   getMacaroon,
   setCacheMacaroon,
   isBuffer,
-  filterParams
+  filterParams,
+  encryptWrapperSK,
+  decyptWrapperSK
 }
