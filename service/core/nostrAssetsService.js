@@ -278,9 +278,12 @@ const callRegiste = async () => {
     const { walletStateService } = getWalletService();
     const walletState = await walletStateService.getState();
     const { isMacaroonDecrypted } = isInit();
-
-    if (walletState.state < WALLET_STATE_CODE.UNLOCKED || walletState?.state === WALLET_STATE_CODE.WAITING_TO_START || !isMacaroonDecrypted) {
-        return null
+    console.log('Current Wallet State:', walletState?.state)
+    if (walletState.state < WALLET_STATE_CODE.UNLOCKED || walletState?.state === WALLET_STATE_CODE.WAITING_TO_START) {
+        throw new Error('Wallet not ready or locked');
+    }
+    if (!isMacaroonDecrypted) {
+        throw new Error('Macaroon is not init.')
     }
     const lightningService = getLightningService();
     const user = getLndConfigJson();
