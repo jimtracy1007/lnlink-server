@@ -146,6 +146,7 @@ const getNSTNodeInfo = async () => {
         name: lndconfig?.username,
         status: { state: state },
         owner: lndconfig?.owner,
+        nodeAddr: lndconfig.nodeAddr,
         balance: balance,
         channelList,
         version,
