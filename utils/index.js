@@ -136,7 +136,7 @@ const getConfigFilePath = () => {
   if (!fs.existsSync(path.join(__dirname, baseUrl))) {
     fs.mkdirSync(path.join(__dirname, baseUrl), { recursive: true });
   }
-  const relativeConfigPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/lndconfig.json`) : '/wrapper/lndconfig.json';
+  const relativeConfigPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/lnNodeConfig.json`) : '/wrapper/lnNodeConfig.json';
   const relativeMacaroonPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/admin.macaroon`) : '/wrapper/admin.macaroon';
   const loopMacaroonPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/loop.macaroon`) : '/wrapper/loop.macaroon';
   const relativeTlsCertPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/lnd/tls.cert`) : '/lnd/tls.cert';
