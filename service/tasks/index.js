@@ -6,7 +6,12 @@ const loopRegister = require('./loopRegister')
 const loopSendNodeInfoToOfficial = require('./loopSendNodeInfoToOfficial')
 const { getLNDConfigJson } = require('../common/index')
 const logConfigInfo = () => {
-    const lndConfig = getLNDConfigJson()
+    let lndConfig = null
+    try {
+        lndConfig = getLNDConfigJson()
+    } catch (e) {
+        console.log('getLNDConfigJson error:', e.message)
+    }
     const CONFIG = {
         NOSTR_RELAY_URI: process.env.NOSTR_RELAY_URI,
         NETWORK: process.env.NETWORK,
