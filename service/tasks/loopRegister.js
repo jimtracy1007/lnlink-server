@@ -1,7 +1,21 @@
 const { callRegiste } = require('../core/nostrAssetsService')
 const executeWithRetry = require('../../utils/executeWithRetry')
 const dayjs = require('dayjs');
+const { getLNDConfigJson } = require('../common/index')
+const { isInit } = require('../../utils/index')
 const resiter = async () => {
+    try {
+        const { isMacaroonDecrypted } = isInit();
+        getLNDConfigJson()
+        if (!isMacaroonDecrypted) {
+            console.log('-> Wallet is not unlock,register will not execute.')
+            return;
+        }
+    } catch (e) {
+        console.log('-> Wrapper is not initialized yet,register will not execute.')
+        return;
+    }
+
     const registeRet = await callRegiste().catch(e => {
         console.log('callRegiste error:', e.message)
     });
