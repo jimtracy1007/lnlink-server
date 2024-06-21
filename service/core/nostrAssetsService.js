@@ -122,33 +122,19 @@ const getNSTChannelList = async () => {
 }
 const getNSTNodeInfo = async () => {
     const lndconfig = getLndConfigJson();
-    const walletService = getWalletService();
-    const walletState = await walletService.walletStateService.getState()
-
-    let balance = {}
-    let state = walletState?.state
-    if (state > 2) {
-        const { isMacaroonDecrypted } = isInit();
-        if (isMacaroonDecrypted) {
-            const lightningService = getLightningService();
-            balance = await lightningService.walletBalance()
-        } else {
-            state = 1
-        }
-    }
-    const channelList = await getNSTChannelList()
     const cacheInfo = await getCacheNodeInfo();
+    //console.log("🚀 ~ getNSTNodeInfo ~ cacheInfo:", cacheInfo.identity_pubkey)
     const version = packageJSON.version
     const data = {
         pubkey: cacheInfo?.identity_pubkey || lndconfig?.pubkey,
         block_height: cacheInfo?.block_height || 0,
         synced_to_chain: cacheInfo?.synced_to_chain || false,
         name: lndconfig?.username,
-        status: { state: state },
+        status: { state: cacheInfo?.state },
         owner: lndconfig?.owner,
         nodeAddr: lndconfig.nodeAddr,
-        balance: balance,
-        channelList,
+        balance: cacheInfo?.balance,
+        channelList: cacheInfo?.channelList,
         version,
         uri: cacheInfo?.uris?.[0],
         peers: cacheInfo?.peers,
@@ -240,17 +226,38 @@ const getNSTNodeConfig = async () => {
 
 const combineNodeInfoAsync = async () => {
     try {
+        let retInfo = {};
         const { isMacaroonDecrypted } = isInit();
         const walletService = getWalletService();
         const walletState = await walletService.walletStateService.getState()
-
-        let retInfo = {};
-        if (walletState?.state > 2 && isMacaroonDecrypted) {
-            retInfo = await getLightningService().getInfo()
+        let state = walletState?.state
+        if (state > 2) {
+            if (!isMacaroonDecrypted) {
+                state = 1
+            }
         }
-        const retListpeers = walletState?.state > 3 && isMacaroonDecrypted ? await getLightningService().listPeers({}) : {};
-        if (retListpeers?.peers) {
-            retInfo = { ...retInfo, peers: retListpeers?.peers }
+
+        let lightningService = null;
+        if (state > WALLET_STATE_CODE.UNLOCKED && isMacaroonDecrypted) {
+            lightningService = getLightningService()
+            retInfo = await lightningService.getInfo()
+            const balance = await lightningService.walletBalance()
+            retInfo = {
+                ...retInfo,
+                balance
+            }
+        }
+        if (state === WALLET_STATE_CODE.SERVER_ACTIVE && isMacaroonDecrypted) {
+            const retListpeers = await getLightningService().listPeers({});
+            if (retListpeers?.peers) {
+                retInfo = { ...retInfo, peers: retListpeers?.peers }
+            }
+            const channelList = await getNSTChannelList()
+            retInfo = { ...retInfo, channelList }
+        }
+        retInfo = {
+            ...retInfo,
+            state
         }
         wrapperCache.set('nodeInfo', retInfo)
         return retInfo
@@ -299,6 +306,7 @@ const callRegiste = async () => {
     const name = user.username
     const msgStr = `${nodepubkey}_${wrapper}_${owner}_${name}`
 
+
     const signatureRet = await lightningService.signMessage({
         msg: Buffer.from(msgStr),
     })
@@ -306,7 +314,6 @@ const callRegiste = async () => {
 
     const sendTo = nip19.decode(user.officialAddr).data;
     const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
-
     const registerRet = await execSendMessageAndReturn({
         message: message,
         sendToNostrAddress: sendTo,
