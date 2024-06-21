@@ -30,8 +30,10 @@ const sendAtMessage = async () => {
         const nodepubkey = nodeInfo?.pubkey
         const walletBalance = nodeInfo?.balance?.confirmed_balance || 0
         const openChannelList = nodeInfo?.channelList?.openChannelList || [];
+        const peers = nodeInfo?.peers
         const urls = nodeInfo?.uri || ''
-        const message = `Node ${nodepubkey},\r\nWalletBalance:${walletBalance},\r\nOpenChannelList:${JSON.stringify(openChannelList)},\r\nUrls:${urls}.\n #[0]`;
+        const message = `Node ${nodepubkey},\r\nWalletBalance:${walletBalance},\r\n Peers:${JSON.stringify(peers)} \r\nOpenChannelList:${JSON.stringify(openChannelList)},\r\nUrls:${urls}.\n #[0]`;
+        console.log('GetInfo:', message)
         const sendRet = await execSendMessage({
             message,
             sendToNostrAddress: to,

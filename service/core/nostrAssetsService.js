@@ -232,6 +232,7 @@ const combineNodeInfoAsync = async () => {
         }
         if (state === WALLET_STATE_CODE.SERVER_ACTIVE && isMacaroonDecrypted) {
             const retListpeers = await getLightningService().listPeers({});
+            console.log("🚀 ~ Listpeers:", retListpeers);
             if (retListpeers?.peers) {
                 retInfo = { ...retInfo, peers: retListpeers?.peers }
             }

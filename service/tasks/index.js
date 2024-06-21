@@ -17,6 +17,7 @@ const logConfigInfo = () => {
         NETWORK: process.env.NETWORK,
         GRPC_HOST: process.env.GRPC_HOST,
         SERVICENAME: process.env.SERVICENAME,
+        REMOTE_NODE: process.env.NOSTR_NODE_NPUBKEY,
         OWNER: lndConfig?.owner,
         NODE_ADDR: lndConfig?.nodeAddr,
     }
