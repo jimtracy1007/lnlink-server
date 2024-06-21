@@ -15,13 +15,5 @@ const getWalletInstance = function () {
     }
     return walletInstance
 }
-const getWalletUnlockerService = () => {
-    return getWalletInstance().getWalletUnlockerService();
-}
-const getWalletStateService = () => {
-    return getWalletInstance().getStateService();
-}
 
-module.exports.getWalletStateService = getWalletStateService
-module.exports.getWalletUnlockerService = getWalletUnlockerService
 module.exports = getWalletInstance

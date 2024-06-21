@@ -1,6 +1,4 @@
-
-const getlndInstance = require('../lnd/instance.js');
-const getWalletInstance = require('../walletUnlocker/instance.js');
+const { getWalletService, getWalletState, getLightningService } = require('../common/index.js')
 const getSwapClientInstance = require('../loop/instance.js')
 const fs = require('fs');
 const path = require('path');
@@ -14,22 +12,8 @@ const { insertNWC, getPendingChannel } = require('../db/lndSqliteService.js')
 const { lndConfigFilePath } = getConfigFilePath()
 const wrapperCache = require('../../utils/nodeCache.js')
 const exec = require('child_process').exec;
-const getLightningService = () => {
-    return getlndInstance().getLightningService();
-}
 
-const getWalletService = () => {
-    const walletInstance = getWalletInstance();
-    const walletUnlockerService = walletInstance.getWalletUnlockerService();
-    const walletStateService = walletInstance.getStateService();
-    return { walletUnlockerService, walletStateService }
-}
 
-const getWalletState = async () => {
-    const { walletStateService } = getWalletService();
-    const walletState = await walletStateService.getState();
-    return walletState?.state || 0
-}
 const getLoopService = () => {
     const swapClientInstance = getSwapClientInstance();
     const swapClientService = swapClientInstance.getSwapClientService();
@@ -236,7 +220,6 @@ const combineNodeInfoAsync = async () => {
                 state = 1
             }
         }
-
         let lightningService = null;
         if (state > WALLET_STATE_CODE.UNLOCKED && isMacaroonDecrypted) {
             lightningService = getLightningService()
@@ -293,6 +276,7 @@ const callRegiste = async () => {
         throw new Error('Macaroon is not init.')
     }
     const lightningService = getLightningService();
+
     const user = getLndConfigJson();
     const refInfo = await getCacheNodeInfo();
     const nodepubkey = refInfo?.identity_pubkey

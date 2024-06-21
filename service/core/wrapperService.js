@@ -188,9 +188,9 @@ const listenerEvent = async () => {
     const { lndConfigFilePath } = getConfigFilePath()
     console.log('Start listener wrapper nostr event...')
     if (!fs.existsSync(lndConfigFilePath)) {
-        console.log('You should init wallet first.');
+        console.log(`Listener wrapper nostr event fail,${lndConfigFilePath} not found`);
         console.log(`
-          click 'http://127.0.0.1:${process.env.PORT}' to init wallet
+          click 'http://127.0.0.1:${process.env.PORT}' to init wallet if you have not init wallet.
         `)
         return
     }

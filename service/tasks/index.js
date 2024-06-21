@@ -4,12 +4,16 @@ const loopConnectPeer = require('./loopConnectPeer')
 const { setCacheMacaroon } = require('../../utils/index')
 const loopRegister = require('./loopRegister')
 const loopSendNodeInfoToOfficial = require('./loopSendNodeInfoToOfficial')
+const { getLNDConfigJson } = require('../common/index')
 const logConfigInfo = () => {
+    const lndConfig = getLNDConfigJson()
     const CONFIG = {
         NOSTR_RELAY_URI: process.env.NOSTR_RELAY_URI,
         NETWORK: process.env.NETWORK,
         GRPC_HOST: process.env.GRPC_HOST,
         SERVICENAME: process.env.SERVICENAME,
+        OWNER: lndConfig?.owner,
+        NODE_ADDR: lndConfig?.nodeAddr,
     }
     console.log('LN_CONFIG:', CONFIG)
 }
