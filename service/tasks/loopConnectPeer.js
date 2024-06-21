@@ -10,8 +10,7 @@ const loopConnectPeer = async (loopTime = 60 * 1000) => {
         const { isMacaroonDecrypted } = isInit();
         const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY
         const HOST = process.env.NOSTR_NODE_HOST
-        let walletStateService = null;
-        let lightningService = null;
+
         console.log(`-> Start loop connectPeer at ${dayjs().format('YYYY-MM-DD HH:mm:ss')} `);
         if (!process.env.NOSTR_NODE_NPUBKEY || !process.env.NOSTR_NODE_HOST) {
             return;
@@ -21,16 +20,12 @@ const loopConnectPeer = async (loopTime = 60 * 1000) => {
                 await sleep(loopTime);
                 continue;
             } else {
-                if (!walletStateService) {
-                    walletStateService = getWalletInstance().getStateService();
-                }
-
+                const walletStateService = getWalletInstance().getStateService();
                 const walletState = await walletStateService.getState();
                 if (walletState?.state === 4 && isMacaroonDecrypted) {
-                    if (!lightningService) {
-                        lightningService = getlndInstance().getLightningService();
-                    }
+                    const lightningService = getlndInstance().getLightningService();
                     const isConnected = await isConnectPeer({});
+                    console.log("✅ loopConnectPeer ~ isConnected:", !!isConnected)
                     if (!isConnected) {
                         await lightningService.connectPeer({
                             addr: {

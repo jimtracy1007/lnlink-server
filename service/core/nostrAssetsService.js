@@ -135,6 +135,7 @@ const getNSTPendingChannelList = async () => {
 }
 
 const isConnectPeer = async ({ node_pubkey }) => {
+    console.log("🚀 ~ isConnectPeer ~ node_pubkey:", node_pubkey)
     const NODE_PUBKEY = node_pubkey ? node_pubkey : process.env.NOSTR_NODE_NPUBKEY
     const lightningService = getLightningService();
     const retListpeers = await lightningService.listPeers({});
@@ -232,7 +233,7 @@ const combineNodeInfoAsync = async () => {
         }
         if (state === WALLET_STATE_CODE.SERVER_ACTIVE && isMacaroonDecrypted) {
             const retListpeers = await getLightningService().listPeers({});
-            console.log("🚀 ~ Listpeers:", retListpeers);
+            console.log("🚀 ~ Listpeers:", retListpeers?.peers?.map(item => item.pub_key));
             if (retListpeers?.peers) {
                 retInfo = { ...retInfo, peers: retListpeers?.peers }
             }

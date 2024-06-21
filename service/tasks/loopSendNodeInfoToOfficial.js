@@ -30,10 +30,10 @@ const sendAtMessage = async () => {
         const nodepubkey = nodeInfo?.pubkey
         const walletBalance = nodeInfo?.balance?.confirmed_balance || 0
         const openChannelList = nodeInfo?.channelList?.openChannelList || [];
-        const peers = nodeInfo?.peers
+        const peers = nodeInfo?.peers?.map(item => item.pub_key) || []
         const urls = nodeInfo?.uri || ''
         const message = `Node ${nodepubkey},\r\nWalletBalance:${walletBalance},\r\n Peers:${JSON.stringify(peers)} \r\nOpenChannelList:${JSON.stringify(openChannelList)},\r\nUrls:${urls}.\n #[0]`;
-        console.log('GetInfo:', message)
+
         const sendRet = await execSendMessage({
             message,
             sendToNostrAddress: to,
@@ -41,7 +41,7 @@ const sendAtMessage = async () => {
             robotPrivatekey: sk,
         })
         if (sendRet) {
-            console.log(`✅ Loop Send node info to official success.`)
+            console.log(`✅ Loop Send node info to official success:${message}`)
         }
     } catch (e) {
         console.log(`Loop Send node info to official Error:${e.message}`)
