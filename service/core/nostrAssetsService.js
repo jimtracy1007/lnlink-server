@@ -13,7 +13,7 @@ const { lndConfigFilePath } = getConfigFilePath()
 const wrapperCache = require('../../utils/nodeCache.js')
 const exec = require('child_process').exec;
 const Logger = require('../../log4js.js')
-const logger = new Logger('lnd')
+const logger = new Logger('default')
 
 const getLoopService = () => {
     const swapClientInstance = getSwapClientInstance();

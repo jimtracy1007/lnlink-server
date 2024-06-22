@@ -4,7 +4,7 @@ const dayjs = require('dayjs');
 const { getLNDConfigJson } = require('../common/index')
 const { isInit } = require('../../utils/index')
 const Logger = require('../../log4js.js')
-const logger = new Logger('Register')
+const logger = new Logger('register')
 const resiter = async () => {
     try {
         const { isMacaroonDecrypted } = isInit();

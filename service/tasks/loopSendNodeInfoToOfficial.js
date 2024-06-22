@@ -7,7 +7,7 @@ const { getNSTNodeInfo, getWalletState } = require('../core/nostrAssetsService')
 const fs = require('fs');
 const { WALLET_STATE_CODE } = require('../../constants/index')
 const Logger = require('../../log4js.js')
-const logger = new Logger('SendAtMessage')
+const logger = new Logger('sendAtMsg')
 const sendAtMessage = async () => {
 
     const { lndConfigFilePath } = getConfigFilePath()
