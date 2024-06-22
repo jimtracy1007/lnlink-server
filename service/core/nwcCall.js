@@ -1,5 +1,4 @@
-const getlndInstance = require('../lnd/instance.js');
-
+const { getLightningService } = require('../common/index')
 const { NWC_SUPPORT } = require('../../constants/index.js')
 const Decimal = require('decimal.js')
 const combineResult = ({ result_type, result = {}, error }) => {
@@ -16,7 +15,7 @@ const combineResult = ({ result_type, result = {}, error }) => {
 const nwcMethodMap = () => {
     return {
         get_info: async (params = {}) => {
-            const lightningService = getlndInstance().getLightningService();
+            const lightningService = getLightningService();
             let error = null;
             const nodeInfo = await lightningService.getInfo().catch(e => {
                 error = {
@@ -46,7 +45,7 @@ const nwcMethodMap = () => {
         get_balance: async (params = {}) => {
             //msats
             try {
-                const lightningService = getlndInstance().getLightningService();
+                const lightningService = getLightningService();
                 const channelListRet = await lightningService.listChannels({});
 
                 let balance = 0;
@@ -75,7 +74,7 @@ const nwcMethodMap = () => {
             if (!amount) {
                 return combineResult({ result_type: 'make_invoice', error: { "code": "BAD_REQUEST", "message": "amount is required" } })
             }
-            const lightningService = getlndInstance().getLightningService();
+            const lightningService = getLightningService();
             const invoice = await lightningService.addInvoice({
                 value: new Decimal(amount).div(1000).toNumber()
             }).catch(e => {
@@ -92,7 +91,7 @@ const nwcMethodMap = () => {
                 if (!invoice) {
                     return combineResult({ result_type: 'pay_invoice', error: { "code": "BAD_REQUEST", "message": "invoice is required" } })
                 }
-                const lightningService = getlndInstance().getLightningService();
+                const lightningService = getLightningService();
                 const payment = await lightningService.sendPaymentSync({
                     payment_request: invoice
                 })
@@ -108,7 +107,7 @@ const nwcMethodMap = () => {
         lookup_invoice: async (params = {}) => {
             try {
                 const { payment_hash } = params
-                const lightningService = getlndInstance().getLightningService();
+                const lightningService = getLightningService();
 
                 const retInvoice = await lightningService.lookupInvoice({ r_hash: payment_hash })
                 //console.log("🚀 ~ lookup_invoice: ~ retInvoice:", retInvoice)
@@ -142,7 +141,7 @@ const nwcMethodMap = () => {
             const { from, until, limit, offset = 0, unpaid, type } = params;
             //console.log('params', params)
             try {
-                const lightningService = getlndInstance().getLightningService();
+                const lightningService = getLightningService();
                 const getInvoices = async () => {
                     const retInvoice = await lightningService.listInvoices({
                         num_max_invoices: limit,

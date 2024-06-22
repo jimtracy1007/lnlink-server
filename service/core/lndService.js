@@ -1,10 +1,10 @@
 // const lndInstance = require('../lnd/instance.js');
 
-const path = require('path')
-const fs = require('fs');
-const getWalletInstance = require('../walletUnlocker/instance.js')
-const getlndInstance = require('../lnd/instance.js');
-const { WALLET_STATE } = require('../../constants/index.js');
+// const path = require('path')
+// const fs = require('fs');
+//const getWalletInstance = require('../walletUnlocker/instance.js')
+const { getLightningService, getWalletService } = require('../common/index.js');
+//const { WALLET_STATE } = require('../../constants/index.js');
 // /const { getConfigFilePath } = require('../../utils/index.js')
 const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelList,
     getNSTClosedChannelList, nstOpenChannel, getNSTNodeConfig, wrapperInitWallet,
@@ -13,27 +13,29 @@ const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelLi
     nstGetLoopInQuote, nstGetLoopOutQuote, nstLoopIn, nstLoopOut
 } = require('./nostrAssetsService.js')
 
+
 // const { getChannelDepositAddr, deletePendingPayChannel } = require('./channelService.js')
 
-const wrapperCache = require('../../utils/nodeCache.js')
+//const wrapperCache = require('../../utils/nodeCache.js')
 
-const getWalletUnlockService = () => {
-    const walletUnlockerService = getWalletInstance().getWalletUnlockerService()
-    return walletUnlockerService
-}
-const getWalletStateService = () => {
-    const walletStateService = getWalletInstance().getStateService()
-    return walletStateService
-}
-const lightningService = () => {
-    return getlndInstance().getLightningService();
-}
-const wrapperState = async () => {
-    const ret = await getWalletStateService().getState()
-    return ret?.state !== undefined ? WALLET_STATE[ret.state] : 'GetState error. Please try again later'
-}
+// const getWalletUnlockService = () => {
+//     const walletUnlockerService = getWalletInstance().getWalletUnlockerService()
+//     return walletUnlockerService
+// }
+// const getWalletStateService = () => {
+//     const walletStateService = getWalletInstance().getStateService()
+//     return walletStateService
+// }
+// const lightningService = () => {
+//     return getlndInstance().getLightningService();
+// }
+// const wrapperState = async () => {
+//     const ret = await getWalletStateService().getState()
+//     return ret?.state !== undefined ? WALLET_STATE[ret.state] : 'GetState error. Please try again later'
+// }
 const checkWallet = async () => {
-    const ret = await getWalletStateService().getState()
+    const { walletStateService } = getWalletService();
+    const ret = await walletStateService.getState()
     if (!Number(ret?.state)) {
         throw new Error('You need to initwallet first.')
     }
@@ -45,25 +47,25 @@ const withCheckWallet = (method) => {
     }
 }
 
-const wrapperStop = async () => {
-    await lightningService().stopDaemon()
-    return { msg: 'Stop success. You can run lnd unlock to unlock an existing wallet,or lnd changepassword to change password of an existing wallet' }
-}
+// const wrapperStop = async () => {
+//     await lightningService().stopDaemon()
+//     return { msg: 'Stop success. You can run lnd unlock to unlock an existing wallet,or lnd changepassword to change password of an existing wallet' }
+// }
 
-const wrapperChangePasword = async (args) => {
-    const { current_password, new_password } = args
-    const ret = await getWalletUnlockService().changePassword({
-        current_password: Buffer.from(current_password),
-        new_password: Buffer.from(new_password)
-    })
-    if (ret?.admin_macaroon) {
-        wrapperCache.set('adminMacaroon', ret.admin_macaroon)
-    }
-    return {
-        ...ret,
-        msg: 'Change password success.'
-    }
-}
+// const wrapperChangePasword = async (args) => {
+//     const { current_password, new_password } = args
+//     const ret = await getWalletUnlockService().changePassword({
+//         current_password: Buffer.from(current_password),
+//         new_password: Buffer.from(new_password)
+//     })
+//     if (ret?.admin_macaroon) {
+//         wrapperCache.set('adminMacaroon', ret.admin_macaroon)
+//     }
+//     return {
+//         ...ret,
+//         msg: 'Change password success.'
+//     }
+// }
 
 const lndMathodMap = () => {
     return {
@@ -88,37 +90,37 @@ const lndMathodMap = () => {
                 readonly: false
             }
         },
-        changepassword: async () => {
-            return {
-                method: wrapperChangePasword,
-                argNames: ['current_password', 'new_password'],
-                readonly: false
-            }
-        },
-        walletstate: async () => {
-            return {
-                method: wrapperState,
-                argNames: [],
-                readonly: true
-            }
-        },
-        stop: withCheckWallet(() => {
-            return {
-                method: wrapperStop,
-                argNames: [],
-                readonly: false
-            }
-        }),
-        getinfo: withCheckWallet(() => {
-            return {
-                method: lightningService().getInfo,
-                argNames: [],
-                readonly: true
-            }
-        }),
+        // changepassword: async () => {
+        //     return {
+        //         method: wrapperChangePasword,
+        //         argNames: ['current_password', 'new_password'],
+        //         readonly: false
+        //     }
+        // },
+        // walletstate: async () => {
+        //     return {
+        //         method: wrapperState,
+        //         argNames: [],
+        //         readonly: true
+        //     }
+        // },
+        // stop: withCheckWallet(() => {
+        //     return {
+        //         method: wrapperStop,
+        //         argNames: [],
+        //         readonly: false
+        //     }
+        // }),
+        // getinfo: withCheckWallet(() => {
+        //     return {
+        //         method: lightningService().getInfo,
+        //         argNames: [],
+        //         readonly: true
+        //     }
+        // }),
         getchaninfo: withCheckWallet(() => {
             return {
-                method: lightningService().getChanInfo,
+                method: getLightningService().getChanInfo,
                 argNames: ['chan_id'],
                 readonly: true
             }
@@ -126,14 +128,14 @@ const lndMathodMap = () => {
 
         lookupinvoice: withCheckWallet(() => {
             return {
-                method: lightningService().lookupInvoice,
+                method: getLightningService().lookupInvoice,
                 argNames: ['r_hash'],
                 readonly: true
             }
         }),
         listinvoices: withCheckWallet(() => {
             return {
-                method: lightningService().listInvoices,
+                method: getLightningService().listInvoices,
                 argNames: ['pending_only', 'index_offset', 'num_max_invoices', 'reversed', 'creation_date_start', 'creation_date_end'],
                 readonly: true
             }
@@ -141,35 +143,35 @@ const lndMathodMap = () => {
 
         listpayments: withCheckWallet(() => {
             return {
-                method: lightningService().listPayments,
+                method: getLightningService().listPayments,
                 argNames: ['include_incomplete', 'index_offset', 'max_payments', 'reversed', 'count_total_payments', 'creation_date_start'],
                 readonly: true
             }
         }),
         channelbalance: withCheckWallet(() => {
             return {
-                method: lightningService().channelBalance,
+                method: getLightningService().channelBalance,
                 argNames: [],
                 readonly: true
             }
         }),
         walletbalance: withCheckWallet(() => {
             return {
-                method: lightningService().walletBalance,
+                method: getLightningService().walletBalance,
                 argNames: [],
                 readonly: true
             }
         }),
         pendingchannels: withCheckWallet(() => {
             return {
-                method: lightningService().pendingChannels,
+                method: getLightningService().pendingChannels,
                 argNames: ['include_raw_tx'],
                 readonly: true
             }
         }),
         newaddress: withCheckWallet(() => {
             return {
-                method: lightningService().newAddress,
+                method: getLightningService().newAddress,
                 argNames: ['type'],
                 readonly: true
             }
@@ -177,28 +179,28 @@ const lndMathodMap = () => {
 
         addinvoice: withCheckWallet(() => {
             return {
-                method: lightningService().addInvoice,
+                method: getLightningService().addInvoice,
                 argNames: ['invoice'],
                 readonly: true
             }
         }),
         decodepayreq: withCheckWallet(() => {
             return {
-                method: lightningService().decodePayReq,
+                method: getLightningService().decodePayReq,
                 argNames: ['pay_req'],
                 readonly: true
             }
         }),
         sendpayment: withCheckWallet(() => {
             return {
-                method: lightningService().sendPaymentSync,
+                method: getLightningService().sendPaymentSync,
                 argNames: ['payment_request'],
                 readonly: false
             }
         }),
         openchannel: withCheckWallet(() => {
             return {
-                method: lightningService().openChannelSync,
+                method: getLightningService().openChannelSync,
                 argNames: ['node_pubkey', 'local_funding_amount', 'push_sat', 'private', 'min_htlc_msat', 'remote_csv_delay', 'min_confs', 'spend_unconfirmed', 'close_address'],
                 readonly: false
             }
@@ -418,6 +420,4 @@ const lndMathodMap = () => {
 }
 module.exports = {
     lndMathodMap,
-    walletState: wrapperState,
-    initWallet: wrapperInitWallet
 };
