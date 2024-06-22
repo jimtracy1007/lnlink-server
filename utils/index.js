@@ -260,6 +260,18 @@ function filterParams(params) {
 
   return requestParams;
 }
+function caculateMemoryUsage() {
+  const data = process.memoryUsage();
+  const ret = {
+    rss: `${(data.rss / 1024 / 1024).toFixed(2)} MB`,
+    heapTotal: `${(data.heapTotal / 1024 / 1024).toFixed(2)} MB`,
+    heapUsed: `${(data.heapUsed / 1024 / 1024).toFixed(2)} MB`,
+    external: `${(data.external / 1024 / 1024).toFixed(2)} MB`,
+    arrayBuffers: `${(data.arrayBuffers / 1024 / 1024).toFixed(2)} MB`
+  };
+  console.log(ret);
+  return ret
+}
 module.exports = {
   convertBuffers,
   sendResponse,
@@ -284,5 +296,6 @@ module.exports = {
   isBuffer,
   filterParams,
   encryptWrapperSK,
-  decyptWrapperSK
+  decyptWrapperSK,
+  caculateMemoryUsage
 }

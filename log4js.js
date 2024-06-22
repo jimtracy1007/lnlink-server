@@ -7,17 +7,20 @@ class Logger {
             appenders: {
                 dateFileAppender: {
                     type: 'dateFile',
-                    filename: `logs/${category}-`, // Prefix for the log files
-                    pattern: 'yyyy-MM-dd.log', // Date pattern to append to the file name
+                    filename: `logs/${category}.log`, // Prefix for the log files
+                    // pattern: 'yyyy-MM-dd.log', // Date pattern to append to the file name
                     alwaysIncludePattern: true,
                     keepFileExt: true,
-                    maxLogSize: 5 * 1024 * 1024, // Maximum file size (5MB)
+                    maxLogSize: 1 * 1024 * 1024, // Maximum file size (5MB)
                     numBackups: 0, // Set to 0 to disable old log file backups (overwrite mode)
                     compress: false // Set this to true if you want to compress the old log files
+                },
+                console: {
+                    type: 'console'
                 }
             },
             categories: {
-                default: { appenders: ['dateFileAppender'], level: 'debug' }
+                default: { appenders: ['dateFileAppender', 'console'], level: 'debug' }
             }
         });
 

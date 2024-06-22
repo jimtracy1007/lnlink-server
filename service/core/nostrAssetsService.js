@@ -12,7 +12,8 @@ const { insertNWC, getPendingChannel } = require('../db/lndSqliteService.js')
 const { lndConfigFilePath } = getConfigFilePath()
 const wrapperCache = require('../../utils/nodeCache.js')
 const exec = require('child_process').exec;
-
+const Logger = require('../../log4js.js')
+const logger = new Logger('lnd')
 
 const getLoopService = () => {
     const swapClientInstance = getSwapClientInstance();
@@ -107,7 +108,7 @@ const getNSTChannelList = async () => {
 const getNSTNodeInfo = async () => {
     const lndconfig = getLndConfigJson();
     const cacheInfo = await getCacheNodeInfo();
-    //console.log("🚀 ~ getNSTNodeInfo ~ cacheInfo:", cacheInfo.identity_pubkey)
+    //logger.info("🚀 ~ getNSTNodeInfo ~ cacheInfo:", cacheInfo.identity_pubkey)
     const version = packageJSON.version
     const data = {
         pubkey: cacheInfo?.identity_pubkey || lndconfig?.pubkey,
@@ -135,11 +136,10 @@ const getNSTPendingChannelList = async () => {
 }
 
 const isConnectPeer = async ({ node_pubkey }) => {
-    console.log("🚀 ~ isConnectPeer ~ node_pubkey:", node_pubkey)
     const NODE_PUBKEY = node_pubkey ? node_pubkey : process.env.NOSTR_NODE_NPUBKEY
     const lightningService = getLightningService();
     const retListpeers = await lightningService.listPeers({});
-    return retListpeers?.peers?.find(peer => peer.pub_key === NODE_PUBKEY)
+    return retListpeers?.peers?.findIndex(peer => peer.pub_key === NODE_PUBKEY) > -1
 }
 
 const send = async (args) => {
@@ -183,10 +183,10 @@ const nstOpenChannel = async (args) => {
             request.fund_max = fund_max
             request.local_funding_amount = '0'
         }
-        //console.log('request', request);
+        //logger.info('request', request);
         ret = await lightningService.openChannelSync(request)
         ret.isConnected = true
-        console.log('openChannelSync ret--->', request, ret)
+        logger.info('openChannelSync ret--->', request, ret)
     }
 
     if (withinfo) {
@@ -233,7 +233,7 @@ const combineNodeInfoAsync = async () => {
         }
         if (state === WALLET_STATE_CODE.SERVER_ACTIVE && isMacaroonDecrypted) {
             const retListpeers = await getLightningService().listPeers({});
-            console.log("🚀 ~ Listpeers:", retListpeers?.peers?.map(item => item.pub_key));
+            logger.info(`🚀 ~ Listpeers:${retListpeers?.peers?.map(item => item.pub_key)}`);
             if (retListpeers?.peers) {
                 retInfo = { ...retInfo, peers: retListpeers?.peers }
             }
@@ -247,7 +247,7 @@ const combineNodeInfoAsync = async () => {
         wrapperCache.set('nodeInfo', retInfo)
         return retInfo
     } catch (e) {
-        console.log('❌combineNodeInfo err--->', e.message)
+        logger.info('❌combineNodeInfo err--->', e.message)
     }
 
 }
@@ -262,7 +262,7 @@ const getCacheNodeInfo = async () => {
         const retInfo = await combineNodeInfoAsync();
         return retInfo
     } catch (e) {
-        console.log('❌getCacheInfo err--->', e.message)
+        logger.info('❌getCacheInfo err--->', e.message)
     }
 }
 
@@ -270,7 +270,7 @@ const callRegiste = async () => {
     const { walletStateService } = getWalletService();
     const walletState = await walletStateService.getState();
     const { isMacaroonDecrypted } = isInit();
-    console.log('Current Wallet State:', walletState?.state)
+    logger.info(`Current Wallet State:${walletState?.state}`)
     if (walletState.state < WALLET_STATE_CODE.UNLOCKED || walletState?.state === WALLET_STATE_CODE.WAITING_TO_START) {
         throw new Error('Wallet not ready or locked');
     }
@@ -307,7 +307,7 @@ const callRegiste = async () => {
         kind: 4,
         from: nip19.decode(wrapper).data
     }).catch(e => {
-        console.log('❌resite err', e.message)
+        logger.info('❌resite err', e.message)
     })
     if (registerRet?.code === 0) {
         user.registe = true
@@ -327,14 +327,14 @@ const registerNode = async () => {
                 break;
             }
             registerRet = await callRegiste();
-            console.log("🚀 ~ registerNode ~ registerRet:", registerRet)
+            logger.info("🚀 ~ registerNode ~ registerRet:", registerRet)
             if (registerRet && registerRet?.code !== 500) {
                 if (!wrapperCache.get('hasRegistered')) {
-                    console.log(`register node success`, registerRet)
+                    logger.info(`register node success`, registerRet)
                 }
                 break;
             }
-            console.log(`wallet current state is ${walletState?.state} and isMacaroonDecrypted is ${isMacaroonDecrypted}, min wallet state is 3, will retry after 5s.`)
+            logger.info(`wallet current state is ${walletState?.state} and isMacaroonDecrypted is ${isMacaroonDecrypted}, min wallet state is 3, will retry after 5s.`)
             await sleep(5000);
         }
         if (!registerRet) {
@@ -346,7 +346,7 @@ const registerNode = async () => {
         return registerRet
     }
     catch (e) {
-        console.log(`❌Register node err--->`, e.message)
+        logger.info(`❌Register node err--->`, e.message)
         return e.message
     }
 
@@ -386,7 +386,7 @@ const bakeLoopMacaroon = async (secret) => {
             }
             break;
         } catch (e) {
-            console.log('❌bakeLoopMacaroon err--->', e.message)
+            logger.info('❌bakeLoopMacaroon err--->', e.message)
             await sleep(5000);
             continue;
         }
@@ -402,7 +402,7 @@ const wrapperInitWallet = async (args) => {
     if (!cipher_seed_mnemonic_bake) {
         const genSeedRet = await walletUnlockerService.genSeed({
         }).catch(e => {
-            console.log('🚀-->', e.message)
+            logger.info('🚀-->', e.message)
         })
         if (genSeedRet?.cipher_seed_mnemonic) {
             cipher_seed_mnemonic = genSeedRet?.cipher_seed_mnemonic
@@ -491,7 +491,7 @@ const nstSendCoins = async (args) => {
     if (send_all) {
         request.send_all = send_all
     }
-    //console.log('sendcoins', request)
+    //logger.info('sendcoins', request)
     const ret = await lightningService.sendCoins(request)
     if (withinfo) {
         const nodeinfo = await getNSTNodeInfo();
@@ -526,7 +526,7 @@ const nstConnectPeer = async (args) => {
             isConnected: true
         }
     } else {
-        console.log('start reconnect peer')
+        logger.info('start reconnect peer')
         const res = await lightningService.connectPeer({
             addr: {
                 pubkey: NODE_PUBKEY,
@@ -535,9 +535,9 @@ const nstConnectPeer = async (args) => {
             perm: perm || false,
             timeout: timeout || 30
         }).catch(e => {
-            console.log('❌connectPeer err--->', e.message)
+            logger.info('❌connectPeer err--->', e.message)
         })
-        console.log('res', res)
+        logger.info('res', res)
         let cur = 0;
         while (true) {
             cur++;
@@ -616,7 +616,7 @@ const nstUnlockForce = async (args) => {
         recovery_window: recovery_window_number,
         stateless_init: process.env.DEBUG == 'true' ? false : true,
     })
-    console.log('ret--->', ret);
+    logger.info('ret--->', ret);
     setCacheMacaroon(wallet_password)
     return {
         msg: 'Unlock success.'
@@ -636,10 +636,10 @@ const generateNWCStr = async () => {
     const secret = Buffer.from(skBuffer).toString('hex')
     const pubkey = getPublicKey(secret);
     const retInsert = await insertNWC({ pubkey, sk: secret, relay }).catch(e => {
-        console.log(e.message);
+        logger.info(e.message);
     });
     if (retInsert === 1) {
-        console.log('insert new nwc success.');
+        logger.info('insert new nwc success.');
         return { connectStr: `nostr+walletconnect://${p}?relay=${relay}&secret=${secret}` }
     }
     throw new Error('Get nwc error')
@@ -692,10 +692,10 @@ const nstRestoreNode = async (args) => {
     /* const response = await lightningService.restoreChannelBackups({
         multi_chan_backup: Buffer.from(hex, 'hex')
     });
-    console.log('response', response) */
+    logger.info('response', response) */
     //stop node
     await lightningService.stopDaemon({}).catch(e => {
-        console.log('❌stopDaemon err--->', e.message)
+        logger.info('❌stopDaemon err--->', e.message)
     });
 
 

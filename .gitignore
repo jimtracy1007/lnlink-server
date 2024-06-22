@@ -26,3 +26,4 @@ lnNodeConfig.json
 ./docker/.env
 ./docker/*.env
 *.local.*
+logs/*log

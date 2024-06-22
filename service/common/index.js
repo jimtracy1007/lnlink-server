@@ -1,6 +1,6 @@
 const { getConfigFilePath, decyptWrapperSK } = require('../../utils/index')
 const getWalletInstance = require('../walletUnlocker/instance.js');
-const getlndInstance = require('../lnd/instance.js');
+const LndInstance = require('../lnd/instance.js');
 const fs = require('fs');
 
 const getLNDConfigJson = () => {
@@ -26,7 +26,7 @@ const getWalletState = async () => {
     return walletState?.state || 0
 }
 const getLightningService = () => {
-    return getlndInstance().getLightningService();
+    return LndInstance.getLightningService();
 }
 module.exports = {
     getLNDConfigJson,
