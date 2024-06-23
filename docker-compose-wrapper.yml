@@ -41,7 +41,7 @@ services:
       driver: "json-file"
       options:
         max-file: "3" # number of files or file count
-        max-size: "100m" # file size
+        max-size: "10m" # file size
 networks:
   wrapper_network:
     driver: bridge
