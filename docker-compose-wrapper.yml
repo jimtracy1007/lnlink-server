@@ -31,11 +31,17 @@ services:
       - "${PORT}"
     ports:
       - "${PORT}:${PORT}"
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+        reservations:
+          memory: 128M
     logging:
       driver: "json-file"
       options:
         max-file: "3" # number of files or file count
-        max-size: "100m" # file size
+        max-size: "10m" # file size
 networks:
   wrapper_network:
     driver: bridge
