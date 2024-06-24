@@ -9,16 +9,21 @@ const signerProto = path.join(__dirname, '../../proto/signrpc/signer.proto')
 const chainkitProto = path.join(__dirname, '../../proto/chainkit.proto')
 const protoClient = path.join(__dirname, '../../proto/looprpc/client.proto')
 const { CLIENT_TYPE } = require('../../constants/index.js')
+const loaderOptions = {
+  keepCase: true,
+  longs: String,
+  enums: String,
+  defaults: true,
+  oneofs: true,
+};
+process.env.GRPC_SSL_CIPHER_SUITES = 'HIGH+ECDSA';
+const clientCache = {};
 
 const getClient = (clientType = CLIENT_TYPE.LN, { host, macaroonFilePath, macaroonStr, certFilePath }) => {
-  const loaderOptions = {
-    keepCase: true,
-    longs: String,
-    enums: String,
-    defaults: true,
-    oneofs: true,
-  };
-  process.env.GRPC_SSL_CIPHER_SUITES = 'HIGH+ECDSA';
+  const cacheKey = `${clientType}:${host}`;
+  if (clientCache[cacheKey]) {
+    return clientCache[cacheKey];
+  }
   const tlsCert = certFilePath && fs.existsSync(certFilePath) ? fs.readFileSync(certFilePath) : '';
   const sslCreds = grpc.credentials.createSsl(tlsCert);
   if (!macaroonFilePath && !macaroonStr) {
@@ -56,6 +61,7 @@ const getClient = (clientType = CLIENT_TYPE.LN, { host, macaroonFilePath, macaro
       client = new chainrpc.ChainKit(host, creds);
       break;
   }
+  clientCache[cacheKey] = client;
   return client
 
 }

@@ -138,20 +138,18 @@ const parseEvent = async (event, sk) => {
     }
 }
 
+async function processSingleEvent(event, sk) {
+    try {
+        await parseEvent(event, sk);
+    } catch (e) {
+        console.error('Error processing event:', e);
+    }
+}
 const intervalParseEvent = async () => {
     try {
         const { lndConfigFilePath } = getConfigFilePath();
         const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'));
         const sk = decyptWrapperSK(lndConfig.wrappersk);
-
-
-        async function processSingleEvent(event) {
-            try {
-                await parseEvent(event, sk);
-            } catch (e) {
-                console.error('Error processing event:', e);
-            }
-        }
 
         while (true) {
             const unhandledEvents = await getUnReplayEvents(2);
@@ -159,7 +157,7 @@ const intervalParseEvent = async () => {
             if (unhandledEvents.length > 0) {
                 for (const event of unhandledEvents) {
                     await sleep(300)
-                    processSingleEvent(event).catch(e => console.error('Promise error in processSingleEvent:', e));
+                    processSingleEvent(event, sk).catch(e => console.error('Promise error in processSingleEvent:', e));
                 }
             } else {
                 await sleep(500)

@@ -7,7 +7,8 @@ const { listenerEvent } = require('../service/core/wrapperService')
 const { setProfile } = require('../utils/nostrPool')
 const { registerNode, nstInitWallet } = require('../service/core/nostrAssetsService')
 const { REISTE_ROBOT_ADDR } = require('../constants/index')
-const globalInit = require('../service/tasks/index')
+const globalInit = require('../service/tasks/index');
+const { writeLNDConfig, getLNDConfigJson } = require('../service/common');
 globalInit();
 
 const init = async function (username, password, owner, officialAddr) {
@@ -22,7 +23,6 @@ const init = async function (username, password, owner, officialAddr) {
     if (!/^npub[a-z0-9]{59,}$/.test(owner)) {
       throw new Error('owner format error')
     }
-    const { lndConfigFilePath } = getConfigFilePath()
     const { isInitOwner, isMacaroonDecrypted } = isInit()
 
     if (isInitOwner && isMacaroonDecrypted) {
@@ -43,13 +43,15 @@ const init = async function (username, password, owner, officialAddr) {
       registe: false
     }
     data.hasInitWallet = false
-    fs.writeFileSync(lndConfigFilePath, JSON.stringify(data, null, 2));
+
+    writeLNDConfig(data)
+
     await nstInitWallet({
       password: passwordToStr,
     })
     data.hasInitWallet = true
 
-    fs.writeFileSync(lndConfigFilePath, JSON.stringify(data, null, 2));
+    writeLNDConfig(data)
 
     await setProfile({
       wrappersk: sk,
@@ -126,9 +128,7 @@ router.post('/initOwner', async function (req, res) {
       nodeType: nodeType,
       miningRate: miningRate
     }
-    const content = JSON.stringify(data, null, 2);
-    fs.writeFileSync(lndConfigFilePath, content);
-
+    writeLNDConfig(data)
     const ret = {
       username: username,
       owner: owner,
@@ -148,13 +148,11 @@ router.post('/initOwner', async function (req, res) {
 })
 router.post('/initWallet', async function (req, res) {
   try {
-    const { lndConfigFilePath } = getConfigFilePath()
     const { password } = req?.body
     await nstInitWallet({ password })
-    const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
+    let lndConfig = getLNDConfigJson();
     lndConfig.hasInitWallet = true
-    fs.writeFileSync(lndConfigFilePath, JSON.stringify(lndConfig, null, 2));
-
+    writeLNDConfig(lndConfig)
     sendResponse(res, 200, 'Init wallet success', null)
   } catch (e) {
     sendResponse(res, 500, e.message, null)
@@ -177,16 +175,15 @@ router.get('/info', async function (req, res) {
 })
 router.post('/register', async (req, res) => {
   try {
-    const { lndConfigFilePath } = getConfigFilePath()
     const { isInitOwner, isMacaroonDecrypted } = isInit();
     const hasInit = isInitOwner && isMacaroonDecrypted
     if (!hasInit) {
       throw new Error('Please initialize the wallet first')
     }
     const ret = await registerNode();
-    const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
+    let lndConfig = getLNDConfigJson();
     lndConfig.registe = ret?.code === 0
-    fs.writeFileSync(lndConfigFilePath, JSON.stringify(lndConfig, null, 2))
+    writeLNDConfig(lndConfig)
     sendResponse(res, 200, 'success', ret)
   } catch (e) {
     sendResponse(res, 500, e.message, null)

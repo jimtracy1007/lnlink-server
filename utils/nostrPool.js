@@ -1,9 +1,11 @@
 const ws = require('ws');
-const { SimplePool, nip04, finalizeEvent, useWebSocketImplementation } = require('nostr-tools')
+const { SimplePool, nip04, finalizeEvent, useWebSocketImplementation, Relay } = require('nostr-tools')
+
 useWebSocketImplementation(ws)
 const dayjs = require("dayjs");
 const { sleep } = require('.');
 const pool = new SimplePool({ getTimeout: 20 * 1000 })
+
 let relays = [process.env.NOSTR_RELAY_URI]
 
 
@@ -43,12 +45,29 @@ async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey, k
         tags: tags,
     });
     const publishPromises = pool.publish(relays, event);
-    const ret = await Promise.any(publishPromises)
+    await Promise.any(publishPromises)
     return event
 }
 
+const queryRelaySync = (
+    relay,
+    filter,
+) => {
+    return new Promise(async resolve => {
+
+        const sub = relay.subscribe([filter], {
+            onevent(event) {
+                resolve(event);
+            },
+            oneose() {
+                sub.close();
+            },
+        })
+    })
+}
 
 async function execSendMessageAndReturn({ message, from, sendToNostrAddress, robotPrivatekey, kind = 4 }) {
+    const relay = await Relay.connect(relays[0])
     const tags = sendToNostrAddress ? [
         ["p", sendToNostrAddress],
         ["r", "json"]
@@ -61,7 +80,8 @@ async function execSendMessageAndReturn({ message, from, sendToNostrAddress, rob
         tags: tags,
     });
 
-    await Promise.any(pool.publish(relays, event))
+
+    await relay.publish(event)
     await sleep(1000)
     const filter = {
         kinds: [kind],
@@ -69,10 +89,12 @@ async function execSendMessageAndReturn({ message, from, sendToNostrAddress, rob
         '#p': [from],
         '#e': [event.id],
     };
-    const retEvent = await pool.get(relays, filter).catch((e) => {
+
+    const retEvent = await queryRelaySync(relay, filter).catch((e) => {
         console.log('e.message---->', e.message)
         return null;
     });
+    relay.close();
     if (!retEvent) {
         return null;
     }
@@ -92,7 +114,6 @@ async function execSendMessageAndReturn({ message, from, sendToNostrAddress, rob
         return result;
     }
 }
-
 
 async function setProfile({ name, wrappersk }) {
     await execSendMessage({

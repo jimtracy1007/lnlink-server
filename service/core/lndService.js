@@ -14,25 +14,7 @@ const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelLi
 } = require('./nostrAssetsService.js')
 
 
-// const { getChannelDepositAddr, deletePendingPayChannel } = require('./channelService.js')
 
-//const wrapperCache = require('../../utils/nodeCache.js')
-
-// const getWalletUnlockService = () => {
-//     const walletUnlockerService = getWalletInstance().getWalletUnlockerService()
-//     return walletUnlockerService
-// }
-// const getWalletStateService = () => {
-//     const walletStateService = getWalletInstance().getStateService()
-//     return walletStateService
-// }
-// const lightningService = () => {
-//     return getlndInstance().getLightningService();
-// }
-// const wrapperState = async () => {
-//     const ret = await getWalletStateService().getState()
-//     return ret?.state !== undefined ? WALLET_STATE[ret.state] : 'GetState error. Please try again later'
-// }
 const checkWallet = async () => {
     const { walletStateService } = getWalletService();
     const ret = await walletStateService.getState()

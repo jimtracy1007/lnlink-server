@@ -4,7 +4,9 @@ const loopConnectPeer = require('./loopConnectPeer')
 const { setCacheMacaroon } = require('../../utils/index')
 const loopRegister = require('./loopRegister')
 const loopSendNodeInfoToOfficial = require('./loopSendNodeInfoToOfficial')
+
 const { getLNDConfigJson } = require('../common/index')
+
 const logConfigInfo = () => {
     let lndConfig = null
     try {
@@ -30,7 +32,7 @@ const globalInit = () => {
     logConfigInfo();
     initWrapperDb();
     listenerEvent();
-    loopConnectPeer();
+    //loopConnectPeer();
     loopRegister();
     loopSendNodeInfoToOfficial();
 }

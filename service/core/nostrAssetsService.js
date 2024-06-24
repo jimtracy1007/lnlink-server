@@ -1,15 +1,14 @@
-const { getWalletService, getWalletState, getLightningService } = require('../common/index.js')
+const { getWalletService, getWalletState, getLightningService, writeLNDConfig, getLNDConfigJson } = require('../common/index.js')
 const getSwapClientInstance = require('../loop/instance.js')
 const fs = require('fs');
 const path = require('path');
 const { nip19, nip04, generateSecretKey, getPublicKey } = require('nostr-tools')
-const { getConfigFilePath, sleep, isInit, getLndConfigJson, storeEnctryptAdminMacaroon, filterParams, setCacheMacaroon, storeEnctryptLoopMacaroon, decyptWrapperSK } = require('../../utils/index.js')
+const { getConfigFilePath, sleep, isInit, storeEnctryptAdminMacaroon, filterParams, setCacheMacaroon, storeEnctryptLoopMacaroon, decyptWrapperSK } = require('../../utils/index.js')
 const { execSendMessageAndReturn, relays } = require('../../utils/nostrPool.js');
 const { WALLET_STATE_CODE } = require('../../constants/index.js')
 const packageJSON = require('../../package.json');
-const { getLNDConfigJson } = require('../common/index.js')
 const { insertNWC, getPendingChannel } = require('../db/lndSqliteService.js')
-const { lndConfigFilePath } = getConfigFilePath()
+
 const wrapperCache = require('../../utils/nodeCache.js')
 const exec = require('child_process').exec;
 const Logger = require('../../log4js.js')
@@ -106,7 +105,7 @@ const getNSTChannelList = async () => {
     }
 }
 const getNSTNodeInfo = async () => {
-    const lndconfig = getLndConfigJson();
+    const lndconfig = getLNDConfigJson();
     const cacheInfo = await getCacheNodeInfo();
     //logger.info("🚀 ~ getNSTNodeInfo ~ cacheInfo:", cacheInfo.identity_pubkey)
     const version = packageJSON.version
@@ -198,7 +197,7 @@ const nstOpenChannel = async (args) => {
 
 const getNSTNodeConfig = async () => {
 
-    const lndconfigJson = getLndConfigJson();
+    const lndconfigJson = getLNDConfigJson();
     if (lndconfigJson) {
         return {
             username: lndconfigJson.username,
@@ -252,11 +251,13 @@ const combineNodeInfoAsync = async () => {
 
 }
 
-const getCacheNodeInfo = async () => {
+const getCacheNodeInfo = async (refresh = true) => {
     try {
         const cacheInfo = wrapperCache.get('nodeInfo')
         if (cacheInfo?.identity_pubkey) {
-            combineNodeInfoAsync();
+            if (refresh) {
+                combineNodeInfoAsync();
+            }
             return cacheInfo
         }
         const retInfo = await combineNodeInfoAsync();
@@ -266,33 +267,33 @@ const getCacheNodeInfo = async () => {
     }
 }
 
+
 const callRegiste = async () => {
-    const { walletStateService } = getWalletService();
-    const walletState = await walletStateService.getState();
     const { isMacaroonDecrypted } = isInit();
-    logger.info(`Current Wallet State:${walletState?.state}`)
-    if (walletState.state < WALLET_STATE_CODE.UNLOCKED || walletState?.state === WALLET_STATE_CODE.WAITING_TO_START) {
-        throw new Error('Wallet not ready or locked');
-    }
     if (!isMacaroonDecrypted) {
         throw new Error('Macaroon is not init.')
     }
-    const lightningService = getLightningService();
+    const walletState = await getWalletState();
 
-    const user = getLndConfigJson();
-    const refInfo = await getCacheNodeInfo();
+    logger.info(`Current Wallet State:${walletState}`)
+    if (walletState < WALLET_STATE_CODE.UNLOCKED || walletState === WALLET_STATE_CODE.WAITING_TO_START) {
+        throw new Error('Wallet not ready or locked');
+    }
+
+    const user = getLNDConfigJson();
+
+    const refInfo = await getCacheNodeInfo(false);
     const nodepubkey = refInfo?.identity_pubkey
     if (!nodepubkey) {
         throw new Error('nodepubkey is null')
     }
-
-    const sk = decyptWrapperSK(user.wrappersk)
+    const sk = user.wrappersk
     const owner = user.owner
     const wrapper = user.nodeAddr
     const name = user.username
     const msgStr = `${nodepubkey}_${wrapper}_${owner}_${name}`
 
-
+    const lightningService = getLightningService()
     const signatureRet = await lightningService.signMessage({
         msg: Buffer.from(msgStr),
     })
@@ -300,6 +301,7 @@ const callRegiste = async () => {
 
     const sendTo = nip19.decode(user.officialAddr).data;
     const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
+
     const registerRet = await execSendMessageAndReturn({
         message: message,
         sendToNostrAddress: sendTo,
@@ -310,10 +312,13 @@ const callRegiste = async () => {
         logger.info('❌resite err', e.message)
     })
     if (registerRet?.code === 0) {
-        user.registe = true
-        user.pubkey = nodepubkey
-        fs.writeFileSync(lndConfigFilePath, JSON.stringify(user, null, 2));
-        wrapperCache.set('hasRegistered', true)
+        if (!user.registe) {
+            user.registe = true
+            user.pubkey = nodepubkey
+            writeLNDConfig(user)
+            wrapperCache.set('hasRegistered', true)
+        }
+
     }
     return registerRet
 }
@@ -334,7 +339,7 @@ const registerNode = async () => {
                 }
                 break;
             }
-            logger.info(`wallet current state is ${walletState?.state} and isMacaroonDecrypted is ${isMacaroonDecrypted}, min wallet state is 3, will retry after 5s.`)
+
             await sleep(5000);
         }
         if (!registerRet) {
@@ -349,7 +354,6 @@ const registerNode = async () => {
         logger.info(`❌Register node err--->`, e.message)
         return e.message
     }
-
 }
 const bakeLoopMacaroon = async (secret) => {
     const { walletStateService } = getWalletService();
@@ -461,9 +465,9 @@ const nstInitWallet = async (args) => {
         cipher_seed_mnemonic_bake: cipher_seed_mnemonic_bake
     })
     registerNode();
-    const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
+    let lndConfig = getLNDConfigJson();
     lndConfig.hasInitWallet = true
-    fs.writeFileSync(lndConfigFilePath, JSON.stringify(lndConfig, null, 2));
+    writeLNDConfig(lndConfig)
     const cipherSeedMnemonic = wrapperCache.get('cipherSeedMnemonic');
     const ret = {
         message: 'Init wallet success.',

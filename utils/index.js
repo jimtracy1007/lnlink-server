@@ -158,10 +158,7 @@ const getConfigFilePath = () => {
     basePath
   }
 }
-const getLndConfigJson = () => {
-  const { lndConfigFilePath } = getConfigFilePath()
-  return fs.existsSync(lndConfigFilePath) ? JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8')) : null
-}
+
 
 /* const getLoopFilePath = () => {
   const loopMacaroonPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/loop/${process.env.NETWORK}/loop.macaroon`) : '/loop/${process.env.NETWORK}/loop.macaroon'
@@ -286,7 +283,6 @@ module.exports = {
   getDbPath,
   getMempoolBaseUrl,
   isInit,
-  getLndConfigJson,
   aesEncrypt,
   aesDecrypt,
   storeEnctryptAdminMacaroon,

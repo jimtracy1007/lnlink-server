@@ -19,34 +19,29 @@
     }
 } */
 
+// const executeWithRetry = async (fn, args = [], taskName, maxRetries = 0, delay = 60 * 1000, logger) => {
+//     //let attempts = 0;
+//     setInterval(() => {
+//         try {
+//             fn(...args);
+//         } catch (e) {
+//             logger.error(`Attempt ${taskName} failed with error: ${e.message}`);
+//         }
+
+//     }, delay)
+
+// }
+
 const executeWithRetry = async (fn, args = [], taskName, maxRetries = 0, delay = 60 * 1000, logger) => {
-    //let attempts = 0;
-    setInterval(async () => {
+    const retry = async () => {
         try {
             await fn(...args);
         } catch (e) {
             logger.error(`Attempt ${taskName} failed with error: ${e.message}`);
+        } finally {
+            setTimeout(retry, delay);  // Schedule next call after delay
         }
-
-    }, delay)
-
-    // async function attempt() {
-    //     try {
-    //         const result = await fn(...args);
-    //         logger.info(`Operation ${taskName} succeeded`);
-    //         return result;
-    //     } catch (error) {
-    //         if (attempts < maxRetries) {
-    //             attempts++;
-    //             logger.error(`Attempt ${taskName} failed, retrying in ${delay}ms...`);
-    //         } else {
-    //             logger.error(`All attempts ${taskName} failed`);
-    //         }
-    //     } finally {
-    //         setTimeout(attempt, delay);
-    //     }
-    // }
-
-    // await attempt();
-}
+    };
+    retry();
+};
 module.exports = executeWithRetry;
