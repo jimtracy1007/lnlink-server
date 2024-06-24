@@ -8,7 +8,6 @@ const { certFilePath } = getConfigFilePath()
 let walletInstance = null
 const getWalletInstance = function () {
     if (!walletInstance) {
-        console.log('call getWalletInstance')
         walletInstance = new WalletUnlocker({
             host: host,
             certFilePath: certFilePath

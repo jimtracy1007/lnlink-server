@@ -3,7 +3,6 @@ const SwapClient = require('./index')
 const host = process.env.GRPC_HOST
 const { isInit, getConfigFilePath } = require('../../utils/index.js')
 
-
 const getSwapClientInstance = function () {
     const { certFilePath } = getConfigFilePath();
     const { isMacaroonDecrypted, loopMacaroon } = isInit();

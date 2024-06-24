@@ -32,7 +32,7 @@ const globalInit = () => {
     logConfigInfo();
     initWrapperDb();
     listenerEvent();
-    //loopConnectPeer();
+    loopConnectPeer();
     loopRegister();
     loopSendNodeInfoToOfficial();
 }

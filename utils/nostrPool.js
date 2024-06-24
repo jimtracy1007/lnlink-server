@@ -30,7 +30,7 @@ const buildEvent = async ({ message, kind = 4, targetPubkey, privateKey, tags })
     return finalizeEvent(event, privateKey);
 }
 async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey, kind = 4, replayEventId }) {
-
+    const relay = await Relay.connect(relays[0])
     const tags = sendToNostrAddress ? [
         ["p", sendToNostrAddress],
     ] : []
@@ -44,9 +44,9 @@ async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey, k
         privateKey: robotPrivatekey,
         tags: tags,
     });
-    const publishPromises = pool.publish(relays, event);
-    await Promise.any(publishPromises)
-    return event
+    await relay.publish(event)
+    relay.close();
+    return event;
 }
 
 const queryRelaySync = (

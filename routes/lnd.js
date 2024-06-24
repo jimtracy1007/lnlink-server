@@ -30,14 +30,14 @@ const init = async function (username, password, owner, officialAddr) {
     }
     const skBuffer = generateSecretKey();
     const sk = Buffer.from(skBuffer).toString('hex')
-    const enctryptSK = encryptWrapperSK(sk)
+    //const enctryptSK = encryptWrapperSK(sk)
     const pubkey = nip19.npubEncode(getPublicKey(sk));
     const registeRobotAddr = officialAddr || REISTE_ROBOT_ADDR;
     const data = {
       username,
       owner: owner,
       nodeAddr: pubkey,
-      wrappersk: enctryptSK,
+      wrappersk: sk,
       relayUri: process.env.NOSTR_RELAY_URI,
       officialAddr: registeRobotAddr,
       registe: false
@@ -107,7 +107,7 @@ router.post('/initOwner', async function (req, res) {
     }
     const skBuffer = generateSecretKey();
     const sk = Buffer.from(skBuffer).toString('hex')
-    const enctryptSK = encryptWrapperSK(sk)
+    //const enctryptSK = encryptWrapperSK(sk)
     await setProfile({
       wrappersk: sk,
       name: username
@@ -120,7 +120,7 @@ router.post('/initOwner', async function (req, res) {
       username,
       owner: owner,
       nodeAddr: pubkey,
-      wrappersk: enctryptSK,
+      wrappersk: sk,
       relayUri: process.env.NOSTR_RELAY_URI,
       officialAddr: registeRobotAddr,
       registe: false,

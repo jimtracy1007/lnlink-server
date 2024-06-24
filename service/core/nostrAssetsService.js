@@ -252,6 +252,7 @@ const combineNodeInfoAsync = async () => {
 }
 
 const getCacheNodeInfo = async (refresh = true) => {
+    console.log('refresh', refresh);
     try {
         const cacheInfo = wrapperCache.get('nodeInfo')
         if (cacheInfo?.identity_pubkey) {
@@ -282,7 +283,7 @@ const callRegiste = async () => {
 
     const user = getLNDConfigJson();
 
-    const refInfo = await getCacheNodeInfo(false);
+    const refInfo = await getCacheNodeInfo(true);
     const nodepubkey = refInfo?.identity_pubkey
     if (!nodepubkey) {
         throw new Error('nodepubkey is null')

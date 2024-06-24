@@ -15,6 +15,6 @@ const resiter = async () => {
 }
 const loopRegister = () => {
     logger.info(`-> Start loop register node at ${dayjs().format('YYYY-MM-DD HH:mm:ss')} `);
-    executeWithRetry(resiter, [], 'register', 1, 10 * 1000, logger)
+    executeWithRetry(resiter, [], 'register', 1, 60 * 1000, logger)
 }
 module.exports = loopRegister

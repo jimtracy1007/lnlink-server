@@ -6,7 +6,8 @@ const dayjs = require('dayjs');
 const { lndMathodMap } = require('./lndService.js');
 const { getNWCList, insertEvent, getUnReplayEvents, updateEvent } = require('../db/lndSqliteService.js')
 const nwcMethodMap = require('./nwcCall.js')
-const { NWC_SUPPORT, EVENT_HANDLE_STATUS } = require('../../constants/index.js')
+const { NWC_SUPPORT, EVENT_HANDLE_STATUS } = require('../../constants/index.js');
+const { getLNDConfigJson } = require('../common/index.js');
 const pool = new SimplePool({ getTimeout: 20 * 1000 })
 const getRepayByMessage = async (message) => {
     const methodMap = lndMathodMap();
@@ -147,9 +148,8 @@ async function processSingleEvent(event, sk) {
 }
 const intervalParseEvent = async () => {
     try {
-        const { lndConfigFilePath } = getConfigFilePath();
-        const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'));
-        const sk = decyptWrapperSK(lndConfig.wrappersk);
+        const sk = getLNDConfigJson().wrappersk;
+        console.log("🚀 ~ intervalParseEvent ~ sk:", sk)
 
         while (true) {
             const unhandledEvents = await getUnReplayEvents(2);
