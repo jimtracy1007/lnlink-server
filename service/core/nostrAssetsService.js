@@ -781,6 +781,24 @@ const nstLoopOut = async (args) => {
     const loopOutRet = await swapClientService.loopOut(request)
     return loopOutRet
 }
+const nstSignMessage = async (args) => {
+    const { msg } = args
+    const lightningService = getLightningService();
+    const ret = await lightningService.signMessage({
+        msg: Buffer.from(msg),
+    })
+    return ret
+}
+const nstVerifyMessage = async (args) => {
+    const { msg, signature } = args
+    const lightningService = getLightningService();
+    const ret = await lightningService.verifyMessage({
+        msg: Buffer.from(msg),
+        signature
+    })
+    return ret
+}
+
 module.exports = {
     getWalletState,
     send,
@@ -809,5 +827,7 @@ module.exports = {
     nstGetLoopInQuote,
     nstGetLoopOutQuote,
     nstLoopIn,
-    nstLoopOut
+    nstLoopOut,
+    nstSignMessage,
+    nstVerifyMessage
 }

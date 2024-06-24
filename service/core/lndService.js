@@ -10,7 +10,7 @@ const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelLi
     getNSTClosedChannelList, nstOpenChannel, getNSTNodeConfig, wrapperInitWallet,
     nstInitWallet, nstSendCoins, nstCloseChannel, nstConnectPeer, nstUnlock,
     generateNWCStr, nstGetLoopInfo, nstBakeNode, nstRestoreNode, nstRestoreChannels, nstUnlockForce,
-    nstGetLoopInQuote, nstGetLoopOutQuote, nstLoopIn, nstLoopOut
+    nstGetLoopInQuote, nstGetLoopOutQuote, nstLoopIn, nstLoopOut, nstSignMessage, nstVerifyMessage
 } = require('./nostrAssetsService.js')
 
 
@@ -354,11 +354,26 @@ const lndMathodMap = () => {
         },
         nstloopout: async () => {
             return {
-                method: nstLoopIn,
+                method: nstLoopOut,
                 argNames: ['amt', 'dest'],
                 readonly: false
             }
         },
+        nstsignmessage: async () => {
+            return {
+                method: nstSignMessage,
+                argNames: ['msg'],
+                readonly: false
+            }
+        },
+        nstverifymessage: async () => {
+            return {
+                method: nstVerifyMessage,
+                argNames: ['msg', 'signature'],
+                readonly: false
+            }
+        },
+
         // nstgetchanneldepositaddr: async () => {
         //     return {
         //         method: getChannelDepositAddr,
@@ -397,7 +412,8 @@ const lndMathodMap = () => {
                 readonly: false
             }
 
-        }
+        },
+
     }
 }
 module.exports = {
