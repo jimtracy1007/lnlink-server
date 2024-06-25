@@ -104,10 +104,12 @@ const getNSTChannelList = async () => {
         closedChannelList
     }
 }
+const clearNodeCache = () => {
+    wrapperCache.del('nodeInfo')
+}
 const getNSTNodeInfo = async () => {
     const lndconfig = getLNDConfigJson();
-    const cacheInfo = await getCacheNodeInfo();
-    //logger.info("🚀 ~ getNSTNodeInfo ~ cacheInfo:", cacheInfo.identity_pubkey)
+    const cacheInfo = await getCacheNodeInfo(true);
     const version = packageJSON.version
     const data = {
         pubkey: cacheInfo?.identity_pubkey || lndconfig?.pubkey,
@@ -146,6 +148,7 @@ const send = async (args) => {
     const lightningService = getLightningService();
     const ret = await lightningService.sendPaymentSync({ payment_request: invoice })
     if (withinfo) {
+        clearNodeCache();
         const nodeinfo = await getNSTNodeInfo();
         ret.nodeInfo = nodeinfo
     }
@@ -189,6 +192,7 @@ const nstOpenChannel = async (args) => {
     }
 
     if (withinfo) {
+        clearNodeCache();
         const nodeinfo = await getNSTNodeInfo();
         ret.nodeInfo = nodeinfo
     }
@@ -252,7 +256,6 @@ const combineNodeInfoAsync = async () => {
 }
 
 const getCacheNodeInfo = async (refresh = true) => {
-    console.log('refresh', refresh);
     try {
         const cacheInfo = wrapperCache.get('nodeInfo')
         if (cacheInfo?.identity_pubkey) {
@@ -452,7 +455,7 @@ const nstInitWallet = async (args) => {
     if (passwordToStr && passwordToStr.length < 8) {
         throw new Error('Password length must be at least 8 characters.')
     }
-    const { lndConfigFilePath } = getConfigFilePath()
+    //const { lndConfigFilePath } = getConfigFilePath()
     const { isInitOwner, isMacaroonDecrypted } = isInit()
     if (!isInitOwner) {
         throw new Error('Please call initOwner first.')
@@ -475,6 +478,7 @@ const nstInitWallet = async (args) => {
         cipherSeedMnemonic
     }
     if (withinfo) {
+        clearNodeCache();
         ret.nodeInfo = await getNSTNodeInfo();
     }
     return ret
@@ -482,23 +486,25 @@ const nstInitWallet = async (args) => {
 
 const nstSendCoins = async (args) => {
     const { addr, amount, sat_per_vbyte, send_all, withinfo } = args
+    console.log("🚀 ~ nstSendCoins ~ addr:", addr)
     const lightningService = getLightningService();
 
-    const request = {
-        addr,
+    let req = {
+        addr: addr,
     }
     if (amount) {
-        request.amount = amount
+        req.amount = amount
     }
     if (sat_per_vbyte) {
-        request.sat_per_vbyte = sat_per_vbyte
+        req.sat_per_vbyte = Number(sat_per_vbyte)
     }
     if (send_all) {
-        request.send_all = send_all
+        req.send_all = send_all
     }
-    //logger.info('sendcoins', request)
-    const ret = await lightningService.sendCoins(request)
+    // /console.log('sendcoins---->', req)
+    const ret = await lightningService.sendCoins(req)
     if (withinfo) {
+        clearNodeCache();
         const nodeinfo = await getNSTNodeInfo();
         ret.nodeInfo = nodeinfo
     }
@@ -510,6 +516,7 @@ const nstCloseChannel = async (args) => {
     const { withinfo, ...params } = args
     const closeRet = await lightningService.closeChannel(params);
     if (withinfo) {
+        clearNodeCache();
         const nodeinfo = await getNSTNodeInfo();
         closeRet.nodeInfo = nodeinfo
     }
@@ -566,6 +573,7 @@ const nstConnectPeer = async (args) => {
     }
 
     if (withinfo) {
+        clearNodeCache();
         const nodeinfo = await getNSTNodeInfo();
         ret.nodeInfo = nodeinfo
     }
@@ -605,6 +613,7 @@ const nstUnlock = async (args) => {
         msg: 'Unlock success.'
     }
     if (withinfo) {
+        clearNodeCache();
         const nodeinfo = await getNSTNodeInfo();
         ret.nodeInfo = nodeinfo
     }
@@ -677,6 +686,7 @@ const nstBakeNode = async (args) => {
     }
     if (withinfo) {
         await sleep(3000);
+        clearNodeCache();
         const nodeinfo = await getNSTNodeInfo();
         ret.nodeInfo = nodeinfo
     }

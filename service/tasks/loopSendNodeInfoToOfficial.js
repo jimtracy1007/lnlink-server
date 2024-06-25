@@ -6,10 +6,10 @@ const { nip19 } = require('nostr-tools')
 const { getNSTNodeInfo, getWalletState } = require('../core/nostrAssetsService')
 const fs = require('fs');
 const { WALLET_STATE_CODE } = require('../../constants/index')
-const Logger = require('../../log4js.js')
+const Logger = require('../../log4js.js');
+const { getLNDConfigJson } = require('../common/index.js');
 const logger = new Logger('sendAtMsg')
 const sendAtMessage = async () => {
-
     const { lndConfigFilePath } = getConfigFilePath()
     if (!fs.existsSync(lndConfigFilePath)) {
         logger.info('Wrapper is not initialized yet')
@@ -21,19 +21,23 @@ const sendAtMessage = async () => {
         return
     }
     const nodeInfo = await getNSTNodeInfo()
-
-    const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf-8'))
-
+    const lndConfig = getLNDConfigJson()
     const to = nip19.decode(lndConfig.officialAddr).data
-    const sk = decyptWrapperSK(lndConfig.wrappersk);
+    const sk = lndConfig.wrappersk
 
     const kind = 1;
     const nodepubkey = nodeInfo?.pubkey
     const walletBalance = nodeInfo?.balance?.confirmed_balance || 0
     const openChannelList = nodeInfo?.channelList?.openChannelList || [];
     const peers = nodeInfo?.peers?.map(item => item.pub_key) || []
-    const urls = nodeInfo?.uri || ''
-    const message = `Node ${nodepubkey},\r\nWalletBalance:${walletBalance},\r\n Peers:${JSON.stringify(peers)} \r\nOpenChannelList:${JSON.stringify(openChannelList)},\r\nUrls:${urls}.\n #[0]`;
+    // const urls = nodeInfo?.uri || ''
+    const preSendMsg = {
+        nodepubkey,
+        walletBalance,
+        openChannelList,
+        peers
+    }
+    const message = ` ${Buffer.from(JSON.stringify(preSendMsg)).toString('base64')} \r\n #[0]`
 
     const sendRet = await execSendMessage({
         message,
@@ -41,6 +45,7 @@ const sendAtMessage = async () => {
         kind,
         robotPrivatekey: sk,
     })
+    logger.info(`✅ SendAtMessageToOfficial success`)
 
     return sendRet
 

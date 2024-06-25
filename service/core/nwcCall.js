@@ -41,7 +41,6 @@ const nwcMethodMap = () => {
 
             return combineResult({ result_type: 'get_info', error: { "code": "INTERNAL", "message": "getInfo error" } })
         },
-
         get_balance: async (params = {}) => {
             //msats
             try {
@@ -215,6 +214,53 @@ const nwcMethodMap = () => {
                     result_type: 'list_transactions',
                     error: { "code": "INTERNAL", "message": e.message }
                 }
+            }
+
+        },
+        sign_message: async (params = {}) => {
+            try {
+                const msg = params.msg
+                if (!msg) {
+                    throw new Error('msg is required')
+                }
+                const lightningService = getLightningService();
+                const signRet = await lightningService.signMessage({
+                    msg: Buffer.from(msg),
+                })
+                return combineResult({
+                    result_type: 'sign_message',
+                    result: {
+                        signature: signRet.signature
+                    }
+                })
+            } catch (e) {
+                return combineResult({ result_type: 'sign_message', error: { "code": "INTERNAL", "message": e.message } })
+            }
+
+        },
+        verify_message: async (params = {}) => {
+            try {
+                const { msg, signature } = params;
+                if (!msg) {
+                    throw new Error('msg is required.')
+                }
+                if (!signature) {
+                    throw new Error('signature is required.')
+                }
+                const lightningService = getLightningService();
+                const verifyRet = await lightningService.verifyMessage({
+                    msg: Buffer.from(msg),
+                    signature: signature
+                })
+                return combineResult({
+                    result_type: 'verify_message',
+                    result: {
+                        valid: verifyRet.valid,
+                        pubkey: verifyRet.pubkey
+                    }
+                })
+            } catch (e) {
+                return combineResult({ result_type: 'verify_message', error: { "code": "INTERNAL", "message": e.message } })
             }
 
         },

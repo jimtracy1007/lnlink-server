@@ -149,7 +149,7 @@ async function processSingleEvent(event, sk) {
 const intervalParseEvent = async () => {
     try {
         const sk = getLNDConfigJson().wrappersk;
-        console.log("🚀 ~ intervalParseEvent ~ sk:", sk)
+        // /console.log("🚀 ~ intervalParseEvent ~ sk:", sk)
 
         while (true) {
             const unhandledEvents = await getUnReplayEvents(2);
