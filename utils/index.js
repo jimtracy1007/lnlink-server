@@ -1,6 +1,8 @@
 const Long = require("long");
 const fs = require('fs')
 const path = require('path')
+const wrapperCache = require('./nodeCache')
+const CryptoJS = require('crypto-js')
 function isHex(str) {
   return /^[0-9A-Fa-f]+$/g.test(str);
 }
@@ -13,6 +15,9 @@ function isBase64(str) {
   } catch (err) {
     return false;
   }
+}
+function isBuffer(obj) {
+  return Buffer.isBuffer(obj)
 }
 function hexToBase64(hexStr) {
   return Buffer.from(hexStr, 'hex').toString('base64');
@@ -47,11 +52,6 @@ function convertBuffers(obj, key) {
     else {
       const result = {};
       Object.keys(obj).forEach(key => {
-        /* if ((key.includes('tx_id') || key.includes('tx_hash')) && Buffer.isBuffer(obj[key])) {
-          result[key] = bytesToTxHash(Array.from(obj[key]));
-        } else {
-        } */
-
         result[key] = convertBuffers(obj[key], key);
       });
       return result;
@@ -71,7 +71,7 @@ function convertHexObjToBase64Obj(obj) {
       }
       if (isHex(obj)) {
         const buffer = Buffer.from(obj, 'hex');
-        return buffer.toString('base64');
+        return buffer
       }
       if (isBase64(obj)) {
         return obj
@@ -132,22 +132,142 @@ const formatJson = (json) => {
 };
 
 const getConfigFilePath = () => {
-  const relativeConfigPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/lndconfig.json`) : '/wrapper/lndconfig.json';
+  const baseUrl = `../docker/volumes/${process.env.SERVICENAME}/wrapper`
+  if (!fs.existsSync(path.join(__dirname, baseUrl))) {
+    fs.mkdirSync(path.join(__dirname, baseUrl), { recursive: true });
+  }
+  const relativeConfigPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/lnNodeConfig.json`) : '/wrapper/lnNodeConfig.json';
   const relativeMacaroonPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/admin.macaroon`) : '/wrapper/admin.macaroon';
+  const loopMacaroonPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/loop.macaroon`) : '/wrapper/loop.macaroon';
   const relativeTlsCertPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/lnd/tls.cert`) : '/lnd/tls.cert';
   const lndConfigFilePath = process.env.LND_CONFIG_FILE_PATH || relativeConfigPath
   const macaroonPath = process.env.MACAROON_FILE_PATH || relativeMacaroonPath
-  const certFilePath = process.env.CERT_FILE_PATH || relativeTlsCertPath
+  const certFilePath = !!Number(process.env.NO_TLS) ? '' : (process.env.CERT_FILE_PATH || relativeTlsCertPath)
+  const channelBackupPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/channel-all.bak`) : '/wrapper/channel-all.bak'
+  const lndNodeOriginPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/lnd`) : '/lnd'
+  const targetNodeBackupPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/lnd_backup.tar.gz`) : '/wrapper/lnd_backup.tar.gz'
+  const basePath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}`) : '/'
   return {
     lndConfigFilePath,
     macaroonPath,
-    certFilePath
+    loopMacaroonPath,
+    certFilePath,
+    channelBackupPath,
+    lndNodeOriginPath,
+    targetNodeBackupPath,
+    basePath
   }
+}
+
+
+/* const getLoopFilePath = () => {
+  const loopMacaroonPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/loop/${process.env.NETWORK}/loop.macaroon`) : '/loop/${process.env.NETWORK}/loop.macaroon'
+  const loopCertfilePath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/lit/tls.cert`) : '/lit/tls.cert';
+  //const loopCertfilePath = '/Users/wjl/Documents/gamichi/2024/loop/regtest/lndclient/tls.cert';
+  return {
+    loopMacaroonPath,
+    loopCertfilePath
+  }
+} */
+const getMempoolBaseUrl = (network) => {
+  const NETWORK = network || process.env.NETWORK;
+  const baseURl = NETWORK === 'testnet' ? 'https://mempool.space/testnet/api' : 'https://mempool.space/api';
+  return baseURl
 }
 const getDbPath = () => {
   const relativeConfigPath = process.env.CUR_ENV === 'local' ? path.join(__dirname, `../docker/volumes/${process.env.SERVICENAME}/wrapper/wrapper.db`) : '/wrapper/wrapper.db';
   const dbPath = process.env.WRAPPER_DB_PATH || relativeConfigPath
   return dbPath
+}
+const isInit = () => {
+  const { lndConfigFilePath } = getConfigFilePath()
+  const isInitOwner = fs.existsSync(lndConfigFilePath)
+  const adminMacaroon = wrapperCache.get('adminMacaroon')
+  const loopMacaroon = wrapperCache.get('loopMacaroon')
+  return {
+    isInitOwner: isInitOwner,
+    isMacaroonDecrypted: adminMacaroon ? true : false,
+    adminMacaroon: adminMacaroon,
+    loopMacaroon: loopMacaroon
+  }
+}
+const aesEncrypt = (data, secret) => {
+  return CryptoJS.AES.encrypt(data, secret).toString();
+}
+
+const aesDecrypt = (cipherText, secret) => {
+  const bytes = CryptoJS.AES.decrypt(cipherText, secret);
+  const originalText = bytes.toString(CryptoJS.enc.Utf8);
+  return originalText;
+}
+
+const encryptWrapperSK = (sk, secret = 'wrapper') => {
+  return aesEncrypt(sk, secret)
+}
+const decyptWrapperSK = (cipherSk, secret = 'wrapper') => {
+  return aesDecrypt(cipherSk, secret)
+}
+const storeEnctryptAdminMacaroon = (bufferMacaroon, secret) => {
+  wrapperCache.set('adminMacaroon', bufferMacaroon);
+  const { macaroonPath } = getConfigFilePath()
+  const encryptMacarron = aesEncrypt(bufferMacaroon.toString('base64'), secret).toString()
+  fs.writeFileSync(macaroonPath, encryptMacarron)
+}
+const storeEnctryptLoopMacaroon = (bufferMacaroon, secret) => {
+  wrapperCache.set('loopMacaroon', bufferMacaroon);
+  const { loopMacaroonPath } = getConfigFilePath()
+  const encryptMacarron = aesEncrypt(bufferMacaroon.toString('base64'), secret).toString()
+  fs.writeFileSync(loopMacaroonPath, encryptMacarron)
+}
+const getMacaroon = (secret) => {
+  const { macaroonPath } = getConfigFilePath()
+  if (!fs.existsSync(macaroonPath)) {
+    return null
+  }
+  const encryptedMacaroon = fs.readFileSync(macaroonPath, 'utf8');
+  const decryptedMacaroon = aesDecrypt(encryptedMacaroon, secret);
+  return Buffer.from(decryptedMacaroon, 'base64');
+}
+const getLoopMacaroon = (secret) => {
+  const { loopMacaroonPath } = getConfigFilePath()
+  if (!fs.existsSync(loopMacaroonPath)) {
+    return null
+  }
+  const encryptedMacaroon = fs.readFileSync(loopMacaroonPath, 'utf8');
+  const decryptedMacaroon = aesDecrypt(encryptedMacaroon, secret);
+  return Buffer.from(decryptedMacaroon, 'base64');
+}
+const setCacheMacaroon = (secret) => {
+  const macaroon = getMacaroon(secret);
+  const loopMacaroon = getLoopMacaroon(secret);
+  wrapperCache.set('adminMacaroon', macaroon);
+  wrapperCache.set('loopMacaroon', loopMacaroon);
+}
+function filterParams(params) {
+
+  let requestParams = {};
+
+  for (let key in params) {
+
+    if (params[key] !== undefined) {
+
+      requestParams[key] = params[key];
+    }
+  }
+
+  return requestParams;
+}
+function caculateMemoryUsage() {
+  const data = process.memoryUsage();
+  const ret = {
+    rss: `${(data.rss / 1024 / 1024).toFixed(2)} MB`,
+    heapTotal: `${(data.heapTotal / 1024 / 1024).toFixed(2)} MB`,
+    heapUsed: `${(data.heapUsed / 1024 / 1024).toFixed(2)} MB`,
+    external: `${(data.external / 1024 / 1024).toFixed(2)} MB`,
+    arrayBuffers: `${(data.arrayBuffers / 1024 / 1024).toFixed(2)} MB`
+  };
+  console.log(ret);
+  return ret
 }
 module.exports = {
   convertBuffers,
@@ -160,5 +280,18 @@ module.exports = {
   sleep,
   formatJson,
   getConfigFilePath,
-  getDbPath
+  getDbPath,
+  getMempoolBaseUrl,
+  isInit,
+  aesEncrypt,
+  aesDecrypt,
+  storeEnctryptAdminMacaroon,
+  storeEnctryptLoopMacaroon,
+  getMacaroon,
+  setCacheMacaroon,
+  isBuffer,
+  filterParams,
+  encryptWrapperSK,
+  decyptWrapperSK,
+  caculateMemoryUsage
 }

@@ -4,6 +4,7 @@ const path = require('path')
 const { execSendMessage } = require('../../utils/nostrPool.js')
 const { nip19, nip04 } = require("nostr-tools");
 const LND = require('./index.js');
+const WalletUnlocker = require('../walletUnlocker/index.js');
 // const { convertBuffers } = require("../../utils/index.js");
 // const certFilePath = path.join(__dirname, '../../files/tls.cert');
 // const macaroonFilePath = path.join(__dirname, '../../files/admin.macaroon');
@@ -11,34 +12,51 @@ const LND = require('./index.js');
 
 const lnd = new LND({
 
-  host: 'localhost:10009',
-  macaroonFilePath: '/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/files/admin.macaroon',
-  certFilePath: '/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/docker/volumes/lightning/lnd/tls.cert'
+  host: 'jimmain.m.voltageapp.io:10009',
+  macaroonStr: '0201036c6e6402f801030a10f150efc26e7971e2a5e9a47dfb7e7c381201301a160a0761646472657373120472656164120577726974651a130a04696e666f120472656164120577726974651a170a08696e766f69636573120472656164120577726974651a210a086d616361726f6f6e120867656e6572617465120472656164120577726974651a160a076d657373616765120472656164120577726974651a170a086f6666636861696e120472656164120577726974651a160a076f6e636861696e120472656164120577726974651a140a057065657273120472656164120577726974651a180a067369676e6572120867656e65726174651204726561640000062074623ff9a69eedf190760fd593e86c2ee5adb98b530fde6bcb1590d44617346a'
+  //macaroonFilePath: '/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/docker/volumes/jim/lnd/data/chain/bitcoin/regtest/admin.macaroon',
+  //certFilePath: '/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/docker/volumes/jim/lnd/tls.cert'
+})
 
-
+const walletUnlocker = new WalletUnlocker({
+  host: 'jimmain.m.voltageapp.io:10009',
 })
 const lightningService = lnd.getLightningService();
-
-
+const walletStateService = walletUnlocker.getStateService()
+const walletUnlockService = walletUnlocker.getWalletUnlockerService()
 const testLnd = async () => {
-  const nodepubkey = `02cca4676a3d5377d7bf41b9c1f3bbef3291c5f9159ddacdd4965cb20197c49a0e`
-  const user = require('../../files/lndconfig.json')
-  const sk = user.wrappersk
-  const owner = user.wrapperOwner
-  const wrapper = user.wrapperNostrAddr
-  const name = user.username
-  const signatureRet = await lightningService.signMessage({
-    msg: Buffer.from(`${nodepubkey}_${wrapper}_${owner}_${name}`),
-  }).catch(e => {
-    console.log(e.message)
+  /*  const listMacaroonIDsRet = await lightningService.listMacaroonIDs().catch(e => { });
+   console.log("🚀 ~ testLnd ~ listMacaroonIDsRet:", listMacaroonIDsRet) */
+
+
+  /* const unlockRet = await walletUnlockService.changePassword({
+    current_password: Buffer.from('12345678'),
+    new_password: Buffer.from('12345678'),
   })
+  console.log('unlockRet', unlockRet)
+  console.log('unlockRet', Buffer.from(unlockRet?.admin_macaroon).toString('hex'));
+ */
 
-  const signature = signatureRet?.signature
-
-  const sendTo = nip19.decode('npub1ueec2ulzrd3446gveyn3dtv54cltea8ha0h64vq3w8gy644tjrnq2zktcp').data;
-  const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
-
-  console.log("🚀 ~ testLnd ~ message:", message)
+  /* const state = await walletStateService.getState();
+  console.log("🚀 ~ testLnd ~ state:", state) */
+  /*  const nodepubkey = `02cca4676a3d5377d7bf41b9c1f3bbef3291c5f9159ddacdd4965cb20197c49a0e`
+   const user = require('../../files/lnNodeConfig.json')
+   const sk = user.wrappersk
+   const owner = user.owner
+   const wrapper = user.nodeAddr
+   const name = user.username
+   const signatureRet = await lightningService.signMessage({
+     msg: Buffer.from(`${nodepubkey}_${wrapper}_${owner}_${name}`),
+   }).catch(e => {
+     console.log(e.message)
+   })
+ 
+   const signature = signatureRet?.signature
+ 
+   const sendTo = nip19.decode('npub1ueec2ulzrd3446gveyn3dtv54cltea8ha0h64vq3w8gy644tjrnq2zktcp').data;
+   const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
+ 
+   console.log("🚀 ~ testLnd ~ message:", message) */
 
 
   /*  const registerRet = await execSendMessage({
@@ -52,7 +70,7 @@ const testLnd = async () => {
    })
    console.log('registerRet', registerRet) */
 
-  const willValidMsg = Buffer.from(`${nodepubkey}_${wrapper}_${owner}_${name}`)
+  /* const willValidMsg = Buffer.from(`${nodepubkey}_${wrapper}_${owner}_${name}`)
   console.log("🚀 ~ testLnd ~ willValidMsg:", `${nodepubkey}_${wrapper}_${owner}_${name}`)
   const verifyRet = await lightningService.verifyMessage({
     msg: willValidMsg,
@@ -61,18 +79,18 @@ const testLnd = async () => {
   }).catch(e => {
     console.log(e.message)
   })
-  console.log("🚀 ~ testLnd ~ verifyRet:", verifyRet)
+  console.log("🚀 ~ testLnd ~ verifyRet:", verifyRet) */
 
 
 
   // alice node_pubkey:0236e5f29d0144bfba4425bb5d0d8a318cf1a4765af56944037e8d3d50488fbf27
   // bob node_pubkey:033bd7f4cc2269e91792c5f7b25c183f7d52c19b8e1a1da2bc936742a18b231985
 
-
-  /*  const info = await lightningService.getInfo().catch(err => {
-     console.log(err.message)
-   })
-   console.log('info', info) */
+  /* 
+    const info = await lightningService.getInfo().catch(err => {
+      console.log(err.message)
+    })
+    console.log('info', info) */
 
   /* const info = await lightningService.getNodeInfo({
     pub_key: '03837e60d6dc628b72f13d45325cb9ec0a2acfa618075e549c5191d5f0451210e4'
@@ -84,10 +102,10 @@ const testLnd = async () => {
 
 
 
-  /*   const balanceRet = await lightningService.channelBalance().catch(err => {
-      console.log(err.message)
-    })
-    console.log('balance', balanceRet) */
+  /* const balanceRet = await lightningService.channelBalance().catch(err => {
+    console.log(err.message)
+  })
+  console.log('balance', balanceRet) */
 
 
 
@@ -227,13 +245,27 @@ const testLnd = async () => {
 
   //bakeMacaroon();
   // entity-list: [onchain offchain address message peers info invoices signer macaroon uri]
-  /* const bakeMacaroonRequest = {
-    permissions: [{ entity: 'onchain', action: 'write' }, { entity: 'invoices', action: 'write' }]
+  const permissions = [
+    { entity: 'uri', action: '/looprpc.SwapClient/GetInfo' },
+    { entity: 'uri', action: '/looprpc.SwapClient/LoopOut' },
+    { entity: 'uri', action: '/looprpc.SwapClient/LoopIn' },
+    { entity: 'uri', action: '/looprpc.SwapClient/ListSwaps' },
+    { entity: 'uri', action: '/looprpc.SwapClient/SwapInfo' },
+    { entity: 'uri', action: '/looprpc.SwapClient/AbandonSwap' },
+    { entity: 'uri', action: '/looprpc.SwapClient/Monitor' },
+    { entity: 'uri', action: '/looprpc.SwapClient/LoopOutTerms' },
+    { entity: 'uri', action: '/looprpc.SwapClient/LoopOutQuote' },
+    { entity: 'uri', action: '/looprpc.SwapClient/GetLoopInTerms' },
+    { entity: 'uri', action: '/looprpc.SwapClient/GetLoopInQuote' },
+  ];
+  const bakeMacaroonRequest = {
+    permissions,
+    root_key_id: '18441921392371827000'
   };
-  const bakeMacarnoonRet = await lightningService.bakeMacaroon({ ...bakeMacaroonRequest }).catch(e => {
+  const bakeMacarnoonRet = await lightningService.bakeMacaroon(bakeMacaroonRequest).catch(e => {
     console.log(e.message)
   })
-  console.log("🚀 ~ testLnd ~ bakeMacarnoonRet:", bakeMacarnoonRet) */
+  console.log("🚀 ~ testLnd ~ bakeMacarnoonRet:", bakeMacarnoonRet)
 
   /* const listPermissionsRet = await lightningService.listPermissions().catch(e => {
     console.log(e.message)
@@ -250,5 +282,8 @@ const testLnd = async () => {
     console.log(e.message)
   })
   console.log("🚀 ~ testLnd ~ ret:", ret) */
+
+
+
 }
 testLnd();

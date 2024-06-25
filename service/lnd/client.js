@@ -7,23 +7,30 @@ const protoLightning = path.join(__dirname, '../../proto/lightning.proto')
 const walletkitProto = path.join(__dirname, '../../proto/walletkit.proto')
 const signerProto = path.join(__dirname, '../../proto/signrpc/signer.proto')
 const chainkitProto = path.join(__dirname, '../../proto/chainkit.proto')
+const protoClient = path.join(__dirname, '../../proto/looprpc/client.proto')
 const { CLIENT_TYPE } = require('../../constants/index.js')
+const loaderOptions = {
+  keepCase: true,
+  longs: String,
+  enums: String,
+  defaults: true,
+  oneofs: true,
+};
+process.env.GRPC_SSL_CIPHER_SUITES = 'HIGH+ECDSA';
+const clientCache = {};
 
 const getClient = (clientType = CLIENT_TYPE.LN, { host, macaroonFilePath, macaroonStr, certFilePath }) => {
-  const loaderOptions = {
-    keepCase: true,
-    longs: "",
-    enums: "",
-    defaults: true,
-    oneofs: true,
-  };
-  process.env.GRPC_SSL_CIPHER_SUITES = 'HIGH+ECDSA';
-  const tlsCert = certFilePath ? fs.readFileSync(certFilePath) : '';
+  const cacheKey = `${clientType}:${host}`;
+  if (clientCache[cacheKey]) {
+    return clientCache[cacheKey];
+  }
+  const tlsCert = certFilePath && fs.existsSync(certFilePath) ? fs.readFileSync(certFilePath) : '';
   const sslCreds = grpc.credentials.createSsl(tlsCert);
   if (!macaroonFilePath && !macaroonStr) {
     throw new Error('macaroonFilePath or macaroonStr is required')
   }
   const macaroon = macaroonStr ? macaroonStr : fs.readFileSync(macaroonFilePath).toString('hex');
+
   const macaroonCreds = grpc.credentials.createFromMetadataGenerator(function (args, callback) {
     let metadata = new grpc.Metadata();
     metadata.add('macaroon', macaroon);
@@ -34,7 +41,7 @@ const getClient = (clientType = CLIENT_TYPE.LN, { host, macaroonFilePath, macaro
   let client;
   switch (clientType) {
     case CLIENT_TYPE.LN:
-      const lnPackageDefinition = protoLoader.loadSync(protoLightning, loaderOptions);
+      const lnPackageDefinition = protoLoader.loadSync([protoLightning, protoClient], loaderOptions);
       const lnrpc = grpc.loadPackageDefinition(lnPackageDefinition).lnrpc;
       client = new lnrpc.Lightning(host, creds);
       break;
@@ -54,6 +61,7 @@ const getClient = (clientType = CLIENT_TYPE.LN, { host, macaroonFilePath, macaro
       client = new chainrpc.ChainKit(host, creds);
       break;
   }
+  clientCache[cacheKey] = client;
   return client
 
 }

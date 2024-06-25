@@ -1,14 +1,14 @@
 const fs = require('fs');
-const { getConfigFilePath, sleep } = require('../../utils/index.js')
-const { nip19, nip04 } = require("nostr-tools")
-const { relays, pool, execSendMessage } = require("../../utils/nostrPool.js");
+const { getConfigFilePath, sleep, decyptWrapperSK } = require('../../utils/index.js')
+const { nip19, nip04, SimplePool } = require("nostr-tools")
+const { relays, execSendMessage } = require("../../utils/nostrPool.js");
 const dayjs = require('dayjs');
 const { lndMathodMap } = require('./lndService.js');
 const { getNWCList, insertEvent, getUnReplayEvents, updateEvent } = require('../db/lndSqliteService.js')
 const nwcMethodMap = require('./nwcCall.js')
-const { NWC_SUPPORT, EVENT_HANDLE_STATUS } = require('../../constants/index.js')
-const { resiterNodeLoop } = require('./nostrAssetsService.js')
-
+const { NWC_SUPPORT, EVENT_HANDLE_STATUS } = require('../../constants/index.js');
+const { getLNDConfigJson } = require('../common/index.js');
+const pool = new SimplePool({ getTimeout: 20 * 1000 })
 const getRepayByMessage = async (message) => {
     const methodMap = lndMathodMap();
     if (message === 'show command list') {
@@ -55,6 +55,7 @@ const getRepayByMessage = async (message) => {
         return `Missing parameters, Example: ${command} ${argStr}`
     }
     let error = null
+
     const callRet = await willExecCommand.method(paramsObj).catch(e => {
         console.error('❌ ~ getRepayByMessage ~ e.message:', e.message)
         error = e.message
@@ -118,7 +119,8 @@ const parseEvent = async (event, sk) => {
             const replayProxyAddr = tags?.find(item => item?.[0] === 'a')?.[1]
             const subFrom = event.from
             const replayTo = replayProxyAddr ? replayProxyAddr : subFrom
-            const retMsg = await getRepayByMessage(decryptContent?.toLowerCase())
+            const content = decryptContent.includes('password') ? decryptContent : decryptContent?.toLowerCase()
+            const retMsg = await getRepayByMessage(content)
             if (retMsg) {
                 const replayEvent = await execSendMessage({ message: retMsg, sendToNostrAddress: replayTo, robotPrivatekey: sk, replayEventId: event.eventId })
                 const updateRetSuc = await updateEvent(event.id, { status: EVENT_HANDLE_STATUS.SUCCESS, replayEventId: replayEvent.id });
@@ -136,43 +138,18 @@ const parseEvent = async (event, sk) => {
         updateEvent(event.id, { status: EVENT_HANDLE_STATUS.ERROR, replayErr: e?.message });
     }
 }
-/* const intervalParseEvent = async () => {
-    try {
-        const { lndConfigFilePath } = getConfigFilePath()
-        const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'));
-        while (true) {
-            const sk = lndConfig.wrappersk
-            const unhandleEvent = await getUnReplayEvents(5);
-            if (unhandleEvent.length > 0) {
-                for (const event of unhandleEvent) {
-                    await parseEvent(event, sk);
-                    await sleep(500);
-                }
-            } else {
-                await sleep(500);
-            }
-        }
-    } catch (e) {
-        console.log('❌intervalParseEvent error', e.message)
-        await sleep(1000);
-        intervalParseEvent();
-    }
 
-} */
+async function processSingleEvent(event, sk) {
+    try {
+        await parseEvent(event, sk);
+    } catch (e) {
+        console.error('Error processing event:', e);
+    }
+}
 const intervalParseEvent = async () => {
     try {
-        const { lndConfigFilePath } = getConfigFilePath();
-        const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'));
-        const sk = lndConfig.wrappersk;
-
-
-        async function processSingleEvent(event) {
-            try {
-                await parseEvent(event, sk);
-            } catch (e) {
-                console.error('Error processing event:', e);
-            }
-        }
+        const sk = getLNDConfigJson().wrappersk;
+        // /console.log("🚀 ~ intervalParseEvent ~ sk:", sk)
 
         while (true) {
             const unhandledEvents = await getUnReplayEvents(2);
@@ -180,7 +157,7 @@ const intervalParseEvent = async () => {
             if (unhandledEvents.length > 0) {
                 for (const event of unhandledEvents) {
                     await sleep(300)
-                    processSingleEvent(event).catch(e => console.error('Promise error in processSingleEvent:', e));
+                    processSingleEvent(event, sk).catch(e => console.error('Promise error in processSingleEvent:', e));
                 }
             } else {
                 await sleep(500)
@@ -194,34 +171,33 @@ const intervalParseEvent = async () => {
     }
 };
 
-const getSubList = async (wrapperOwner) => {
+const getSubList = async (owner) => {
 
     const nwcList = await getNWCList().catch(e => {
         console.log('❌getNWCList error', e.message)
         return []
     })
-    const decodeOwner = nip19.decode(wrapperOwner).data
+    const decodeOwner = nip19.decode(owner).data
     const nwcPubkey = nwcList.map(item => item.pubkey);
     return [...nwcPubkey, decodeOwner]
 }
 
 const listenerEvent = async () => {
     const { lndConfigFilePath } = getConfigFilePath()
-    //const macaroonFilePath = macaroonPath
     console.log('Start listener wrapper nostr event...')
     if (!fs.existsSync(lndConfigFilePath)) {
-        console.log('You should init wallet first.');
+        console.log(`Listener wrapper nostr event fail,${lndConfigFilePath} not found`);
         console.log(`
-          click 'http://127.0.0.1:${process.env.PORT}' to init wallet
+          click 'http://127.0.0.1:${process.env.PORT}' to init wallet if you have not init wallet.
         `)
         return
     }
     const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'));
 
-    await sendInfo(lndConfig.wrappersk).catch(e => {
+    await sendInfo(decyptWrapperSK(lndConfig.wrappersk)).catch(e => {
         console.log('❌sendInfo error', e.message)
     })
-    const p = nip19.decode(lndConfig.wrapperNostrAddr).data
+    const p = nip19.decode(lndConfig.nodeAddr).data
     let h = null;
 
     const relayConnect = async () => {
@@ -231,7 +207,7 @@ const listenerEvent = async () => {
             '#p': [p]
         }], {
             onevent: async (event) => {
-                let subFromArr = await getSubList(lndConfig.wrapperOwner)
+                let subFromArr = await getSubList(lndConfig.owner)
 
                 if (subFromArr.includes(event.pubkey)) {
                     //store event
@@ -255,7 +231,6 @@ const listenerEvent = async () => {
         console.log('relayConnect error', e.message)
     });
     intervalParseEvent();
-    resiterNodeLoop();
 };
 
 

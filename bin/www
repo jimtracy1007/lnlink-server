@@ -4,7 +4,7 @@
  * Module dependencies.
  */
 var app = require('../app');
-var debug = require('debug')('taproot-api:server');
+var debug = require('debug')('lndWrapper:server');
 var http = require('http');
 
 /**

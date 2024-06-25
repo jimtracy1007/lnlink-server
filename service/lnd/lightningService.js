@@ -371,6 +371,10 @@ const lightningService = (client) => {
       });
     })
   }
+  const openChannel = (openChannelRequest) => {
+    //const request = convertHexObjToBase64Obj(openChannelRequest)
+    return client.openChannel(openChannelRequest)
+  }
   /**
    * Retrieves information about pending channels.
    *
@@ -462,7 +466,7 @@ const lightningService = (client) => {
           reject(err)
           return
         }
-        resolve(convertBuffers(response))
+        resolve(response)
       });
     })
   }
@@ -514,6 +518,52 @@ const lightningService = (client) => {
     })
   }
 
+  const fundingStateStep = (request) => {
+    return new Promise((resolve, reject) => {
+      client.fundingStateStep(request, function (err, response) {
+        if (err) {
+          reject(err)
+          return
+        }
+        resolve(convertBuffers(response))
+      });
+    })
+  }
+
+  const exportAllChannelBackups = () => {
+    return new Promise((resolve, reject) => {
+      client.exportAllChannelBackups({}, function (err, response) {
+        if (err) {
+          reject(err)
+          return
+        }
+        resolve(response)
+      });
+    })
+  }
+  const restoreChannelBackups = (request) => {
+    return new Promise((resolve, reject) => {
+      client.restoreChannelBackups(request, function (err, response) {
+        if (err) {
+          reject(err)
+          return
+        }
+        resolve(response)
+      });
+    })
+  }
+
+  const listMacaroonIDs = () => {
+    return new Promise((resolve, reject) => {
+      client.listMacaroonIDs({}, function (err, response) {
+        if (err) {
+          reject(err)
+        }
+        resolve(response)
+      });
+    })
+  }
+
   return {
     addInvoice,
     listInvoices,
@@ -529,6 +579,7 @@ const lightningService = (client) => {
     listChannels,
     getChanInfo,
     closeChannel,
+    openChannel,
     openChannelSync,
     connectPeer,
     listPeers,
@@ -541,7 +592,11 @@ const lightningService = (client) => {
     getTransactions,
     signMessage,
     verifyMessage,
-    sendCoins
+    sendCoins,
+    fundingStateStep,
+    exportAllChannelBackups,
+    restoreChannelBackups,
+    listMacaroonIDs
   }
 
 }

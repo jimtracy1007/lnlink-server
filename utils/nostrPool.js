@@ -1,9 +1,11 @@
+const ws = require('ws');
+const { SimplePool, nip04, finalizeEvent, useWebSocketImplementation, Relay } = require('nostr-tools')
 
-const { SimplePool, nip04, useWebSocketImplementation, finalizeEvent } = require('nostr-tools')
-const NSTWebsocket = require('ws');
-useWebSocketImplementation(NSTWebsocket)
+useWebSocketImplementation(ws)
 const dayjs = require("dayjs");
+const { sleep } = require('.');
 const pool = new SimplePool({ getTimeout: 20 * 1000 })
+
 let relays = [process.env.NOSTR_RELAY_URI]
 
 
@@ -28,7 +30,7 @@ const buildEvent = async ({ message, kind = 4, targetPubkey, privateKey, tags })
     return finalizeEvent(event, privateKey);
 }
 async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey, kind = 4, replayEventId }) {
-
+    const relay = await Relay.connect(relays[0])
     const tags = sendToNostrAddress ? [
         ["p", sendToNostrAddress],
     ] : []
@@ -42,13 +44,30 @@ async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey, k
         privateKey: robotPrivatekey,
         tags: tags,
     });
-    const publishPromises = pool.publish(relays, event);
-    const ret = await Promise.any(publishPromises)
-    return event
+    await relay.publish(event)
+    relay.close();
+    return event;
 }
 
+const queryRelaySync = (
+    relay,
+    filter,
+) => {
+    return new Promise(async resolve => {
+
+        const sub = relay.subscribe([filter], {
+            onevent(event) {
+                resolve(event);
+            },
+            oneose() {
+                sub.close();
+            },
+        })
+    })
+}
 
 async function execSendMessageAndReturn({ message, from, sendToNostrAddress, robotPrivatekey, kind = 4 }) {
+    const relay = await Relay.connect(relays[0])
     const tags = sendToNostrAddress ? [
         ["p", sendToNostrAddress],
         ["r", "json"]
@@ -61,24 +80,30 @@ async function execSendMessageAndReturn({ message, from, sendToNostrAddress, rob
         tags: tags,
     });
 
-    await Promise.any(pool.publish(relays, event))
 
+    await relay.publish(event)
+    await sleep(1000)
     const filter = {
         kinds: [kind],
-        since: dayjs().unix() - 500,
-        '#p': [from]
+        since: event.created_at,
+        '#p': [from],
+        '#e': [event.id],
     };
 
-    const retEvent = await pool.get([...relays], filter, { maxWait: 3000 }).catch((e) => {
+    const retEvent = await queryRelaySync(relay, filter).catch((e) => {
         console.log('e.message---->', e.message)
         return null;
     });
-
+    relay.close();
     if (!retEvent) {
         return null;
     }
     const content = retEvent.content;
-    const decryptContent = await nip04.decrypt(robotPrivatekey, sendToNostrAddress, content);
+
+    const decryptContent = await nip04.decrypt(robotPrivatekey, sendToNostrAddress, content).catch(e => {
+        console.error('decryptContent error', e.message)
+    });
+
     if (decryptContent) {
         try {
             result = JSON.parse(decryptContent);
@@ -89,7 +114,6 @@ async function execSendMessageAndReturn({ message, from, sendToNostrAddress, rob
         return result;
     }
 }
-
 
 async function setProfile({ name, wrappersk }) {
     await execSendMessage({

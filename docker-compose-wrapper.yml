@@ -1,0 +1,47 @@
+version: "3.3"
+name: ${SERVICENAME}-micro-${NETWORK}
+services:
+  wrapper:
+    environment:
+      USERID: ${USERID:-1000}
+      GROUPID: ${GROUPID:-1000}
+      SERVICENAME: ${SERVICENAME:-lightning}
+      GRPC_HOST: ${GRPC_HOST:-${SERVICENAME}-lnd:10009}
+      CERT_FILE_PATH: ${CERT_FILE_PATH:-/lnd/tls.cert}
+      MACAROON_FILE_PATH: ${MACAROON_FILE_PATH}
+      NOSTR_RELAY_URI: ${NOSTR_RELAY_URI:-wss://dev-relay.nostrassets.com}
+      NETWORK: ${NETWORK}
+      PORT: ${PORT}
+      DEBUG: ${DEBUG}
+      NOSTR_NODE_HOST: ${NOSTR_NODE_HOST}
+      NOSTR_NODE_NPUBKEY: ${NOSTR_NODE_NPUBKEY}
+      NO_TLS: ${NO_TLS:-1}
+    stop_grace_period: 2m
+    build:
+      dockerfile: ./docker/Dockerfile-wrapper
+    container_name: ${SERVICENAME}-wrapper
+    networks:
+      - wrapper_network
+    hostname: wrapper
+    restart: always
+    volumes:
+      - ${VOLUME}/${SERVICENAME}/lnd:/lnd
+      - ${VOLUME}/${SERVICENAME}/wrapper:/wrapper
+    expose:
+      - "${PORT}"
+    ports:
+      - "${PORT}:${PORT}"
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+        reservations:
+          memory: 128M
+    logging:
+      driver: "json-file"
+      options:
+        max-file: "3" # number of files or file count
+        max-size: "10m" # file size
+networks:
+  wrapper_network:
+    driver: bridge

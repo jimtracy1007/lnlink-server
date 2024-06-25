@@ -1,0 +1,64 @@
+const { getConfigFilePath, decyptWrapperSK, isHex, encryptWrapperSK } = require('../../utils/index')
+const getWalletInstance = require('../walletUnlocker/instance.js');
+const LndInstance = require('../lnd/instance.js');
+const wrapperCache = require('../../utils/nodeCache')
+const fs = require('fs');
+
+const getLNDConfigJson = () => {
+    const { lndConfigFilePath } = getConfigFilePath()
+    if (!fs.existsSync(lndConfigFilePath)) {
+        throw new Error('Wrapper is not initialized yet')
+    }
+    if (wrapperCache.get('lndConfig')) {
+        console.log('!!!Got cache lndconfig')
+        return wrapperCache.get('lndConfig')
+    }
+    console.log('!!!Read lndconfig from file')
+    let retObj = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf-8'))
+    if (retObj) {
+        if (retObj.wrappersk) {
+            retObj.wrappersk = decyptWrapperSK(retObj.wrappersk)
+        }
+        wrapperCache.set('lndConfig', retObj)
+    }
+    return retObj
+}
+const writeLNDConfig = (lndConfig) => {
+    let cloneLndConfig = { ...lndConfig }
+    const { lndConfigFilePath } = getConfigFilePath()
+    const { wrappersk } = cloneLndConfig
+    if (wrappersk) {
+        if (isHex(wrappersk)) {
+            wrapperCache.set('lndConfig', cloneLndConfig)
+            cloneLndConfig.wrappersk = encryptWrapperSK(wrappersk)
+        } else {
+            cloneLndConfig.wrappersk = wrappersk
+            wrapperCache.set('lndConfig', {
+                ...cloneLndConfig,
+                wrappersk: decyptWrapperSK(wrappersk)
+            })
+        }
+    }
+    fs.writeFileSync(lndConfigFilePath, JSON.stringify(cloneLndConfig, null, 2));
+}
+const getWalletService = () => {
+    const walletInstance = getWalletInstance();
+    const walletUnlockerService = walletInstance.getWalletUnlockerService();
+    const walletStateService = walletInstance.getStateService();
+    return { walletUnlockerService, walletStateService }
+}
+const getWalletState = async () => {
+    const { walletStateService } = getWalletService();
+    const walletState = await walletStateService.getState();
+    return walletState?.state || 0
+}
+const getLightningService = () => {
+    return LndInstance.getLightningService();
+}
+module.exports = {
+    writeLNDConfig,
+    getLNDConfigJson,
+    getWalletService,
+    getWalletState,
+    getLightningService
+}

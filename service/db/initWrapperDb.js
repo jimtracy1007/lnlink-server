@@ -41,6 +41,21 @@ const initWrapperDb = () => {
         createTime INTEGER DEFAULT (CURRENT_TIMESTAMP)
      )
     `
+    const sql_create_table_channel_pendings = `
+    CREATE TABLE IF NOT EXISTS fundingchannels (
+        id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+        channel_id TEXT,
+        capacity INTEGER,
+        local_fund_key TEXT,
+        remote_fund_key TEXT,
+        fund_addr TEXT,
+        txid TEXT,
+        tx_index INTEGER,
+        channel_point TEXT,
+        created_time INTEGER DEFAULT (CURRENT_TIMESTAMP),
+        status INTEGER DEFAULT (0)
+    )
+    `
     db.run(sql_create_table_events, function (err) {
         if (err) {
             return console.error(err.message);
@@ -55,6 +70,11 @@ const initWrapperDb = () => {
     });
 
     db.run(sql_create_table_nwcsks, function (err) {
+        if (err) {
+            return console.error(err.message);
+        }
+    })
+    db.run(sql_create_table_channel_pendings, function (err) {
         if (err) {
             return console.error(err.message);
         }
