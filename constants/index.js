@@ -52,7 +52,7 @@ const EVENT_HANDLE_STATUS = {
 }
 const REISTE_ROBOT_ADDR = "npub1me48869w43j30cfry9ayz9dsdl4gj54xppgk9krrv7g6hsq7psuqp3yusn"
 
-const NWC_SUPPORT = ['get_info', 'get_balance', 'make_invoice', 'pay_invoice']
+const NWC_SUPPORT = ['get_info', 'get_balance', 'make_invoice', 'pay_invoice', 'lookup_invoice', 'list_transactions', 'sign_message', 'verify_message']
 
 const FUNDING_CHANNEL_STATUS = {
     DELETE: -1,
