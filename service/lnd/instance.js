@@ -13,8 +13,9 @@ class LndInstance {
         if (!macaroonStr) {
             throw new Error('LndInstance Error ->macaroonStr is required.')
         }
-        console.log(`macaroonStr:${macaroonStr?.substring(0, 10)}+...`)
+        console.log(`macaroonStr:${macaroonStr?.substring(0, 5)}+...`)
         if (!LndInstance.lndInstance && macaroonStr) {
+            console.log(`start new LND instance... ${host} ${certFilePath}`)
             LndInstance.lndInstance = new LND({
                 host: host,
                 certFilePath: certFilePath,
