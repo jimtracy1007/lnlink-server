@@ -673,7 +673,7 @@ const generateNWCStr = async () => {
     const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
     const { nodeAddr } = lndConfig;
     const p = nip19.decode(nodeAddr).data
-    const relay = relays[0]
+    const relay = process.env.OFFICAL_RELAY_URI
     const skBuffer = generateSecretKey();
     const secret = Buffer.from(skBuffer).toString('hex')
     const pubkey = getPublicKey(secret);
