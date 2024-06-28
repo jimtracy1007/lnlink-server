@@ -1,9 +1,9 @@
 {
   "name": "lnd-nostr-wrapper",
-  "version": "1.1.2",
+  "version": "1.2.1",
   "private": true,
   "scripts": {
-    "start:local": "dotenv -e .env.local node ./bin/www",
+    "start:local": "dotenv -e .env.local nodemon ./bin/www",
     "start:dev": "dotenv -e .env.local.dev nodemon ./bin/www"
   },
   "dependencies": {

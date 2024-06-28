@@ -8,13 +8,17 @@ class LndInstance {
 
     static getLndInstance() {
         const { isMacaroonDecrypted, adminMacaroon } = isInit();
+
         const macaroonStr = isMacaroonDecrypted ? adminMacaroon.toString('hex') : '';
+
         if (!LndInstance.lndInstance && macaroonStr) {
+
             LndInstance.lndInstance = new LND({
                 host: host,
                 certFilePath: certFilePath,
                 macaroonStr: macaroonStr,
             });
+
         }
         return LndInstance.lndInstance;
     }
