@@ -65,7 +65,7 @@ const queryRelaySync = (
 }
 
 async function execSendMessageAndReturn({ message, from, sendToNostrAddress, robotPrivatekey, kind = 4 }) {
-    const relay = await Relay.connect(relays[0])
+    //const relay = await Relay.connect(relays[0])
     const tags = sendToNostrAddress ? [
         ["p", sendToNostrAddress],
         ["r", "json"]
@@ -79,7 +79,7 @@ async function execSendMessageAndReturn({ message, from, sendToNostrAddress, rob
     });
 
 
-    await relay.publish(event)
+    await Promise.any(pool.publish(relays, event))
     await sleep(1000)
     const filter = {
         kinds: [kind],
@@ -88,11 +88,11 @@ async function execSendMessageAndReturn({ message, from, sendToNostrAddress, rob
         '#e': [event.id],
     };
 
-    const retEvent = await queryRelaySync(relay, filter).catch((e) => {
+    const retEvent = await pool.get(relays, filter).catch((e) => {
         console.log('e.message---->', e.message)
         return null;
     });
-    relay.close();
+
     if (!retEvent) {
         return null;
     }
@@ -101,6 +101,7 @@ async function execSendMessageAndReturn({ message, from, sendToNostrAddress, rob
     const decryptContent = await nip04.decrypt(robotPrivatekey, sendToNostrAddress, content).catch(e => {
         console.error('decryptContent error', e.message)
     });
+    //console.log('decryptContent', decryptContent)
 
     if (decryptContent) {
         try {

@@ -353,7 +353,7 @@ const registerNode = async () => {
             break;
         }
         registerRet = await callRegiste().catch(e => {
-            logger.info(`❌Register node err--->${e.message}`)
+            logger.warn(`Register node err--->${e.message}`)
         });
         logger.info("🚀 ~ registerNode ~ registerRet:", registerRet)
         if (registerRet && registerRet?.code !== 500) {
@@ -420,11 +420,8 @@ const bakeLoopMacaroon = async (secret) => {
 const wrapperInitWallet = async (args) => {
     const { walletUnlockerService } = getWalletService();
     const { wallet_password, cipher_seed_mnemonic } = args
-
     if (!cipher_seed_mnemonic) {
         const genSeedRet = await walletUnlockerService.genSeed({
-        }).catch(e => {
-            logger.info('🚀-->', e.message)
         })
         if (genSeedRet?.cipher_seed_mnemonic) {
             const seedMnemonic = genSeedRet?.cipher_seed_mnemonic
@@ -433,14 +430,17 @@ const wrapperInitWallet = async (args) => {
     } else {
         wrapperCache.set('cipherSeedMnemonic', cipher_seed_mnemonic)
     }
-
+    const seed = wrapperCache.get('cipherSeedMnemonic')
+    if (!seed) {
+        throw new Error('Get seed error.')
+    }
     const ret = await walletUnlockerService.initWallet({
         wallet_password: Buffer.from(wallet_password),
-        cipher_seed_mnemonic: wrapperCache.get('cipherSeedMnemonic'),
+        cipher_seed_mnemonic: seed,
         stateless_init: process.env.DEBUG == 'true' ? false : true
     })
+    logger.info(`Call initWallet RPC response ->macaroon length:${ret?.admin_macaroon?.length}`)
     if (ret?.admin_macaroon) {
-
         storeEnctryptAdminMacaroon(ret?.admin_macaroon, wallet_password)
         if (process.env.NETWORK === 'mainnet') {
             bakeLoopMacaroon(wallet_password)
