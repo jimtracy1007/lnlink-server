@@ -19,7 +19,6 @@ const loaderOptions = {
 process.env.GRPC_SSL_CIPHER_SUITES = 'HIGH+ECDSA';
 const clientCache = {};
 const getClient = (clientType, { host, certFilePath }) => {
-  console.log("🚀 ~ getClient ~ host:", host)
   const cacheKey = `${clientType}:${host}`;
   if (clientCache[cacheKey]) {
     return clientCache[cacheKey];
