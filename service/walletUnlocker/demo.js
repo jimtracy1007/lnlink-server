@@ -8,7 +8,7 @@ const certFilePath = './tls.cert'
 
 
 const walletUnlocker = new WalletUnlocker({
-  host: 'og001-lnfi.t.voltageapp.io:10009',
+  host: 'og40000-lnfi.t.voltageapp.io:10009',
   certFilePath: certFilePath
 })
 //const lightningService = lnd.getLightningService();
