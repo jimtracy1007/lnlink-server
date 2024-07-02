@@ -212,14 +212,14 @@ const getNSTNodeConfig = async () => {
 const combineNodeInfoAsync = async () => {
     let retInfo = {};
     try {
-        const { isMacaroonDecrypted } = isInit();
         const walletService = getWalletService();
         const walletState = await walletService.walletStateService.getState()
-
         let state = walletState?.state
         retInfo = {
             state: state
         }
+        const { isMacaroonDecrypted } = isInit();
+
         if (state > WALLET_STATE_CODE.UNLOCKED) {
             if (!isMacaroonDecrypted) {
                 state = WALLET_STATE_CODE.LOCKED
