@@ -2,6 +2,7 @@ const executeWithRetry = async (fn, args = [], taskName, maxRetries = 0, delay =
     const retry = async () => {
         try {
             await fn(...args);
+            logger.info(`✅ Attempt ${taskName} succeeded`);
         } catch (e) {
             logger.warn(`Attempt ${taskName} failed with: ${e.message}, retrying in ${delay / 1000} seconds`);
         } finally {

@@ -236,8 +236,6 @@ const listenerEvent = async () => {
                         });
                         console.log(`🚀 ~ onevent:${event.id} ~store ${ret > 0 ? 'success' : 'failed'}:`)
                     }
-                } else {
-                    console.log(`Ping at ${dayjs().format('YYYY-MM-DD HH:mm:ss')} success`)
                 }
             },
             onclose: (reason) => {
@@ -253,7 +251,7 @@ const listenerEvent = async () => {
     await relayConnect().catch(e => {
         console.log('relayConnect error', e.message)
     });
-    executeWithRetry(intervalPing, [], 'intervalPing', 1, 20 * 1000, logger)
+    executeWithRetry(intervalPing, [], 'intervalPing', 1, 40 * 1000, logger)
     intervalParseEvent();
 };
 
