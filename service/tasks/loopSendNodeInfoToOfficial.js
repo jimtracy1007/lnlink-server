@@ -12,12 +12,12 @@ const logger = new Logger('sendAtMsg')
 const sendAtMessage = async () => {
     const { lndConfigFilePath } = getConfigFilePath()
     if (!fs.existsSync(lndConfigFilePath)) {
-        logger.info('Wrapper is not initialized yet')
+        logger.warn('Wrapper is not initialized yet.lndConfigFilePath not exist.')
         return
     }
     const state = await getWalletState();
     if (state !== WALLET_STATE_CODE.SERVER_ACTIVE) {
-        logger.info('LND is not server-active yet.')
+        logger.warn(`LND is not server-active yet.Currnet state is:${state}`)
         return
     }
     const nodeInfo = await getNSTNodeInfo()

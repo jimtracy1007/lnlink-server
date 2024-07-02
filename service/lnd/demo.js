@@ -12,19 +12,22 @@ const WalletUnlocker = require('../walletUnlocker/index.js');
 
 const lnd = new LND({
 
-  host: 'jimmain.m.voltageapp.io:10009',
-  macaroonStr: '0201036c6e6402f801030a10f150efc26e7971e2a5e9a47dfb7e7c381201301a160a0761646472657373120472656164120577726974651a130a04696e666f120472656164120577726974651a170a08696e766f69636573120472656164120577726974651a210a086d616361726f6f6e120867656e6572617465120472656164120577726974651a160a076d657373616765120472656164120577726974651a170a086f6666636861696e120472656164120577726974651a160a076f6e636861696e120472656164120577726974651a140a057065657273120472656164120577726974651a180a067369676e6572120867656e65726174651204726561640000062074623ff9a69eedf190760fd593e86c2ee5adb98b530fde6bcb1590d44617346a'
+  host: 'wjljim.m.voltageapp.io',
+  macaroonStr: '0201036c6e6402f801030a104444084c5322fa5f7507b289ebe3bd371201301a160a0761646472657373120472656164120577726974651a130a04696e666f120472656164120577726974651a170a08696e766f69636573120472656164120577726974651a210a086d616361726f6f6e120867656e6572617465120472656164120577726974651a160a076d657373616765120472656164120577726974651a170a086f6666636861696e120472656164120577726974651a160a076f6e636861696e120472656164120577726974651a140a057065657273120472656164120577726974651a180a067369676e6572120867656e65726174651204726561640000062062898502feecbdbc99f470c4a01ed8817aef66e5894f621dc1000d389d66881b'
   //macaroonFilePath: '/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/docker/volumes/jim/lnd/data/chain/bitcoin/regtest/admin.macaroon',
   //certFilePath: '/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/docker/volumes/jim/lnd/tls.cert'
 })
 
 const walletUnlocker = new WalletUnlocker({
-  host: 'jimmain.m.voltageapp.io:10009',
+  host: 'wjljim.m.voltageapp.io',
 })
 const lightningService = lnd.getLightningService();
 const walletStateService = walletUnlocker.getStateService()
 const walletUnlockService = walletUnlocker.getWalletUnlockerService()
 const testLnd = async () => {
+  const state = await walletStateService.getState();
+  console.log("🚀 ~ testLnd ~ state:", state)
+
   /*  const listMacaroonIDsRet = await lightningService.listMacaroonIDs().catch(e => { });
    console.log("🚀 ~ testLnd ~ listMacaroonIDsRet:", listMacaroonIDsRet) */
 
@@ -86,8 +89,8 @@ const testLnd = async () => {
   // alice node_pubkey:0236e5f29d0144bfba4425bb5d0d8a318cf1a4765af56944037e8d3d50488fbf27
   // bob node_pubkey:033bd7f4cc2269e91792c5f7b25c183f7d52c19b8e1a1da2bc936742a18b231985
 
-  /* 
-    const info = await lightningService.getInfo().catch(err => {
+
+  /*   const info = await lightningService.getInfo().catch(err => {
       console.log(err.message)
     })
     console.log('info', info) */
@@ -245,7 +248,7 @@ const testLnd = async () => {
 
   //bakeMacaroon();
   // entity-list: [onchain offchain address message peers info invoices signer macaroon uri]
-  const permissions = [
+  /* const permissions = [
     { entity: 'uri', action: '/looprpc.SwapClient/GetInfo' },
     { entity: 'uri', action: '/looprpc.SwapClient/LoopOut' },
     { entity: 'uri', action: '/looprpc.SwapClient/LoopIn' },
@@ -265,7 +268,7 @@ const testLnd = async () => {
   const bakeMacarnoonRet = await lightningService.bakeMacaroon(bakeMacaroonRequest).catch(e => {
     console.log(e.message)
   })
-  console.log("🚀 ~ testLnd ~ bakeMacarnoonRet:", bakeMacarnoonRet)
+  console.log("🚀 ~ testLnd ~ bakeMacarnoonRet:", bakeMacarnoonRet) */
 
   /* const listPermissionsRet = await lightningService.listPermissions().catch(e => {
     console.log(e.message)

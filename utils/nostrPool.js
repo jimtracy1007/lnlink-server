@@ -1,6 +1,6 @@
 const ws = require('ws');
-const { SimplePool, nip04, finalizeEvent, useWebSocketImplementation, Relay } = require('nostr-tools')
-
+const { nip04, finalizeEvent, SimplePool, useWebSocketImplementation, Relay } = require('nostr-tools')
+// const SimplePool = require('./customePool.js')
 useWebSocketImplementation(ws)
 const dayjs = require("dayjs");
 const { sleep } = require('.');
@@ -14,7 +14,7 @@ const buildEvent = async ({ message, kind = 4, targetPubkey, privateKey, tags })
         throw new Error("No message provided.");
     }
     let ciphertext = "";
-    if (kind === 4 && targetPubkey || kind === 23195) {
+    if (kind === 4 && targetPubkey || kind === 23195 || kind === 24133) {
         ciphertext = await nip04.encrypt(privateKey, targetPubkey, message);
     } else {
         ciphertext = message;
@@ -30,7 +30,6 @@ const buildEvent = async ({ message, kind = 4, targetPubkey, privateKey, tags })
     return finalizeEvent(event, privateKey);
 }
 async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey, kind = 4, replayEventId }) {
-    const relay = await Relay.connect(relays[0])
     const tags = sendToNostrAddress ? [
         ["p", sendToNostrAddress],
     ] : []
@@ -44,30 +43,51 @@ async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey, k
         privateKey: robotPrivatekey,
         tags: tags,
     });
-    await relay.publish(event)
-    relay.close();
+    await Promise.any(pool.publish(relays, event))
     return event;
 }
 
-const queryRelaySync = (
-    relay,
-    filter,
-) => {
-    return new Promise(async resolve => {
-
-        const sub = relay.subscribe([filter], {
+const queryRelaySync = (relay, filter, timeout = 1500) => {
+    return new Promise((resolve, reject) => {
+        let sub;
+        let timeoutId;
+        sub = relay.subscribe([filter], {
             onevent(event) {
+                clearTimeout(timeoutId);
+                sub.close();
+                relay.openSubs.clear();
+                relay.openEventPublishes.clear();
+                relay.openCountRequests.clear();
+                sub = null;
                 resolve(event);
             },
             oneose() {
-                sub.close();
-            },
-        })
-    })
-}
+                sub?.close();
+                timeoutId = setTimeout(() => {
 
-async function execSendMessageAndReturn({ message, from, sendToNostrAddress, robotPrivatekey, kind = 4 }) {
-    const relay = await Relay.connect(relays[0])
+                    clearTimeout(timeoutId);
+                    reject(new Error('timeout'));
+                }, timeout);
+
+            },
+        });
+
+    });
+};
+/* let relay;
+const getConnectedRelay = async () => {
+    if (relay) {
+        console.log('relay.connected', relay.connected)
+        if (relay.connected) {
+            return relay
+        } else {
+            relay = await Relay.connect(relays[0]);
+        }
+    }
+    relay = await Relay.connect(relays[0]);
+} */
+async function execSendMessageAndReturn({ message, from, sendToNostrAddress, robotPrivatekey, kind = 4, isWaitReturn = true }) {
+    const relay = await Relay.connect(relays[0]);
     const tags = sendToNostrAddress ? [
         ["p", sendToNostrAddress],
         ["r", "json"]
@@ -80,8 +100,15 @@ async function execSendMessageAndReturn({ message, from, sendToNostrAddress, rob
         tags: tags,
     });
 
-
     await relay.publish(event)
+
+    //await Promise.any(pool.publish(relays, event))
+    if (!isWaitReturn) {
+        relay?.close();
+        return {
+            code: 0
+        }
+    }
     await sleep(1000)
     const filter = {
         kinds: [kind],
@@ -90,11 +117,18 @@ async function execSendMessageAndReturn({ message, from, sendToNostrAddress, rob
         '#e': [event.id],
     };
 
+    /* const retEvent = await pool.get(relays, filter).catch((e) => {
+        console.log('e.message---->', e.message)
+        return null;
+    }); */
     const retEvent = await queryRelaySync(relay, filter).catch((e) => {
         console.log('e.message---->', e.message)
         return null;
     });
-    relay.close();
+
+    relay?.close();
+    // relay = null;
+
     if (!retEvent) {
         return null;
     }

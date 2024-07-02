@@ -8,14 +8,20 @@ class LndInstance {
 
     static getLndInstance() {
         const { isMacaroonDecrypted, adminMacaroon } = isInit();
+
         const macaroonStr = isMacaroonDecrypted ? adminMacaroon.toString('hex') : '';
+        if (!macaroonStr) {
+            throw new Error('LndInstance Error ->macaroonStr is required.')
+        }
         if (!LndInstance.lndInstance && macaroonStr) {
+            console.log(`start new LND instance... ${host} ${certFilePath}`)
             LndInstance.lndInstance = new LND({
                 host: host,
                 certFilePath: certFilePath,
                 macaroonStr: macaroonStr,
             });
         }
+
         return LndInstance.lndInstance;
     }
 

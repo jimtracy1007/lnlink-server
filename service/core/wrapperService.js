@@ -1,14 +1,17 @@
 const fs = require('fs');
 const { getConfigFilePath, sleep, decyptWrapperSK } = require('../../utils/index.js')
-const { nip19, nip04, SimplePool } = require("nostr-tools")
-const { relays, execSendMessage } = require("../../utils/nostrPool.js");
+const { nip19, nip04 } = require("nostr-tools")
+const { relays, execSendMessage, pool } = require("../../utils/nostrPool.js");
 const dayjs = require('dayjs');
 const { lndMathodMap } = require('./lndService.js');
 const { getNWCList, insertEvent, getUnReplayEvents, updateEvent } = require('../db/lndSqliteService.js')
 const nwcMethodMap = require('./nwcCall.js')
 const { NWC_SUPPORT, EVENT_HANDLE_STATUS } = require('../../constants/index.js');
 const { getLNDConfigJson } = require('../common/index.js');
-const pool = new SimplePool({ getTimeout: 20 * 1000 })
+const executeWithRetry = require('../../utils/executeWithRetry.js')
+const Logger = require('../../log4js.js')
+const logger = new Logger('default')
+// const pool = new SimplePool({ getTimeout: 20 * 1000 })
 const getRepayByMessage = async (message) => {
     const methodMap = lndMathodMap();
     if (message === 'show command list') {
@@ -181,6 +184,22 @@ const getSubList = async (owner) => {
     const nwcPubkey = nwcList.map(item => item.pubkey);
     return [...nwcPubkey, decodeOwner]
 }
+// todo
+const intervalPing = async () => {
+    try {
+        const lndConfig = getLNDConfigJson();
+        const sk = lndConfig.wrappersk
+        const to = nip19.decode(lndConfig.nodeAddr).data
+        await execSendMessage({
+            message: 'ping',
+            kind: 24133,
+            robotPrivatekey: sk,
+            sendToNostrAddress: to
+        })
+    } catch (e) {
+        console.log('❌intervalPing error', e.message)
+    }
+}
 
 const listenerEvent = async () => {
     const { lndConfigFilePath } = getConfigFilePath()
@@ -192,29 +211,31 @@ const listenerEvent = async () => {
         `)
         return
     }
-    const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'));
+    const lndConfig = getLNDConfigJson();
 
-    await sendInfo(decyptWrapperSK(lndConfig.wrappersk)).catch(e => {
+    await sendInfo(lndConfig.wrappersk).catch(e => {
         console.log('❌sendInfo error', e.message)
     })
     const p = nip19.decode(lndConfig.nodeAddr).data
+
     let h = null;
 
     const relayConnect = async () => {
         h = pool.subscribeMany([...relays], [{
-            kinds: [4, 23194],
+            kinds: [4, 23194, 24133],
             since: dayjs().unix(),
-            '#p': [p]
+            '#p': [p],
         }], {
             onevent: async (event) => {
-                let subFromArr = await getSubList(lndConfig.owner)
+                if (event.kind === 4 || event.kind === 23194) {
+                    let subFromArr = await getSubList(lndConfig.owner)
 
-                if (subFromArr.includes(event.pubkey)) {
-                    //store event
-                    const ret = await insertEvent(event).catch(e => {
-                        console.error(`❌insertEvent ${event.id} error`, e.message)
-                    });
-                    console.log(`🚀 ~ onevent:${event.id} ~store ${ret > 0 ? 'success' : 'failed'}:`)
+                    if (subFromArr.includes(event.pubkey)) {
+                        const ret = await insertEvent(event).catch(e => {
+                            console.error(`❌insertEvent ${event.id} error`, e.message)
+                        });
+                        console.log(`🚀 ~ onevent:${event.id} ~store ${ret > 0 ? 'success' : 'failed'}:`)
+                    }
                 }
             },
             onclose: (reason) => {
@@ -230,6 +251,7 @@ const listenerEvent = async () => {
     await relayConnect().catch(e => {
         console.log('relayConnect error', e.message)
     });
+    executeWithRetry(intervalPing, [], 'intervalPing', 1, 40 * 1000, logger)
     intervalParseEvent();
 };
 

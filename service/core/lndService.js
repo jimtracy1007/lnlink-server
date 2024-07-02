@@ -7,7 +7,7 @@ const { getLightningService, getWalletService } = require('../common/index.js');
 //const { WALLET_STATE } = require('../../constants/index.js');
 // /const { getConfigFilePath } = require('../../utils/index.js')
 const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelList,
-    getNSTClosedChannelList, nstOpenChannel, getNSTNodeConfig, wrapperInitWallet,
+    getNSTClosedChannelList, nstOpenChannel, getNSTNodeConfig, nstGenseed,
     nstInitWallet, nstSendCoins, nstCloseChannel, nstConnectPeer, nstUnlock,
     generateNWCStr, nstGetLoopInfo, nstBakeNode, nstRestoreNode, nstRestoreChannels, nstUnlockForce,
     nstGetLoopInQuote, nstGetLoopOutQuote, nstLoopIn, nstLoopOut, nstSignMessage, nstVerifyMessage
@@ -29,35 +29,8 @@ const withCheckWallet = (method) => {
     }
 }
 
-// const wrapperStop = async () => {
-//     await lightningService().stopDaemon()
-//     return { msg: 'Stop success. You can run lnd unlock to unlock an existing wallet,or lnd changepassword to change password of an existing wallet' }
-// }
-
-// const wrapperChangePasword = async (args) => {
-//     const { current_password, new_password } = args
-//     const ret = await getWalletUnlockService().changePassword({
-//         current_password: Buffer.from(current_password),
-//         new_password: Buffer.from(new_password)
-//     })
-//     if (ret?.admin_macaroon) {
-//         wrapperCache.set('adminMacaroon', ret.admin_macaroon)
-//     }
-//     return {
-//         ...ret,
-//         msg: 'Change password success.'
-//     }
-// }
-
 const lndMathodMap = () => {
     return {
-        initwallet: async () => {
-            return {
-                method: wrapperInitWallet,
-                argNames: ['wallet_password'],
-                readonly: false
-            }
-        },
         unlock: async () => {
             return {
                 method: nstUnlock,
@@ -72,34 +45,7 @@ const lndMathodMap = () => {
                 readonly: false
             }
         },
-        // changepassword: async () => {
-        //     return {
-        //         method: wrapperChangePasword,
-        //         argNames: ['current_password', 'new_password'],
-        //         readonly: false
-        //     }
-        // },
-        // walletstate: async () => {
-        //     return {
-        //         method: wrapperState,
-        //         argNames: [],
-        //         readonly: true
-        //     }
-        // },
-        // stop: withCheckWallet(() => {
-        //     return {
-        //         method: wrapperStop,
-        //         argNames: [],
-        //         readonly: false
-        //     }
-        // }),
-        // getinfo: withCheckWallet(() => {
-        //     return {
-        //         method: lightningService().getInfo,
-        //         argNames: [],
-        //         readonly: true
-        //     }
-        // }),
+
         getchaninfo: withCheckWallet(() => {
             return {
                 method: getLightningService().getChanInfo,
@@ -303,10 +249,17 @@ const lndMathodMap = () => {
                 readonly: true
             }
         },
+        nstgenseed: async () => {
+            return {
+                method: nstGenseed,
+                argNames: [],
+                readonly: false
+            }
+        },
         nstinitwallet: async () => {
             return {
                 method: nstInitWallet,
-                argNames: [],
+                argNames: ['password', 'withinfo', 'cipher_seed_mnemonic'],
                 readonly: false
             }
         },

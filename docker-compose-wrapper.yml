@@ -16,12 +16,13 @@ services:
       NOSTR_NODE_HOST: ${NOSTR_NODE_HOST}
       NOSTR_NODE_NPUBKEY: ${NOSTR_NODE_NPUBKEY}
       NO_TLS: ${NO_TLS:-1}
+      OFFICAL_RELAY_URI: ${OFFICAL_RELAY_URI:-wss://relay.nostrassets.com}
     stop_grace_period: 2m
     build:
       dockerfile: ./docker/Dockerfile-wrapper
     container_name: ${SERVICENAME}-wrapper
     networks:
-      - wrapper_network
+      - ln_node_network
     hostname: wrapper
     restart: always
     volumes:
@@ -43,5 +44,5 @@ services:
         max-file: "3" # number of files or file count
         max-size: "10m" # file size
 networks:
-  wrapper_network:
-    driver: bridge
+  ln_node_network:
+    external: true

@@ -10,7 +10,6 @@ const getLNDConfigJson = () => {
         throw new Error('Wrapper is not initialized yet')
     }
     if (wrapperCache.get('lndConfig')) {
-        console.log('!!!Got cache lndconfig')
         return wrapperCache.get('lndConfig')
     }
     console.log('!!!Read lndconfig from file')

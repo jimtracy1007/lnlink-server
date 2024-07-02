@@ -19,16 +19,16 @@ const connectPeer = async () => {
     }
 
     if (!fs.existsSync(lndConfigFilePath)) {
-        logger.info('Wrapper is not initialized yet')
+        logger.warn('Wrapper is not initialized yet, lndConfigFilePath not exist.')
         throw new Error('Wrapper is not initialized yet')
     } else {
         let walletStateService = getWalletInstance().getStateService();
         const walletState = await walletStateService.getState();
         if (walletState?.state === 4 && isMacaroonDecrypted) {
-            let lightningService = getLightningService();
             const isConnected = await isConnectPeer({});
-            logger.info("✅ loopConnectPeer ~ isConnected:", !!isConnected)
+            logger.info(`✅ loopConnectPeer ~ isConnected:${!!isConnected}`)
             if (!isConnected) {
+                let lightningService = getLightningService();
                 await lightningService.connectPeer({
                     addr: {
                         pubkey: NODE_PUBKEY,
