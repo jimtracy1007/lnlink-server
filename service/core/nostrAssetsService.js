@@ -262,6 +262,7 @@ const combineNodeInfoAsync = async () => {
             ...retInfo,
             state
         }
+        logger.info(`✅combineNodeInfoAsync success--->${retInfo.state}`)
 
         return retInfo
     } catch (e) {
