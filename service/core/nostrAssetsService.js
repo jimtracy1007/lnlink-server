@@ -76,6 +76,10 @@ const getNSTChannelList = async () => {
     }
     const lightningService = getLightningService();
     const rets = await Promise.allSettled([getOpenedChannelList(), lightningService.pendingChannels({}), getNSTClosedChannelList()])
+    const errors = rets?.filter(p => p.status === 'rejected')?.map(p => p.reason);
+    if (errors && errors.length > 0) {
+        logger.error(`getNSTChannelList ~ errors:${JSON.stringify(errors)}`)
+    }
     const channelList = rets[0].value
     const channelPendingListRet = rets[1].value
     const closedChannelList = rets[2].value
@@ -212,14 +216,10 @@ const getNSTNodeConfig = async () => {
 const combineNodeInfoAsync = async () => {
     let retInfo = {};
     try {
-        const { isMacaroonDecrypted } = isInit();
         const walletService = getWalletService();
         const walletState = await walletService.walletStateService.getState()
-
         let state = walletState?.state
-        retInfo = {
-            state: state
-        }
+        logger.info(`combineNodeInfoAsync ~ state:${state}`)
         if (state > WALLET_STATE_CODE.UNLOCKED) {
             if (!isMacaroonDecrypted) {
                 state = WALLET_STATE_CODE.LOCKED
@@ -235,6 +235,10 @@ const combineNodeInfoAsync = async () => {
                 const balance = ret[1].value
                 const retListpeers = ret[2].value
                 logger.info(`🚀 ~ Listpeers:${retListpeers?.peers?.map(item => item.pub_key)}`);
+                const errors = ret?.filter(p => p.status === 'rejected')?.map(p => p.reason);
+                if (errors && errors.length > 0) {
+                    logger.error(`combineNodeInfoAsync ~ errors:${JSON.stringify(errors)}`)
+                }
                 retInfo = {
                     ...retInfo,
                     balance,
@@ -246,6 +250,11 @@ const combineNodeInfoAsync = async () => {
                 const balance = ret[0].value
                 const retListpeers = ret[1].value
                 logger.info(`🚀 ~ Listpeers:${retListpeers?.peers?.map(item => item.pub_key)}`);
+                const errors = ret?.filter(p => p.status === 'rejected')?.map(p => p.reason);
+                if (errors && errors.length > 0) {
+                    logger.error(`combineNodeInfoAsync ~ errors:${JSON.stringify(errors)}`)
+                }
+
                 retInfo = {
                     ...retInfo,
                     balance,
@@ -262,6 +271,7 @@ const combineNodeInfoAsync = async () => {
             ...retInfo,
             state
         }
+        logger.info(`✅combineNodeInfoAsync success--->${retInfo.state}`)
 
         return retInfo
     } catch (e) {
