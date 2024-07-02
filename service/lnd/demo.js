@@ -19,7 +19,7 @@ const lnd = new LND({
 })
 
 const walletUnlocker = new WalletUnlocker({
-  host: 'wjljim.m.voltageapp.io',
+  host: 'og30023-lnfi.m.voltageapp.io:10009',
 })
 const lightningService = lnd.getLightningService();
 const walletStateService = walletUnlocker.getStateService()
