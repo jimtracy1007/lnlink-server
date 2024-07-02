@@ -26,14 +26,15 @@ const logConfigInfo = () => {
     console.log('LN_CONFIG:', CONFIG)
 }
 const globalInit = () => {
-    /*  if (process.env.CUR_ENV === 'local') {
-         setCacheMacaroon('12345678')
-     } */
+    if (process.env.CUR_ENV === 'local') {
+        setCacheMacaroon('12345678')
+    }
     logConfigInfo();
     initWrapperDb();
     listenerEvent();
     loopConnectPeer();
-    loopRegister();
     loopSendNodeInfoToOfficial();
+    loopRegister();
+
 }
 module.exports = globalInit

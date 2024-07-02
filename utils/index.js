@@ -186,7 +186,7 @@ const isInit = () => {
   const loopMacaroon = wrapperCache.get('loopMacaroon')
   return {
     isInitOwner: isInitOwner,
-    isMacaroonDecrypted: adminMacaroon ? true : false,
+    isMacaroonDecrypted: adminMacaroon?.toString('hex') ? true : false,
     adminMacaroon: adminMacaroon,
     loopMacaroon: loopMacaroon
   }
