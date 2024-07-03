@@ -218,6 +218,7 @@ const combineNodeInfoAsync = async () => {
     try {
         const walletService = getWalletService();
         const walletState = await walletService.walletStateService.getState()
+        const { isMacaroonDecrypted } = isInit();
         let state = walletState?.state
         logger.info(`combineNodeInfoAsync ~ state:${state}`)
         if (state > WALLET_STATE_CODE.UNLOCKED) {
