@@ -347,6 +347,7 @@ const callRegiste = async () => {
     }).catch(e => {
         logger.info(`❌resite err,${e.message}`)
     })
+    console.log('🚀 ~ callRegiste ~ registerRet:', registerRet);
     if (registerRet?.code === 0) {
         if (!user.registe) {
             user.registe = true
