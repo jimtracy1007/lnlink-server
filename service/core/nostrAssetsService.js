@@ -276,7 +276,6 @@ const combineNodeInfoAsync = async () => {
         return retInfo
     } catch (e) {
         logger.info(`❌combineNodeInfo err--->${e.message}`)
-        return retInfo
     }
 
 }
@@ -305,20 +304,20 @@ const getCacheNodeInfo = async (refresh = true) => {
 
 
 const callRegiste = async () => {
-    const user = getLNDConfigJson();
-    const walletState = await getWalletState();
-    logger.info(`Current Wallet State:${walletState}`)
-
     const { isMacaroonDecrypted } = isInit();
     if (!isMacaroonDecrypted) {
         throw new Error('Macaroon is not init.')
     }
+    const walletState = await getWalletState();
+
+    logger.info(`Current Wallet State:${walletState}`)
     if (walletState < WALLET_STATE_CODE.RPC_ACTIVE || walletState === WALLET_STATE_CODE.WAITING_TO_START) {
         throw new Error('Wallet not ready or locked');
     }
 
-
-    const refInfo = await getCacheNodeInfo(false)
+    const user = getLNDConfigJson();
+    const lightningService = getLightningService()
+    const refInfo = await getCacheNodeInfo()
     const nodepubkey = refInfo?.identity_pubkey
     if (!nodepubkey) {
         throw new Error('nodepubkey is null')
@@ -329,16 +328,11 @@ const callRegiste = async () => {
     const name = user.username
     const msgStr = `${nodepubkey}_${wrapper}_${owner}_${name}`
 
-    let signature = wrapperCache.get('signRegiste');
-    if (!signature) {
-        console.log('signature not in cache.')
-        const lightningService = getLightningService()
-        const signatureRet = await lightningService.signMessage({
-            msg: Buffer.from(msgStr),
-        })
-        signature = signatureRet?.signature
-        wrapperCache.set('signRegiste', signature)
-    }
+
+    const signatureRet = await lightningService.signMessage({
+        msg: Buffer.from(msgStr),
+    })
+    const signature = signatureRet?.signature
 
     const sendTo = nip19.decode(user.officialAddr).data;
     const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
@@ -348,24 +342,22 @@ const callRegiste = async () => {
         sendToNostrAddress: sendTo,
         robotPrivatekey: sk,
         kind: 4,
-        from: nip19.decode(wrapper).data,
-        isWaitReturn: !wrapperCache.get('hasRegistered')
+        from: nip19.decode(wrapper).data
     }).catch(e => {
-        logger.error(`❌resite err,${e.message}`)
+        logger.info(`❌resite err,${e.message}`)
     })
     if (registerRet?.code === 0) {
-        logger.info(`✅ Register node success`)
         if (!user.registe) {
             user.registe = true
             user.pubkey = nodepubkey
             writeLNDConfig(user)
             wrapperCache.set('hasRegistered', true)
         }
-    } else {
-        logger.error(`❌ Register node err:${registerRet?.data}`)
+
     }
     return registerRet
 }
+
 const registerNode = async () => {
     let callTimes = 0;
     let registerRet = null
