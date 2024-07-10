@@ -8,7 +8,8 @@ const CLIENT_TYPE = {
     STATE: 3,
     WALLET_KIT: 4,
     SINGER: 5,
-    CHANIN_KIT: 6
+    CHANIN_KIT: 6,
+    TAPRPC: 7,
 }
 const WALLET_STATE = {
     0: {
