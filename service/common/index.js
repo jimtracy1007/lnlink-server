@@ -1,6 +1,7 @@
 const { getConfigFilePath, decyptWrapperSK, isHex, encryptWrapperSK } = require('../../utils/index')
 const getWalletInstance = require('../walletUnlocker/instance.js');
 const LndInstance = require('../lnd/instance.js');
+const TaprootAssetsInstance = require('../taprootAssets/instance.js');
 const wrapperCache = require('../../utils/nodeCache')
 const fs = require('fs');
 const { WALLET_STATE_CODE } = require('../../constants/index.js');
@@ -56,9 +57,12 @@ const getLightningService = () => {
     return LndInstance.getLightningService();
 }
 
+const getTprService = () => {
+    return TaprootAssetsInstance.getTaprootAssetService();
+}
 const checkWalletState = async (expectState = WALLET_STATE_CODE.SERVER_ACTIVE) => {
     const state = await getWalletState();
-    if (state !== expectState) {
+    if (state < expectState) {
         throw new Error(`LND is not server-active yet.Currnet state is:${state}`)
     }
     return true
@@ -77,6 +81,7 @@ module.exports = {
     getWalletService,
     getWalletState,
     getLightningService,
+    getTprService,
     checkWalletState,
     checkTprEnabled
 }

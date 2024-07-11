@@ -186,11 +186,13 @@ const isInit = () => {
   const isInitOwner = fs.existsSync(lndConfigFilePath)
   const adminMacaroon = wrapperCache.get('adminMacaroon')
   const loopMacaroon = wrapperCache.get('loopMacaroon')
+  const taprootMacaroon = wrapperCache.get('taprootMacaroon')
   return {
     isInitOwner: isInitOwner,
     isMacaroonDecrypted: adminMacaroon?.toString('hex') ? true : false,
-    adminMacaroon: adminMacaroon,
-    loopMacaroon: loopMacaroon
+    adminMacaroon: adminMacaroon?.toString('hex') ? adminMacaroon : '',
+    loopMacaroon: loopMacaroon?.toString('hex') ? loopMacaroon : '',
+    taprootMacaroon: taprootMacaroon?.toString('hex') ? taprootMacaroon : ''
   }
 }
 const aesEncrypt = (data, secret) => {
@@ -256,8 +258,11 @@ const getLoopMacaroon = (secret) => {
 }
 const setCacheMacaroon = (secret) => {
   const macaroon = getMacaroon(secret);
+
   const loopMacaroon = getLoopMacaroon(secret);
+
   const taprootMacaroon = getTaprMacaroon(secret);
+
   wrapperCache.set('adminMacaroon', macaroon);
   wrapperCache.set('loopMacaroon', loopMacaroon);
   wrapperCache.set('taprootMacaroon', taprootMacaroon);

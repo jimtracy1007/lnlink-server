@@ -1,14 +1,15 @@
-const { getLightningService, checkWalletState, checkTprEnabled } = require('../common/index.js')
+const { getTprService, getLightningService, checkWalletState, checkTprEnabled } = require('../common/index.js')
 const { storeEnctryptTaprMacaroon } = require('../../utils/index.js')
 const { WALLET_STATE_CODE } = require('../../constants/index.js')
 const bakeTaprootMacaroon = async (args) => {
+    const checkStateRet = await checkWalletState(WALLET_STATE_CODE.SERVER_ACTIVE);
     const { secret } = args
+
     if (!secret) {
         throw new Error("secret is required.")
     }
-    const checkStateRet = await checkWalletState(WALLET_STATE_CODE.SERVER_ACTIVE);
-    const lightningService = getLightningService();
     if (checkStateRet) {
+        const lightningService = getLightningService();
         const permissions = [
             { entity: 'uri', action: '/taprpc.TaprootAssets/GetInfo' },
             { entity: 'uri', action: '/taprpc.TaprootAssets/ListBalances' },
@@ -30,13 +31,13 @@ const bakeTaprootMacaroon = async (args) => {
         if (bakeMacarnoonRet?.macaroon) {
             const bufferBakeMacaroon = Buffer.from(bakeMacarnoonRet?.macaroon, 'hex')
             console.log("🚀 ~ bakeTaprootMacaroon ~ bufferBakeMacaroon:", bufferBakeMacaroon?.length)
-            storeEnctryptTaprMacaroon(bufferBakeMacaroon, secret)
+            storeEnctryptTaprMacaroon(bufferBakeMacaroon, '' + secret)
             return {
-                taprootAssetsEnabled: true,
+                enabled: true,
             }
         }
         return {
-            taprootAssetsEnabled: false,
+            enabled: false,
         }
     }
 }
@@ -56,28 +57,29 @@ const withChecks = (fn) => async (...args) => {
     }
 };
 const newTprAddr = withChecks(async (args) => {
-    const lightningService = getLightningService();
+    const tprService = getTprService();
     const { asset_id, amt } = args;
-    const retNewAddr = await lightningService.newAddr({
-        asset_id,
-        amt
+    const retNewAddr = await tprService.newAddr({
+        asset_id: Buffer.from(asset_id, 'hex'),
+        amt: Number(amt)
     })
     return retNewAddr
 })
 
 const listTprBalances = withChecks(async (args) => {
-    const lightningService = getLightningService();
+    const tprService = getTprService();
     const { asset_id } = args;
-    const retListBalances = await lightningService.listBalances({
-        asset_id
+    const retListBalances = await tprService.listBalances({
+        asset_id: Boolean(asset_id),
+        //asset_filter: Buffer.from(asset_id, 'hex')
     });
     return retListBalances?.asset_balances
 })
 
 const sendTprAsset = withChecks(async (args) => {
-    const lightningService = getLightningService();
+    const tprService = getTprService();
     const { tap_addrs, fee_rate } = args;
-    const retSendAsset = await lightningService.sendAsset({
+    const retSendAsset = await tprService.sendAsset({
         tap_addrs, fee_rate
     })
     return retSendAsset
