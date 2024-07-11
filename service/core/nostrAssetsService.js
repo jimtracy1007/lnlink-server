@@ -1,9 +1,9 @@
-const { getWalletService, getWalletState, getLightningService, writeLNDConfig, getLNDConfigJson } = require('../common/index.js')
+const { getWalletService, getWalletState, getLightningService, writeLNDConfig, getLNDConfigJson, checkWalletState } = require('../common/index.js')
 const getSwapClientInstance = require('../loop/instance.js')
 const fs = require('fs');
 const path = require('path');
 const { nip19, nip04, generateSecretKey, getPublicKey } = require('nostr-tools')
-const { getConfigFilePath, sleep, isInit, storeEnctryptAdminMacaroon, filterParams, setCacheMacaroon, storeEnctryptLoopMacaroon, decyptWrapperSK } = require('../../utils/index.js')
+const { getConfigFilePath, sleep, isInit, storeEnctryptAdminMacaroon, filterParams, setCacheMacaroon, storeEnctryptLoopMacaroon, decyptWrapperSK, storeEnctryptTaprMacaroon } = require('../../utils/index.js')
 const { execSendMessageAndReturn, relays } = require('../../utils/nostrPool.js');
 const { WALLET_STATE_CODE } = require('../../constants/index.js')
 const packageJSON = require('../../package.json');
@@ -432,6 +432,7 @@ const bakeLoopMacaroon = async (secret) => {
     }
 
 }
+
 
 const wrapperInitWallet = async (args) => {
     const { walletUnlockerService } = getWalletService();

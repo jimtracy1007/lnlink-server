@@ -1,0 +1,85 @@
+const { getLightningService, checkWalletState, checkTprEnabled } = require('../common/index.js')
+const { storeEnctryptTaprMacaroon } = require('../../utils/index.js')
+const { WALLET_STATE_CODE } = require('../../constants/index.js')
+const bakeTaprootMacaroon = async (args) => {
+    const { secret } = args
+    if (!secret) {
+        throw new Error("secret is required.")
+    }
+    const checkStateRet = await checkWalletState(WALLET_STATE_CODE.SERVER_ACTIVE);
+    const lightningService = getLightningService();
+    if (checkStateRet) {
+        const permissions = [
+            { entity: 'uri', action: '/taprpc.TaprootAssets/GetInfo' },
+            { entity: 'uri', action: '/taprpc.TaprootAssets/ListBalances' },
+            { entity: 'uri', action: '/taprpc.TaprootAssets/NewAddr' },
+            { entity: 'uri', action: '/taprpc.TaprootAssets/DecodeAddr' },
+            { entity: 'uri', action: '/taprpc.TaprootAssets/SendAsset' },
+            { entity: 'uri', action: '/taprpc.TaprootAssets/ListAssets' },
+            { entity: 'uri', action: '/taprpc.TaprootAssets/FetchAssetMeta' },
+            { entity: 'uri', action: '/taprpc.TaprootAssets/QueryAddrs' },
+            { entity: 'uri', action: '/taprpc.TaprootAssets/AddrReceives' },
+            { entity: 'uri', action: '/taprpc.TaprootAssets/ListUtxos' }
+        ];
+        const bakeMacaroonRequest = {
+            permissions,
+            root_key_id: '18441921392371827000'
+        };
+
+        const bakeMacarnoonRet = await lightningService.bakeMacaroon(bakeMacaroonRequest);
+        if (bakeMacarnoonRet?.macaroon) {
+            const bufferBakeMacaroon = Buffer.from(bakeMacarnoonRet?.macaroon, 'hex')
+            console.log("🚀 ~ bakeTaprootMacaroon ~ bufferBakeMacaroon:", bufferBakeMacaroon?.length)
+            storeEnctryptTaprMacaroon(bufferBakeMacaroon, secret)
+            return {
+                taprootAssetsEnabled: true,
+            }
+        }
+        return {
+            taprootAssetsEnabled: false,
+        }
+    }
+}
+
+const withChecks = (fn) => async (...args) => {
+    const checkTprEnabledRet = await checkTprEnabled();
+    const checkStateRet = await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE);
+    if (checkTprEnabledRet && checkStateRet) {
+        return await fn(...args);
+    } else {
+        if (!checkTprEnabledRet) {
+            throw new Error("TaprootAssets not enabled");
+        }
+        if (!checkStateRet) {
+            throw new Error("Wallet state is not active");
+        }
+    }
+};
+const newTprAddr = withChecks(async (args) => {
+    const lightningService = getLightningService();
+    const { asset_id, amt } = args;
+    const retNewAddr = await lightningService.newAddr({
+        asset_id,
+        amt
+    })
+    return retNewAddr
+})
+
+const listTprBalances = withChecks(async (args) => {
+    const lightningService = getLightningService();
+    const { asset_id } = args;
+    const retListBalances = await lightningService.listBalances({
+        asset_id
+    });
+    return retListBalances?.asset_balances
+})
+
+const sendTprAsset = withChecks(async (args) => {
+    const lightningService = getLightningService();
+    const { tap_addrs, fee_rate } = args;
+    const retSendAsset = await lightningService.sendAsset({
+        tap_addrs, fee_rate
+    })
+    return retSendAsset
+})
+module.exports = { bakeTaprootMacaroon, newTprAddr, listTprBalances, sendTprAsset }

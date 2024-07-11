@@ -1,12 +1,12 @@
-const { listenerEvent } = require('../core/wrapperService')
+const { listenerEvent: listenerNostrEvent } = require('../core/wrapperService')
 const initWrapperDb = require('../db/initWrapperDb')
 const loopConnectPeer = require('./loopConnectPeer')
 const { setCacheMacaroon } = require('../../utils/index')
 const loopRegister = require('./loopRegister')
 const loopSendNodeInfoToOfficial = require('./loopSendNodeInfoToOfficial')
-
+const { listenerBakeTaprootEvent } = require('./initCustomEvent')
 const { getLNDConfigJson } = require('../common/index')
-
+//const wrapperEvent = require('../../utils/wrapperEvent')
 const logConfigInfo = () => {
     let lndConfig = null
     try {
@@ -26,15 +26,18 @@ const logConfigInfo = () => {
     console.log('LN_CONFIG:', CONFIG)
 }
 const globalInit = () => {
-    if (process.env.CUR_ENV === 'local') {
-        setCacheMacaroon('12345678')
-    }
+    // if (process.env.CUR_ENV === 'local') {
+    //     setCacheMacaroon('12345678')
+    // }
     logConfigInfo();
     initWrapperDb();
-    listenerEvent();
+    listenerNostrEvent();
     loopConnectPeer();
     loopSendNodeInfoToOfficial();
     loopRegister();
-
+    listenerBakeTaprootEvent();
+    // setTimeout(() => {
+    //     wrapperEvent.emit('bakeTaproot', '12345678');
+    // }, 5000)
 }
 module.exports = globalInit
