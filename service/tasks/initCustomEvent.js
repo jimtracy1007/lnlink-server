@@ -2,15 +2,20 @@ const wrapperEvent = require('../../utils/wrapperEvent')
 const { terminateableRetryExecute } = require('../../utils/executeWithRetry')
 const Logger = require('../../log4js.js')
 const logger = new Logger('default')
-const fn = async () => {
-    console.log('fn-----')
-    throw new Error('fn error')
-}
+const { bakeTaprootMacaroon } = require('../core/nostrTprService.js')
+const { bakeLoopMacaroon } = require('../core/nostrAssetsService.js')
 const listenerBakeTaprootEvent = () => {
-    console.log('✅ Start listenerBakeTaprootEvent')
-    wrapperEvent.on('bakeTaproot', async (bufferMacaroon) => {
-        console.log('bakeTaproot event', bufferMacaroon)
-        terminateableRetryExecute(fn, [], 'bakeTaproot', 0, 5000, logger)
+    wrapperEvent.on('bakeTaprMacaroon', async (password) => {
+        console.log('✅ Start listener BakeTaprootEvent')
+        terminateableRetryExecute(bakeTaprootMacaroon, { origin_secret: password }, 'bakeTaproot', 0, 5000, logger)
+    })
+}
+const listenerBakeLoopEvent = () => {
+    wrapperEvent.on('bakeLoopMacaroon', async (password) => {
+        console.log('✅ Start listener BakeLoopEvent')
+        terminateableRetryExecute(bakeLoopMacaroon, { origin_secret: password }, 'bakeTaproot', 0, 5000, logger)
+
+
     })
 }
 module.exports = { listenerBakeTaprootEvent }

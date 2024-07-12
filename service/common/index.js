@@ -5,7 +5,7 @@ const TaprootAssetsInstance = require('../taprootAssets/instance.js');
 const wrapperCache = require('../../utils/nodeCache')
 const fs = require('fs');
 const { WALLET_STATE_CODE } = require('../../constants/index.js');
-
+const { nip04, getPublicKey } = require('nostr-tools')
 const getLNDConfigJson = () => {
     const { lndConfigFilePath } = getConfigFilePath()
     if (!fs.existsSync(lndConfigFilePath)) {
@@ -75,6 +75,13 @@ const checkTprEnabled = async () => {
     return true
 }
 
+const decryptNostrString = async (enctryptStr) => {
+    let lndConfig = getLNDConfigJson();
+    const sk = lndConfig.wrappersk
+    const from = getPublicKey(getPublicKey(sk))
+    const decodeStr = await nip04.decrypt(sk, from, enctryptStr)
+    return '' + decodeStr
+}
 module.exports = {
     writeLNDConfig,
     getLNDConfigJson,
@@ -83,5 +90,6 @@ module.exports = {
     getLightningService,
     getTprService,
     checkWalletState,
-    checkTprEnabled
+    checkTprEnabled,
+    decryptNostrString
 }

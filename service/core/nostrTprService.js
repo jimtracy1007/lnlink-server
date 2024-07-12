@@ -1,13 +1,15 @@
-const { getTprService, getLightningService, checkWalletState, checkTprEnabled } = require('../common/index.js')
+const { getTprService, getLightningService, checkWalletState, checkTprEnabled, decryptNostrString } = require('../common/index.js')
 const { storeEnctryptTaprMacaroon } = require('../../utils/index.js')
 const { WALLET_STATE_CODE } = require('../../constants/index.js')
 const bakeTaprootMacaroon = async (args) => {
-    const checkStateRet = await checkWalletState(WALLET_STATE_CODE.SERVER_ACTIVE);
-    const { secret } = args
+    const checkStateRet = await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE);
+    const { secret, origin_secret } = args
 
-    if (!secret) {
+    if (!secret && !origin_secret) {
         throw new Error("secret is required.")
     }
+    const password = origin_secret ? origin_secret : await decryptNostrString(secret);
+
     if (checkStateRet) {
         const lightningService = getLightningService();
         const permissions = [
@@ -31,7 +33,7 @@ const bakeTaprootMacaroon = async (args) => {
         if (bakeMacarnoonRet?.macaroon) {
             const bufferBakeMacaroon = Buffer.from(bakeMacarnoonRet?.macaroon, 'hex')
             console.log("🚀 ~ bakeTaprootMacaroon ~ bufferBakeMacaroon:", bufferBakeMacaroon?.length)
-            storeEnctryptTaprMacaroon(bufferBakeMacaroon, '' + secret)
+            storeEnctryptTaprMacaroon(bufferBakeMacaroon, '' + password)
             return {
                 enabled: true,
             }
@@ -84,4 +86,10 @@ const sendTprAsset = withChecks(async (args) => {
     })
     return retSendAsset
 })
-module.exports = { bakeTaprootMacaroon, newTprAddr, listTprBalances, sendTprAsset }
+
+const getTprInfo = withChecks(async () => {
+    const tprService = getTprService();
+    const retGetInfo = await tprService.getInfo();
+    return retGetInfo
+})
+module.exports = { bakeTaprootMacaroon, newTprAddr, listTprBalances, sendTprAsset, getTprInfo }

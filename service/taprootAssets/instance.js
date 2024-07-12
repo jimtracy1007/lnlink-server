@@ -9,7 +9,7 @@ class TaprootAssetsInstance {
         const { taprootMacaroon } = isInit();
         const macaroonStr = taprootMacaroon?.toString('hex');
         if (!macaroonStr) {
-            throw new Error('TaprootAssetsInstance Error ->macaroonStr is required.')
+            throw new Error('TaprootAssets not available')
         }
         if (!TaprootAssetsInstance.instance) {
             TaprootAssetsInstance.instance = new TaprootAsset({

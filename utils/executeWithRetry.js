@@ -12,14 +12,15 @@ const executeWithRetry = async (fn, args = [], taskName, maxRetries = 0, delay =
     };
     retry();
 };
-const terminateableRetryExecute = async (fn, args = [], taskName, maxRetries = 0, delay = 60 * 1000, logger) => {
+const terminateableRetryExecute = async (fn, args, taskName, maxRetries = 0, delay = 60 * 1000, logger) => {
     if (timersMap.has(taskName)) {
         clearTimeout(timersMap.get(taskName));
         timersMap.delete(taskName);
     }
+    console.log('timersMap-------->:', args);
     const retry = async (attempt = 1) => {
         try {
-            await fn(...args);
+            Array.isArray(args) ? await fn(...args) : await fn(args);
             logger.info(`✅ Attempt ${taskName} succeeded`);
         } catch (e) {
             logger.warn(`Attempt ${taskName} failed with: ${e.message}, retrying in ${delay / 1000} seconds`);

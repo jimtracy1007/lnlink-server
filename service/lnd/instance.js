@@ -11,7 +11,7 @@ class LndInstance {
 
         const macaroonStr = isMacaroonDecrypted ? adminMacaroon.toString('hex') : '';
         if (!macaroonStr) {
-            throw new Error('LndInstance Error ->macaroonStr is required.')
+            throw new Error('Lnd service not available.')
         }
         if (!LndInstance.lndInstance && macaroonStr) {
             console.log(`start new LND instance... ${host} ${certFilePath}`)

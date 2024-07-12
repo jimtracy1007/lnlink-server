@@ -10,10 +10,10 @@ const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelLi
     getNSTClosedChannelList, nstOpenChannel, getNSTNodeConfig, nstGenseed,
     nstInitWallet, nstSendCoins, nstCloseChannel, nstConnectPeer, nstUnlock,
     generateNWCStr, nstGetLoopInfo, nstBakeNode, nstRestoreNode, nstRestoreChannels, nstUnlockForce,
-    nstGetLoopInQuote, nstGetLoopOutQuote, nstLoopIn, nstLoopOut, nstSignMessage, nstVerifyMessage
+    nstGetLoopInQuote, nstGetLoopOutQuote, nstLoopIn, nstLoopOut, nstSignMessage, nstVerifyMessage, bakeLoopMacaroon
 } = require('./nostrAssetsService.js')
 
-const { newTprAddr, bakeTaprootMacaroon, listTprBalances, sendTprAsset } = require('./nostrTprService.js')
+const { newTprAddr, bakeTaprootMacaroon, listTprBalances, sendTprAsset, getTprInfo } = require('./nostrTprService.js')
 
 const checkWallet = async () => {
     const { walletStateService } = getWalletService();
@@ -277,6 +277,13 @@ const lndMathodMap = () => {
                 readonly: true
             }
         },
+        nstenableloop: async () => {
+            return {
+                method: bakeLoopMacaroon,
+                argNames: ['secret', 'origin_secret'],
+                readonly: false
+            }
+        },
         nstgetloopinfo: async () => {
             return {
                 method: nstGetLoopInfo,
@@ -369,8 +376,15 @@ const lndMathodMap = () => {
         nstenabletpr: async () => {
             return {
                 method: bakeTaprootMacaroon,
-                argNames: ['secret'],
+                argNames: ['secret', 'origin_secret'],
                 readonly: false
+            }
+        },
+        nsttprinfo: async () => {
+            return {
+                method: getTprInfo,
+                argNames: [],
+                readonly: true
             }
         },
         nsttprbalances: async () => {
@@ -384,6 +398,13 @@ const lndMathodMap = () => {
             return {
                 method: newTprAddr,
                 argNames: ['asset_id', 'amt'],
+                readonly: false
+            }
+        },
+        nstsendtprasset: async () => {
+            return {
+                method: sendTprAsset,
+                argNames: ['tap_addrs', 'fee_rate'],
                 readonly: false
             }
         },
