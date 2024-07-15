@@ -480,8 +480,8 @@ const nstGenseed = async (args) => {
     throw new Error('Get seed error.')
 }
 const nstInitWallet = async (args) => {
-    const { password, withinfo, cipher_seed_mnemonic } = args
-    if (!password) {
+    const { password, withinfo, cipher_seed_mnemonic, origin_password } = args
+    if (!password && !origin_password) {
         throw new Error('Password is null.')
     }
     let passwordToStr = '';
@@ -489,10 +489,12 @@ const nstInitWallet = async (args) => {
     let lndConfig = getLNDConfigJson();
     const sk = lndConfig.wrappersk
     const from = getPublicKey(getPublicKey(sk))
-
-    const decodeWalletPassword = await nip04.decrypt(sk, from, password)
-    passwordToStr = decodeWalletPassword.toString()
-
+    if (password) {
+        const decodeWalletPassword = await nip04.decrypt(sk, from, password)
+        passwordToStr = decodeWalletPassword.toString()
+    } else {
+        passwordToStr = origin_password
+    }
 
     if (cipher_seed_mnemonic) {
         seed = JSON.parse(await nip04.decrypt(sk, from, cipher_seed_mnemonic))
