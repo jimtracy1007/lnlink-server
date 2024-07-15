@@ -1,0 +1,66 @@
+version: "3.3"
+name: lnfi-regtest
+services:
+  lit:
+    image: lightninglabs/lightning-terminal:v0.13.0-alpha
+    container_name: regtest-lit
+    volumes:
+      - ./docker/volumes/lit:/root/.lit
+      - ./docker/volumes/lnd:/root/.lnd
+      - ./docker/volumes/loop:/root/.loop
+      - ./docker/volumes/tapd:/root/.tapd
+    expose:
+      - "8443"
+      - "8442"
+      - "10009"
+      - "10010"
+      - "10029"
+    ports:
+      - "8443:8443"
+      - "8442:8442"
+      - "10009:10009"
+      - "10010:10010"
+      - "10029:10029"
+    command:
+      - "lightning-terminal"
+      - "--httpslisten=0.0.0.0:8443"
+      - "--insecure-httplisten=0.0.0.0:8442"
+      - "--uipassword=password"
+      - "--network=regtest"
+
+      - "--lnd-mode=integrated"
+      - "--lnd.bitcoin.active"
+      - "--lnd.bitcoin.node=bitcoind"
+      - "--lnd.alias=lnfi"
+      - "--lnd.externalip=127.0.0.1"
+      - "--lnd.rpclisten=0.0.0.0:10009"
+      - "--lnd.listen=0.0.0.0:9735"
+      - "--lnd.debuglevel=debug"
+      - "--lnd.bitcoind.rpchost=192.168.0.247:18443"
+      - "--lnd.bitcoind.rpcuser=polaruser"
+      - "--lnd.bitcoind.rpcpass=polarpass"
+      - "--lnd.bitcoind.zmqpubrawblock=tcp://192.168.0.247:28334"
+      - "--lnd.bitcoind.zmqpubrawtx=tcp://192.168.0.247:29335"
+      # - "--lnd.tor.active"
+      # - "--lnd.tor.skip-proxy-for-clearnet-targets"
+      # - "--lnd.tor.v3"
+
+      - "--autopilot.disable"
+
+      - "--taproot-assets-mode=integrated"
+      - "--taproot-assets.rpclisten=0.0.0.0:10029"
+      # - "--taproot-assets.restlisten=0.0.0.0:8089"
+      # - "--taproot-assets.tapddir=/root/.tapd"
+      # - "--taproot-assets.tlscertpath=/root/.tapd/tls.cert"
+      # - "--taproot-assets.tlskeypath=/root/.tapd/tls.key"
+      # - "--taproot-assets.logdir=/root/.tapd/logs"
+      # - "--taproot-assets.maxlogfiles=3"
+      # - "--taproot-assets.maxlogfilesize=10"
+
+      # - "--loop.network=${NETWORK}"
+      # - "--loop.tlsautorefresh"
+      # - "--loop.server.host=loopserver:11009"
+      # - "--loop.server.notls"
+networks:
+  lnfi_network:
+    external: true
