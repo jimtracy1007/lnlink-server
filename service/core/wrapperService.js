@@ -3,16 +3,16 @@ const { getConfigFilePath, sleep, decyptWrapperSK } = require('../../utils/index
 const { nip19, nip04 } = require("nostr-tools")
 const { relays, execSendMessage, pool } = require("../../utils/nostrPool.js");
 const dayjs = require('dayjs');
-const { lndMathodMap } = require('./lndService.js');
+const { lndMathodMap } = require('./lndCmdService.js');
 const { getNWCList, insertEvent, getUnReplayEvents, updateEvent } = require('../db/lndSqliteService.js')
-const nwcMethodMap = require('./nwcCall.js')
+const nwcMethodMap = require('./nwcCallService.js')
 const { NWC_SUPPORT, EVENT_HANDLE_STATUS } = require('../../constants/index.js');
 const { getLNDConfigJson } = require('../common/index.js');
-const executeWithRetry = require('../../utils/executeWithRetry.js')
+const { executeWithRetry } = require('../../utils/executeWithRetry.js')
 const Logger = require('../../log4js.js')
 const logger = new Logger('default')
 // const pool = new SimplePool({ getTimeout: 20 * 1000 })
-const getRepayByMessage = async (message) => {
+const getReplyByMessage = async (message) => {
     const methodMap = lndMathodMap();
     if (message === 'show command list') {
         const allCommandList = Object.keys(methodMap).map(item => `lnd ${item}`);
@@ -40,6 +40,7 @@ const getRepayByMessage = async (message) => {
         }
         return acc;
     }, {});
+
     let willExecCommand = null;
     try {
         willExecCommand = await methodMap[command]()
@@ -60,7 +61,7 @@ const getRepayByMessage = async (message) => {
     let error = null
 
     const callRet = await willExecCommand.method(paramsObj).catch(e => {
-        console.error('❌ ~ getRepayByMessage ~ e.message:', e.message)
+        console.error('❌ ~ getReplyByMessage ~ e.message:', e.message)
         error = e.message
     })
     if (error) {
@@ -123,7 +124,7 @@ const parseEvent = async (event, sk) => {
             const subFrom = event.from
             const replayTo = replayProxyAddr ? replayProxyAddr : subFrom
             const content = decryptContent.includes('password') ? decryptContent : decryptContent?.toLowerCase()
-            const retMsg = await getRepayByMessage(content)
+            const retMsg = await getReplyByMessage(content)
             if (retMsg) {
                 const replayEvent = await execSendMessage({ message: retMsg, sendToNostrAddress: replayTo, robotPrivatekey: sk, replayEventId: event.eventId })
                 const updateRetSuc = await updateEvent(event.id, { status: EVENT_HANDLE_STATUS.SUCCESS, replayEventId: replayEvent.id });

@@ -1,14 +1,14 @@
-const { getWalletService, getWalletState, getLightningService, writeLNDConfig, getLNDConfigJson } = require('../common/index.js')
+const { getWalletService, getWalletState, getLightningService, writeLNDConfig, getLNDConfigJson, checkWalletState, decryptNostrString } = require('../common/index.js')
 const getSwapClientInstance = require('../loop/instance.js')
 const fs = require('fs');
 const path = require('path');
 const { nip19, nip04, generateSecretKey, getPublicKey } = require('nostr-tools')
-const { getConfigFilePath, sleep, isInit, storeEnctryptAdminMacaroon, filterParams, setCacheMacaroon, storeEnctryptLoopMacaroon, decyptWrapperSK } = require('../../utils/index.js')
+const { getConfigFilePath, sleep, isInit, storeEnctryptAdminMacaroon, filterParams, setCacheMacaroon, storeEnctryptLoopMacaroon, decyptWrapperSK, storeEnctryptTaprMacaroon } = require('../../utils/index.js')
 const { execSendMessageAndReturn, relays } = require('../../utils/nostrPool.js');
 const { WALLET_STATE_CODE } = require('../../constants/index.js')
 const packageJSON = require('../../package.json');
 const { insertNWC, getPendingChannel } = require('../db/lndSqliteService.js')
-
+const wrapperEvent = require('../../utils/wrapperEvent.js')
 const wrapperCache = require('../../utils/nodeCache.js')
 const exec = require('child_process').exec;
 const Logger = require('../../log4js.js')
@@ -299,7 +299,7 @@ const getCacheNodeInfo = async (refresh = true) => {
         const retInfo = await getNodeInfo();
         return retInfo
     } catch (e) {
-        logger.info('❌getCacheInfo err--->', e.message)
+        logger.info(`❌getCacheInfo err--->${e.message}`)
     }
 }
 
@@ -389,46 +389,37 @@ const registerNode = async () => {
     return registerRet
 
 }
-const bakeLoopMacaroon = async (secret) => {
-    const { walletStateService } = getWalletService();
+const bakeLoopMacaroon = async (args) => {
+    await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE);
+    const { secret, origin_secret } = args
+    if (!secret && !origin_secret) {
+        throw new Error("secret is required.")
+    }
+    const password = origin_secret ? origin_secret : await decryptNostrString(secret);
+
     const lightningService = getLightningService();
-    while (true) {
-        try {
-            const walletState = await walletStateService.getState();
-            if (walletState.state !== WALLET_STATE_CODE.SERVER_ACTIVE) {
-                await sleep(5000);
-                continue;
-            }
-            const permissions = [
-                { entity: 'uri', action: '/looprpc.SwapClient/GetInfo' },
-                { entity: 'uri', action: '/looprpc.SwapClient/LoopOut' },
-                { entity: 'uri', action: '/looprpc.SwapClient/LoopIn' },
-                { entity: 'uri', action: '/looprpc.SwapClient/ListSwaps' },
-                { entity: 'uri', action: '/looprpc.SwapClient/SwapInfo' },
-                { entity: 'uri', action: '/looprpc.SwapClient/AbandonSwap' },
-                { entity: 'uri', action: '/looprpc.SwapClient/Monitor' },
-                { entity: 'uri', action: '/looprpc.SwapClient/LoopOutTerms' },
-                { entity: 'uri', action: '/looprpc.SwapClient/LoopOutQuote' },
-                { entity: 'uri', action: '/looprpc.SwapClient/GetLoopInTerms' },
-                { entity: 'uri', action: '/looprpc.SwapClient/GetLoopInQuote' },
-            ];
-            const bakeMacaroonRequest = {
-                permissions,
-                root_key_id: '18441921392371827000'
-            };
 
-            const bakeMacarnoonRet = await lightningService.bakeMacaroon(bakeMacaroonRequest);
-            if (bakeMacarnoonRet?.macaroon) {
-                const bufferBakeMacaroon = Buffer.from(bakeMacarnoonRet?.macaroon, 'hex')
-                storeEnctryptLoopMacaroon(bufferBakeMacaroon, secret)
-            }
-            break;
-        } catch (e) {
-            logger.info('❌bakeLoopMacaroon err--->', e.message)
-            await sleep(5000);
-            continue;
-        }
-
+    const permissions = [
+        { entity: 'uri', action: '/looprpc.SwapClient/GetInfo' },
+        { entity: 'uri', action: '/looprpc.SwapClient/LoopOut' },
+        { entity: 'uri', action: '/looprpc.SwapClient/LoopIn' },
+        { entity: 'uri', action: '/looprpc.SwapClient/ListSwaps' },
+        { entity: 'uri', action: '/looprpc.SwapClient/SwapInfo' },
+        { entity: 'uri', action: '/looprpc.SwapClient/AbandonSwap' },
+        { entity: 'uri', action: '/looprpc.SwapClient/Monitor' },
+        { entity: 'uri', action: '/looprpc.SwapClient/LoopOutTerms' },
+        { entity: 'uri', action: '/looprpc.SwapClient/LoopOutQuote' },
+        { entity: 'uri', action: '/looprpc.SwapClient/GetLoopInTerms' },
+        { entity: 'uri', action: '/looprpc.SwapClient/GetLoopInQuote' },
+    ];
+    const bakeMacaroonRequest = {
+        permissions,
+        root_key_id: '18441921392371827000'
+    };
+    const bakeMacarnoonRet = await lightningService.bakeMacaroon(bakeMacaroonRequest);
+    if (bakeMacarnoonRet?.macaroon) {
+        const bufferBakeMacaroon = Buffer.from(bakeMacarnoonRet?.macaroon, 'hex')
+        storeEnctryptLoopMacaroon(bufferBakeMacaroon, password)
     }
 
 }
@@ -459,7 +450,8 @@ const wrapperInitWallet = async (args) => {
     if (ret?.admin_macaroon) {
         storeEnctryptAdminMacaroon(ret?.admin_macaroon, wallet_password)
         if (process.env.NETWORK === 'mainnet') {
-            bakeLoopMacaroon(wallet_password)
+            wrapperEvent.emit('bakeLoopMacaroon', wallet_password)
+            wrapperEvent.emit('bakeTaprMacaroon', wallet_password)
         }
     }
     return ret
@@ -486,18 +478,17 @@ const nstInitWallet = async (args) => {
     }
     let passwordToStr = '';
     let seed;
-    let lndConfig = getLNDConfigJson();
-    const sk = lndConfig.wrappersk
-    const from = getPublicKey(getPublicKey(sk))
-    if (password) {
-        const decodeWalletPassword = await nip04.decrypt(sk, from, password)
-        passwordToStr = decodeWalletPassword.toString()
-    } else {
-        passwordToStr = origin_password
-    }
 
+    let lndConfig = getLNDConfigJson();
+    if (password) {
+        const decodeWalletPassword = await decryptNostrString(password)
+        passwordToStr = decodeWalletPassword.toString()
+    }
+    if (origin_password) {
+        passwordToStr = '' + origin_password
+    }
     if (cipher_seed_mnemonic) {
-        seed = JSON.parse(await nip04.decrypt(sk, from, cipher_seed_mnemonic))
+        seed = JSON.parse(await decryptNostrString(cipher_seed_mnemonic))
     }
 
     if (passwordToStr && passwordToStr.length < 8) {
@@ -510,7 +501,6 @@ const nstInitWallet = async (args) => {
     if (isMacaroonDecrypted) {
         throw new Error('You have already initialized.')
     }
-
     await wrapperInitWallet({
         wallet_password: passwordToStr,
         cipher_seed_mnemonic: seed
@@ -524,7 +514,6 @@ const nstInitWallet = async (args) => {
         cipherSeedMnemonic
     }
     if (withinfo) {
-
         ret.nodeInfo = await getNSTNodeInfo();
     }
     return ret
@@ -651,7 +640,8 @@ const nstUnlock = async (args) => {
         if (retChangePassword?.admin_macaroon) {
             storeEnctryptAdminMacaroon(retChangePassword?.admin_macaroon, decodeWalletPassword)
             if (process.env.NETWORK === 'mainnet') {
-                bakeLoopMacaroon(decodeWalletPassword)
+                wrapperEvent.emit('bakeLoopMacaroon', decodeWalletPassword);
+                wrapperEvent.emit('bakeTaprMacaroon', decodeWalletPassword);
             }
         }
     }
@@ -881,6 +871,7 @@ module.exports = {
     nstRestoreNode,
     nstRestoreChannels,
     callRegiste,
+    bakeLoopMacaroon,
     nstGetLoopInQuote,
     nstGetLoopOutQuote,
     nstLoopIn,

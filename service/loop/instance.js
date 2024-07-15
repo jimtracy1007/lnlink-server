@@ -7,6 +7,9 @@ const getSwapClientInstance = function () {
     const { certFilePath } = getConfigFilePath();
     const { isMacaroonDecrypted, loopMacaroon } = isInit();
     const macaroonStr = isMacaroonDecrypted ? loopMacaroon.toString('hex') : '';
+    if (!macaroonStr) {
+        throw new Error('Loop is not available')
+    }
     const swapClientInstance = new SwapClient({
         host: host,
         certFilePath: certFilePath,

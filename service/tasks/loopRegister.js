@@ -1,5 +1,5 @@
 const { callRegiste } = require('../core/nostrAssetsService')
-const executeWithRetry = require('../../utils/executeWithRetry')
+const { executeWithRetry } = require('../../utils/executeWithRetry')
 const dayjs = require('dayjs');
 
 const Logger = require('../../log4js.js')

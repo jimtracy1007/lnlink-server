@@ -1,0 +1,105 @@
+const { getTprService, getLightningService, checkWalletState, checkTprEnabled, decryptNostrString } = require('../common/index.js')
+const { storeEnctryptTaprMacaroon } = require('../../utils/index.js')
+const { WALLET_STATE_CODE } = require('../../constants/index.js')
+const bakeTaprootMacaroon = async (args) => {
+    const checkStateRet = await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE);
+    const { secret, origin_secret } = args
+
+    if (!secret && !origin_secret) {
+        throw new Error("secret is required.")
+    }
+    const password = origin_secret ? origin_secret : await decryptNostrString(secret);
+
+    if (checkStateRet) {
+        const lightningService = getLightningService();
+        const permissions = [
+            { entity: 'uri', action: '/taprpc.TaprootAssets/GetInfo' },
+            { entity: 'uri', action: '/taprpc.TaprootAssets/ListBalances' },
+            { entity: 'uri', action: '/taprpc.TaprootAssets/NewAddr' },
+            { entity: 'uri', action: '/taprpc.TaprootAssets/DecodeAddr' },
+            { entity: 'uri', action: '/taprpc.TaprootAssets/SendAsset' },
+            { entity: 'uri', action: '/taprpc.TaprootAssets/ListAssets' },
+            { entity: 'uri', action: '/taprpc.TaprootAssets/FetchAssetMeta' },
+            { entity: 'uri', action: '/taprpc.TaprootAssets/QueryAddrs' },
+            { entity: 'uri', action: '/taprpc.TaprootAssets/AddrReceives' },
+            { entity: 'uri', action: '/taprpc.TaprootAssets/ListUtxos' }
+        ];
+        const bakeMacaroonRequest = {
+            permissions,
+            root_key_id: '18441921392371827000'
+        };
+
+        const bakeMacarnoonRet = await lightningService.bakeMacaroon(bakeMacaroonRequest);
+        if (bakeMacarnoonRet?.macaroon) {
+            const bufferBakeMacaroon = Buffer.from(bakeMacarnoonRet?.macaroon, 'hex')
+            console.log("🚀 ~ bakeTaprootMacaroon ~ bufferBakeMacaroon:", bufferBakeMacaroon?.length)
+            storeEnctryptTaprMacaroon(bufferBakeMacaroon, '' + password)
+            return {
+                enabled: true,
+            }
+        }
+        return {
+            enabled: false,
+        }
+    }
+}
+
+const withChecks = (fn) => async (...args) => {
+    const checkTprEnabledRet = await checkTprEnabled();
+    const checkStateRet = await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE);
+    if (checkTprEnabledRet && checkStateRet) {
+        return await fn(...args);
+    } else {
+        if (!checkTprEnabledRet) {
+            throw new Error("TaprootAssets not enabled");
+        }
+        if (!checkStateRet) {
+            throw new Error("Wallet state is not active");
+        }
+    }
+};
+const newTprAddr = withChecks(async (args) => {
+    const tprService = getTprService();
+    const { asset_id, amt } = args;
+    const retNewAddr = await tprService.newAddr({
+        asset_id: Buffer.from(asset_id, 'hex'),
+        amt: Number(amt)
+    })
+    return retNewAddr
+})
+
+const listTprBalances = withChecks(async (args) => {
+    const tprService = getTprService();
+    const { asset_id } = args;
+    const retListBalances = await tprService.listBalances({
+        asset_id: Boolean(asset_id),
+        //asset_filter: Buffer.from(asset_id, 'hex')
+    });
+    return retListBalances?.asset_balances
+})
+
+const sendTprAsset = withChecks(async (args) => {
+    const tprService = getTprService();
+    const { tap_addrs, fee_rate } = args;
+    const retSendAsset = await tprService.sendAsset({
+        tap_addrs, fee_rate
+    })
+    return retSendAsset
+})
+const listAssets = withChecks(async (args) => {
+    const tprService = getTprService();
+    const { with_witness = false, include_spent = false, include_leased = false } = args;
+    const retSendAsset = await tprService.listAssets({
+        with_witness,
+        include_spent,
+        include_leased
+    })
+    return retSendAsset
+})
+
+const getTprInfo = withChecks(async () => {
+    const tprService = getTprService();
+    const retGetInfo = await tprService.getInfo();
+    return retGetInfo
+})
+module.exports = { bakeTaprootMacaroon, newTprAddr, listTprBalances, sendTprAsset, getTprInfo, listAssets }

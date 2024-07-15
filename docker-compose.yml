@@ -75,7 +75,7 @@ services:
       GRPC_HOST: ${GRPC_HOST:-${SERVICENAME}-lnd:10009}
       CERT_FILE_PATH: ${CERT_FILE_PATH:-/lnd/tls.cert}
       MACAROON_FILE_PATH: ${MACAROON_FILE_PATH}
-      NOSTR_RELAY_URI: ${NOSTR_RELAY_URI:-wss://dev-relay.nostrassets.com}
+      NOSTR_RELAY_URI: ${NOSTR_RELAY_URI:-wss://relay.lnfi.network}
       NETWORK: ${NETWORK}
       PORT: ${PORT}
       DEBUG: ${DEBUG}

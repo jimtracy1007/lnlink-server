@@ -1,9 +1,11 @@
 const { getConfigFilePath, decyptWrapperSK, isHex, encryptWrapperSK } = require('../../utils/index')
 const getWalletInstance = require('../walletUnlocker/instance.js');
 const LndInstance = require('../lnd/instance.js');
+const TaprootAssetsInstance = require('../taprootAssets/instance.js');
 const wrapperCache = require('../../utils/nodeCache')
 const fs = require('fs');
-
+const { WALLET_STATE_CODE } = require('../../constants/index.js');
+const { nip04, getPublicKey } = require('nostr-tools')
 const getLNDConfigJson = () => {
     const { lndConfigFilePath } = getConfigFilePath()
     if (!fs.existsSync(lndConfigFilePath)) {
@@ -54,10 +56,40 @@ const getWalletState = async () => {
 const getLightningService = () => {
     return LndInstance.getLightningService();
 }
+
+const getTprService = () => {
+    return TaprootAssetsInstance.getTaprootAssetService();
+}
+const checkWalletState = async (expectState = WALLET_STATE_CODE.SERVER_ACTIVE) => {
+    const state = await getWalletState();
+    if (state < expectState) {
+        throw new Error(`LND is not server-active yet.Currnet state is:${state}`)
+    }
+    return true
+}
+const checkTprEnabled = async () => {
+    const { taprootMacaroonPath } = getConfigFilePath();
+    if (!fs.existsSync(taprootMacaroonPath)) {
+        throw new Error('Taproot is not enabled yet.')
+    }
+    return true
+}
+
+const decryptNostrString = async (enctryptStr) => {
+    let lndConfig = getLNDConfigJson();
+    const sk = lndConfig.wrappersk
+    const from = getPublicKey(getPublicKey(sk))
+    const decodeStr = await nip04.decrypt(sk, from, enctryptStr)
+    return '' + decodeStr
+}
 module.exports = {
     writeLNDConfig,
     getLNDConfigJson,
     getWalletService,
     getWalletState,
-    getLightningService
+    getLightningService,
+    getTprService,
+    checkWalletState,
+    checkTprEnabled,
+    decryptNostrString
 }

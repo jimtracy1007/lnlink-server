@@ -1,4 +1,4 @@
-const executeWithRetry = require('../../utils/executeWithRetry')
+const { executeWithRetry } = require('../../utils/executeWithRetry')
 const { getConfigFilePath, decyptWrapperSK } = require('../../utils/index')
 const dayjs = require('dayjs');
 const { execSendMessage } = require('../../utils/nostrPool')

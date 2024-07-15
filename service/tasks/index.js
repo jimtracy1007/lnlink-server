@@ -1,12 +1,12 @@
-const { listenerEvent } = require('../core/wrapperService')
+const { listenerEvent: listenerNostrEvent } = require('../core/wrapperService')
 const initWrapperDb = require('../db/initWrapperDb')
 const loopConnectPeer = require('./loopConnectPeer')
 const { setCacheMacaroon } = require('../../utils/index')
 const loopRegister = require('./loopRegister')
 const loopSendNodeInfoToOfficial = require('./loopSendNodeInfoToOfficial')
-
+const { listenerBakeTaprootEvent } = require('./initCustomEvent')
 const { getLNDConfigJson } = require('../common/index')
-
+const wrapperEvent = require('../../utils/wrapperEvent')
 const logConfigInfo = () => {
     let lndConfig = null
     try {
@@ -31,10 +31,12 @@ const globalInit = () => {
     }
     logConfigInfo();
     initWrapperDb();
-    listenerEvent();
-    //loopConnectPeer();
+    listenerNostrEvent();
+    loopConnectPeer();
     loopSendNodeInfoToOfficial();
     loopRegister();
+    listenerBakeTaprootEvent();
+
 
 }
 module.exports = globalInit

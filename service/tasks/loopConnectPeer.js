@@ -4,7 +4,7 @@ const getWalletInstance = require('../walletUnlocker/instance');
 const { getLightningService } = require('../common/index');
 const { isConnectPeer } = require('../core/nostrAssetsService.js');
 const dayjs = require('dayjs');
-const executeWithRetry = require('../../utils/executeWithRetry')
+const { executeWithRetry } = require('../../utils/executeWithRetry')
 const Logger = require('../../log4js.js')
 const logger = new Logger('connectPeer')
 const connectPeer = async () => {
