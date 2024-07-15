@@ -13,7 +13,7 @@ const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelLi
     nstGetLoopInQuote, nstGetLoopOutQuote, nstLoopIn, nstLoopOut, nstSignMessage, nstVerifyMessage, bakeLoopMacaroon
 } = require('./nostrAssetsService.js')
 
-const { newTprAddr, bakeTaprootMacaroon, listTprBalances, sendTprAsset, getTprInfo } = require('./nostrTprService.js')
+const { listAssets, newTprAddr, bakeTaprootMacaroon, listTprBalances, sendTprAsset, getTprInfo } = require('./nostrTprService.js')
 
 const checkWallet = async () => {
     const { walletStateService } = getWalletService();
@@ -385,6 +385,13 @@ const lndMathodMap = () => {
                 method: getTprInfo,
                 argNames: [],
                 readonly: true
+            }
+        },
+        nsttprlistassets: async () => {
+            return {
+                method: listAssets,
+                argNames: [],
+
             }
         },
         nsttprbalances: async () => {

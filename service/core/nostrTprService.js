@@ -86,10 +86,20 @@ const sendTprAsset = withChecks(async (args) => {
     })
     return retSendAsset
 })
+const listAssets = withChecks(async (args) => {
+    const tprService = getTprService();
+    const { with_witness = false, include_spent = false, include_leased = false } = args;
+    const retSendAsset = await tprService.listAssets({
+        with_witness,
+        include_spent,
+        include_leased
+    })
+    return retSendAsset
+})
 
 const getTprInfo = withChecks(async () => {
     const tprService = getTprService();
     const retGetInfo = await tprService.getInfo();
     return retGetInfo
 })
-module.exports = { bakeTaprootMacaroon, newTprAddr, listTprBalances, sendTprAsset, getTprInfo }
+module.exports = { bakeTaprootMacaroon, newTprAddr, listTprBalances, sendTprAsset, getTprInfo, listAssets }
