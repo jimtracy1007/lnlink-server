@@ -14,7 +14,6 @@ const taprootAssetService = (client) => {
   }
 
 
-
   /**
    * Retrieves the list of balances.
    * @param {Object} request - The request object.

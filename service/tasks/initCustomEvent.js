@@ -13,9 +13,9 @@ const listenerBakeTaprootEvent = () => {
 const listenerBakeLoopEvent = () => {
     wrapperEvent.on('bakeLoopMacaroon', async (password) => {
         console.log('✅ Start listener BakeLoopEvent')
-        terminateableRetryExecute(bakeLoopMacaroon, { origin_secret: password }, 'bakeTaproot', 0, 5000, logger)
+        terminateableRetryExecute(bakeLoopMacaroon, { origin_secret: password }, 'bakeLoopMacaroon', 0, 5000, logger)
 
 
     })
 }
-module.exports = { listenerBakeTaprootEvent }
+module.exports = { listenerBakeTaprootEvent, listenerBakeLoopEvent }

@@ -1,4 +1,5 @@
 const taprootAssetService = require('./taprootAssetService.js');
+const universeService = require('./universeService.js');
 const { getClient } = require('./client.js')
 const { CLIENT_TYPE } = require('../../constants/index.js');
 
@@ -21,7 +22,10 @@ class TaprootAsset {
     const client = this.getCurrentClient(CLIENT_TYPE.TAPRPC)
     return taprootAssetService(client)
   }
-
+  getUniverseService() {
+    const client = this.getCurrentClient(CLIENT_TYPE.UNIVERSE)
+    return universeService(client)
+  }
 }
 
 module.exports = TaprootAsset

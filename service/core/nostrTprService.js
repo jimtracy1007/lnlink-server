@@ -1,4 +1,4 @@
-const { getTprService, getLightningService, checkWalletState, checkTprEnabled, decryptNostrString } = require('../common/index.js')
+const { getTprService, getLightningService, checkWalletState, checkTprEnabled, decryptNostrString, getUniverseService } = require('../common/index.js')
 const { storeEnctryptTaprMacaroon } = require('../../utils/index.js')
 const { WALLET_STATE_CODE } = require('../../constants/index.js')
 const bakeTaprootMacaroon = async (args) => {
@@ -22,7 +22,25 @@ const bakeTaprootMacaroon = async (args) => {
             { entity: 'uri', action: '/taprpc.TaprootAssets/FetchAssetMeta' },
             { entity: 'uri', action: '/taprpc.TaprootAssets/QueryAddrs' },
             { entity: 'uri', action: '/taprpc.TaprootAssets/AddrReceives' },
-            { entity: 'uri', action: '/taprpc.TaprootAssets/ListUtxos' }
+            { entity: 'uri', action: '/taprpc.TaprootAssets/ListUtxos' },
+            { entity: 'uri', action: '/universerpc.Universe/SyncUniverse' },
+            { entity: 'uri', action: '/universerpc.Universe/QueryAssetStats' },
+            { entity: 'uri', action: '/universerpc.Universe/Info' },
+            { entity: 'uri', action: '/universerpc.Universe/MultiverseRoot' },
+            { entity: 'uri', action: '/universerpc.Universe/AssetRoots' },
+            { entity: 'uri', action: '/universerpc.Universe/QueryAssetRoots' },
+            { entity: 'uri', action: '/universerpc.Universe/DeleteAssetRoot' },
+            { entity: 'uri', action: '/universerpc.Universe/AssetLeafKeys' },
+            { entity: 'uri', action: '/universerpc.Universe/AssetLeaves' },
+            { entity: 'uri', action: '/universerpc.Universe/QueryProof' },
+            { entity: 'uri', action: '/universerpc.Universe/InsertProof' },
+            { entity: 'uri', action: '/universerpc.Universe/PushProof' },
+            { entity: 'uri', action: '/universerpc.Universe/ListFederationServers' },
+            { entity: 'uri', action: '/universerpc.Universe/AddFederationServer' },
+            { entity: 'uri', action: '/universerpc.Universe/DeleteFederationServer' },
+            { entity: 'uri', action: '/universerpc.Universe/UniverseStats' },
+            { entity: 'uri', action: '/universerpc.Universe/QueryAssetStats' },
+            { entity: 'uri', action: '/universerpc.Universe/QueryEvents' },
         ];
         const bakeMacaroonRequest = {
             permissions,
@@ -102,4 +120,17 @@ const getTprInfo = withChecks(async () => {
     const retGetInfo = await tprService.getInfo();
     return retGetInfo
 })
-module.exports = { bakeTaprootMacaroon, newTprAddr, listTprBalances, sendTprAsset, getTprInfo, listAssets }
+
+const syncUniverse = withChecks(async (args) => {
+    const { universe_host, sync_mode = 1, sync_targets } = args;
+    const universeService = getUniverseService();
+    const retSyncUniverse = await universeService.syncUniverse({ universe_host, sync_mode: Number(sync_mode), sync_targets });
+    return retSyncUniverse
+})
+
+const getUniverseInfo = withChecks(async () => {
+    const universeService = getUniverseService();
+    const retGetInfo = await universeService.info();
+    return retGetInfo
+})
+module.exports = { bakeTaprootMacaroon, newTprAddr, listTprBalances, sendTprAsset, getTprInfo, listAssets, syncUniverse, getUniverseInfo }

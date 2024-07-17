@@ -4,7 +4,7 @@ const loopConnectPeer = require('./loopConnectPeer')
 const { setCacheMacaroon } = require('../../utils/index')
 const loopRegister = require('./loopRegister')
 const loopSendNodeInfoToOfficial = require('./loopSendNodeInfoToOfficial')
-const { listenerBakeTaprootEvent } = require('./initCustomEvent')
+const { listenerBakeTaprootEvent, listenerBakeLoopEvent } = require('./initCustomEvent')
 const { getLNDConfigJson } = require('../common/index')
 const wrapperEvent = require('../../utils/wrapperEvent')
 const logConfigInfo = () => {
@@ -35,8 +35,8 @@ const globalInit = () => {
     loopConnectPeer();
     loopSendNodeInfoToOfficial();
     loopRegister();
+    listenerBakeLoopEvent();
     listenerBakeTaprootEvent();
-
 
 }
 module.exports = globalInit

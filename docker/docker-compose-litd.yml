@@ -4,16 +4,17 @@ services:
     image: lightninglabs/lightning-terminal:v0.13.99-alpha.rc4
     container_name: ${LIT_NAME}-${LIT_NETWORK}
     volumes:
-      - ${LIT_DATA_PATH}/lit:/root/.lit
-      - ${LIT_DATA_PATH}/lnd:/root/.lnd
-      - ${LIT_DATA_PATH}/loop:/root/.loop
-      - ${LIT_DATA_PATH}/tapd:/root/.tapd
+      - ${LIT_DATA_PATH}/${LIT_NAME}/lit:/root/.lit
+      - ${LIT_DATA_PATH}/${LIT_NAME}/lnd:/root/.lnd
+      - ${LIT_DATA_PATH}/${LIT_NAME}/loop:/root/.loop
+      - ${LIT_DATA_PATH}/${LIT_NAME}/tapd:/root/.tapd
       - ${TOR_PATH}:/root/.tor
     expose:
       - "8443"
       - "8442"
       - "10009"
       - "10010"
+      - "10029"
     ports:
       - "${LIT_PORT_HTTPS}:8443"
       - "${LIT_PORT_INSECURE_HTTPS}:8442"
@@ -66,7 +67,7 @@ services:
       # - "--lnd.tor.dns=nodes.lightning.directory"
       # - "--lnd.tor.socks=${TOR_SOCKS}"
       # - "--lnd.tor.control=${TOR_CONTROL}"
-      
+
       - "--autopilot.disable"
 
       - "--taproot-assets-mode=integrated"
@@ -76,6 +77,7 @@ services:
       - "--taproot-assets.tlsextraip=${TAPD_TLSEXTRAIP}"
       - "--taproot-assets.tlsextraip=127.0.0.1"
       - "--taproot-assets.universe.public-access=rw"
+      - "--taproot-assets.universe.sync-all-assets"
       - "--taproot-assets.allow-public-uni-proof-courier"
       - "--taproot-assets.allow-public-stats"
       - "--taproot-assets.experimental.rfq.priceoracleaddress=use_mock_price_oracle_service_promise_to_not_use_on_mainnet"
@@ -92,20 +94,20 @@ services:
       - "--faraday.bitcoin.user=${BITCOIND_RPCUSER}"
       - "--faraday.bitcoin.password=${BITCOIND_RPCPASS}"
       - "--faraday.debuglevel=info"
-      
+
       - "--loop-mode=disable"
       - "--loop.network=${LIT_NETWORK}"
       - "--loop.tlsautorefresh"
       - "--loop.server.host=${LOOP_SERVER}"
       - "--loop.server.notls"
-      
+
       - "--pool-mode=disable"
     networks:
       - lnfi_network
     logging:
       driver: "json-file"
       options:
-        max-file: "3"   # number of files or file count
+        max-file: "3" # number of files or file count
         max-size: "50m" # file size
 networks:
   lnfi_network:

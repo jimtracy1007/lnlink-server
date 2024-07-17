@@ -17,7 +17,6 @@ const terminateableRetryExecute = async (fn, args, taskName, maxRetries = 0, del
         clearTimeout(timersMap.get(taskName));
         timersMap.delete(taskName);
     }
-    console.log('timersMap-------->:', args);
     const retry = async (attempt = 1) => {
         try {
             Array.isArray(args) ? await fn(...args) : await fn(args);

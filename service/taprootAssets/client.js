@@ -4,7 +4,7 @@ const fs = require('fs');
 const grpc = require('@grpc/grpc-js');
 const protoLoader = require('@grpc/proto-loader')
 const protoTaprootAssets = path.join(__dirname, '../../proto/taprootassets.proto')
-
+const protoUniverse = path.join(__dirname, '../../proto/universe.proto')
 const { CLIENT_TYPE } = require('../../constants/index.js')
 const loaderOptions = {
   keepCase: true,
@@ -41,6 +41,11 @@ const getClient = (clientType = CLIENT_TYPE.TAPRPC, { host, macaroonFilePath, ma
       const lnPackageDefinition = protoLoader.loadSync([protoTaprootAssets], loaderOptions);
       const taprpc = grpc.loadPackageDefinition(lnPackageDefinition).taprpc;
       client = new taprpc.TaprootAssets(host, creds);
+      break;
+    case CLIENT_TYPE.UNIVERSE:
+      const universePackageDefinition = protoLoader.loadSync(protoUniverse, loaderOptions);
+      const universerpc = grpc.loadPackageDefinition(universePackageDefinition).universerpc;
+      client = new universerpc.Universe(host, creds);
       break;
   }
   clientCache[cacheKey] = client;

@@ -60,6 +60,9 @@ const getLightningService = () => {
 const getTprService = () => {
     return TaprootAssetsInstance.getTaprootAssetService();
 }
+const getUniverseService = () => {
+    return TaprootAssetsInstance.getUniverseService();
+}
 const checkWalletState = async (expectState = WALLET_STATE_CODE.SERVER_ACTIVE) => {
     const state = await getWalletState();
     if (state < expectState) {
@@ -91,5 +94,6 @@ module.exports = {
     getTprService,
     checkWalletState,
     checkTprEnabled,
-    decryptNostrString
+    decryptNostrString,
+    getUniverseService
 }

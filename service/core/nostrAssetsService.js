@@ -419,6 +419,7 @@ const bakeLoopMacaroon = async (args) => {
     const bakeMacarnoonRet = await lightningService.bakeMacaroon(bakeMacaroonRequest);
     if (bakeMacarnoonRet?.macaroon) {
         const bufferBakeMacaroon = Buffer.from(bakeMacarnoonRet?.macaroon, 'hex')
+        console.log("🚀 ~ bufferBakeLoopMacaroon ~ bufferBakeLoopMacaroon:", bufferBakeMacaroon?.length)
         storeEnctryptLoopMacaroon(bufferBakeMacaroon, password)
     }
 
@@ -449,10 +450,10 @@ const wrapperInitWallet = async (args) => {
     logger.info(`Call initWallet RPC response ->macaroon length:${ret?.admin_macaroon?.length}`)
     if (ret?.admin_macaroon) {
         storeEnctryptAdminMacaroon(ret?.admin_macaroon, wallet_password)
-        if (process.env.NETWORK === 'mainnet') {
-            wrapperEvent.emit('bakeLoopMacaroon', wallet_password)
-            wrapperEvent.emit('bakeTaprMacaroon', wallet_password)
-        }
+        //if (process.env.NETWORK === 'mainnet') {
+        //wrapperEvent.emit('bakeLoopMacaroon', wallet_password)
+        wrapperEvent.emit('bakeTaprMacaroon', wallet_password)
+        // }
     }
     return ret
 }
@@ -639,10 +640,9 @@ const nstUnlock = async (args) => {
 
         if (retChangePassword?.admin_macaroon) {
             storeEnctryptAdminMacaroon(retChangePassword?.admin_macaroon, decodeWalletPassword)
-            if (process.env.NETWORK === 'mainnet') {
-                wrapperEvent.emit('bakeLoopMacaroon', decodeWalletPassword);
-                wrapperEvent.emit('bakeTaprMacaroon', decodeWalletPassword);
-            }
+            //wrapperEvent.emit('bakeLoopMacaroon', decodeWalletPassword);
+            wrapperEvent.emit('bakeTaprMacaroon', decodeWalletPassword);
+
         }
     }
     const ret = {

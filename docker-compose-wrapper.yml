@@ -17,6 +17,8 @@ services:
       NOSTR_NODE_NPUBKEY: ${NOSTR_NODE_NPUBKEY}
       NO_TLS: ${NO_TLS:-1}
       OFFICAL_RELAY_URI: ${OFFICAL_RELAY_URI:-wss://relay.lnfi.network}
+      LITD_GRPC_HOST: ${LITD_GRPC_HOST}
+      LITD_CERT_FILE_PATH: ${LITD_CERT_FILE_PATH}
     stop_grace_period: 2m
     build:
       dockerfile: ./docker/Dockerfile-wrapper
