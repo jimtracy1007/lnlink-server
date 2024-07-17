@@ -149,7 +149,6 @@ router.post('/initOwner', async function (req, res) {
 router.post('/initWallet', async function (req, res) {
   try {
     const { password } = req?.body
-    console.log("🚀 ~ password:", password)
     await nstInitWallet({ origin_password: password })
     let lndConfig = getLNDConfigJson();
     lndConfig.hasInitWallet = true

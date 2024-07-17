@@ -1,4 +1,4 @@
-const { getWalletService, getWalletState, getLightningService, writeLNDConfig, getLNDConfigJson, checkWalletState, decryptNostrString } = require('../common/index.js')
+const { getWalletService, getWalletState, getLightningService, writeLNDConfig, getLNDConfigJson, checkWalletState, decryptNostrString, checkTprEnabled } = require('../common/index.js')
 const getSwapClientInstance = require('../loop/instance.js')
 const fs = require('fs');
 const path = require('path');
@@ -113,6 +113,7 @@ const getNSTNodeInfo = async () => {
     const lndconfig = getLNDConfigJson();
     const combineInfo = await combineNodeInfoAsync();
     const version = packageJSON.version
+    const taprootAssetsEnabled = await checkTprEnabled().catch(e => false);
     const data = {
         pubkey: combineInfo?.identity_pubkey || lndconfig?.pubkey,
         block_height: combineInfo?.block_height || 0,
@@ -127,7 +128,8 @@ const getNSTNodeInfo = async () => {
         uri: combineInfo?.uris?.[0],
         peers: combineInfo?.peers,
         nodeType: lndconfig.nodeType,
-        miningRate: lndconfig.miningRate
+        miningRate: lndconfig.miningRate,
+        taprootAssetsEnabled: taprootAssetsEnabled
     }
     return data
 }

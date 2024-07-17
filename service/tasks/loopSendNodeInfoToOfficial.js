@@ -16,6 +16,7 @@ const sendAtMessage = async () => {
         return
     }
     const state = await getWalletState();
+    logger.info(`Current wallet state is:${state}`)
     if (state !== WALLET_STATE_CODE.SERVER_ACTIVE) {
         logger.warn(`LND is not server-active yet.Currnet state is:${state}`)
         return
