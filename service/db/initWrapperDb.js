@@ -24,7 +24,7 @@ const initWrapperDb = () => {
         "replay_eventId" TEXT,
         "replay_err" TEXT,
         "status" INTEGER DEFAULT (0),
-        "created_time" integer DEFAULT CURRENT_TIMESTAMP,
+        "created_time" integer DEFAULT (strftime('%s', 'now')),
         "replay_time" integer
     )
     `;
@@ -38,7 +38,7 @@ const initWrapperDb = () => {
         pubkey TEXT NOT NULL,
         sk TEXT NOT NULL,
         relay TEXT NOT NULL,
-        createTime INTEGER DEFAULT (CURRENT_TIMESTAMP)
+        createTime INTEGER DEFAULT (strftime('%s', 'now'))
      )
     `
     const sql_create_table_channel_pendings = `
@@ -52,10 +52,45 @@ const initWrapperDb = () => {
         txid TEXT,
         tx_index INTEGER,
         channel_point TEXT,
-        created_time INTEGER DEFAULT (CURRENT_TIMESTAMP),
+        created_time INTEGER DEFAULT (strftime('%s', 'now')),
         status INTEGER DEFAULT (0)
     )
     `
+    const sql_create_table_lnlink_users = `
+    CREATE TABLE IF NOT EXISTS lnlink_users (
+        id integer not null primary key autoincrement,
+        pubkey VARCHAR(80) null,
+        sk varchar(80) null,
+        node_pubkey varchar(80) null,
+        relay_url varchar(255) null,
+        account_type INTEGER null,
+        social_Id varchar(255) null,
+        auth_limit INTEGER null,
+        status INTEGER null default 1,
+        permissions TEXT null,
+        create_time INTEGER null default (strftime('%s', 'now')),
+        expire_time INTEGER null
+    );
+    `
+    const sql_lnlink_pubkey_IDX = `
+    CREATE INDEX idx_pubkey ON lnlink_users(pubkey);
+    `
+
+    const sql_create_table_lnlink_transactions = `
+    CREATE TABLE IF NOT EXISTS lnlink_transactions (
+        id integer not null primary key autoincrement,
+        event_id varchar(255) null,
+        amount INTEGER null,
+        type varchar(60) null,
+        invoice TEXT null,
+        payment_hash TEXT null,
+        create_at INTEGER null default (strftime('%s', 'now')),
+        expire_at INTEGER null,
+        status INTEGER null,
+        link_user_pubkey varchar(255) null
+  );
+    `
+
     db.run(sql_create_table_events, function (err) {
         if (err) {
             return console.error(err.message);
@@ -66,18 +101,38 @@ const initWrapperDb = () => {
             }
             console.log('Index "nostrevents_eventId_IDX" created successfully.');
         });
-        console.log('Table "nostrevents and nwcsks" created successfully.');
+        console.log('Table "nostrevents and event_IDX" created successfully.');
     });
 
     db.run(sql_create_table_nwcsks, function (err) {
         if (err) {
             return console.error(err.message);
         }
+        console.log('Table "nwcsks" created successfully.');
     })
     db.run(sql_create_table_channel_pendings, function (err) {
         if (err) {
             return console.error(err.message);
         }
+        console.log('Table "funding_channels" created successfully.');
+    })
+    db.run(sql_create_table_lnlink_users, function (err) {
+        if (err) {
+            return console.error(err.message);
+        }
+        db.run(sql_lnlink_pubkey_IDX, function (err) {
+            if (err) {
+                return console.error(err.message);
+            }
+            console.log('Index "idx_pubkey" created successfully.');
+        });
+        console.log('Table "lnlink_users" created successfully.');
+    });
+    db.run(sql_create_table_lnlink_transactions, function (err) {
+        if (err) {
+            return console.error(err.message);
+        }
+        console.log('Table "lnlink_transactions" created successfully');
     })
     db.close((err) => {
         if (err) {
