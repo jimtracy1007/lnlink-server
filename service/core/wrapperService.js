@@ -3,17 +3,17 @@ const { getConfigFilePath, sleep, decyptWrapperSK } = require('../../utils/index
 const { nip19, nip04 } = require("nostr-tools")
 const { relays, execSendMessage, pool } = require("../../utils/nostrPool.js");
 const dayjs = require('dayjs');
-const { lndMathodMap } = require('./lndMapService.js');
+const { lndMethodMap } = require('./lndMapService.js');
 const { getNWCList, insertEvent, getUnReplayEvents, updateEvent } = require('../db/lndSqliteService.js')
 const nwcMethodMap = require('./nwcMapService.js')
-const { NWC_SUPPORT, EVENT_HANDLE_STATUS } = require('../../constants/index.js');
+const { NWC_PERMISSIONS, EVENT_HANDLE_STATUS } = require('../../constants/index.js');
 const { getLNDConfigJson } = require('../common/index.js');
 const { executeWithRetry } = require('../../utils/executeWithRetry.js')
 const Logger = require('../../log4js.js')
 const logger = new Logger('default')
 // const pool = new SimplePool({ getTimeout: 20 * 1000 })
 const getReplyByMessage = async (message) => {
-    const methodMap = lndMathodMap();
+    const methodMap = lndMethodMap();
     if (message === 'show command list') {
         const allCommandList = Object.keys(methodMap).map(item => `lnd ${item}`);
         return `command list: ${allCommandList.join(',')}`;
@@ -35,6 +35,14 @@ const getReplyByMessage = async (message) => {
             }
             if (value === 'true') {
                 value = true
+            } else if (!isNaN(Number(value))) {
+                value = Number(value);
+            } else if (value.startsWith('[') && value.endsWith(']')) {
+                try {
+                    value = JSON.parse(value);
+                } catch (e) {
+                    logger.warn(`Params ${value} error `)
+                }
             }
             acc[arr[index].replace('--', '')] = value;
         }
@@ -72,7 +80,7 @@ const getReplyByMessage = async (message) => {
 
 const sendInfo = async (sk) => {
     await execSendMessage({
-        message: NWC_SUPPORT.join(' '),
+        message: NWC_PERMISSIONS.join(' '),
         kind: 13194,
         robotPrivatekey: sk,
     })

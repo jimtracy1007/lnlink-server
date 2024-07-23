@@ -1,5 +1,6 @@
 const { db } = require('../../utils/sqliteDb.js');
-const { EVENT_HANDLE_STATUS } = require('../../constants/index.js')
+const { EVENT_HANDLE_STATUS } = require('../../constants/index.js');
+const dayjs = require('dayjs');
 /* 
 
 CREATE TABLE "nostrevents" (
@@ -52,6 +53,25 @@ const getNWCList = async () => {
     return ret
 }
 
+const getLnlinkUser = async ({ social_id, pubkey }) => {
+    const now = dayjs().unix();
+    if (!social_id && !pubkey) {
+        throw new Error('social_id or pubkey is required.')
+    }
+    const filter = social_id ? `social_id = '${social_id}'` : `pubkey = '${pubkey}'`
+    const ret = await db.get(`select id,pubkey,sk,node_pubkey,relay,account_type, social_id, auth_limit, permissions, expire_time,create_time,status from "lnlink_users" where ${filter} and expire_time > ${now} and status = 1`);
+    return ret;
+}
+const insertLnlinkUser = async ({ pubkey, sk, node_pubkey, relay, account_type, social_id, auth_limit, permissions, expire_time }) => {
+    const ret = await db.insert('insert into "lnlink_users" (pubkey, sk,node_pubkey,relay,account_type,social_id,auth_limit,permissions,expire_time) values (?,?,?,?,?,?,?,?,?)', [pubkey, sk, node_pubkey, relay, account_type, social_id, auth_limit, permissions, expire_time]);
+    return ret?.changes || 0;
+}
+const getLnLinkUserListByPage = async ({ page = 1, pageSize = 20 }) => {
+    const ret = await db.getAll(`select id,pubkey,sk,node_pubkey,relay,account_type, social_id, auth_limit, permissions, expire_time,create_time,status from "lnlink_users" where status = 1 and expire_time > ${dayjs().unix()} limit ${pageSize} offset ${(page - 1) * pageSize}`);
+    return ret;
+}
+
+
 const getPendingChannel = async (channelId) => {
     let sql = `select id,channel_id,capacity,local_fund_key,remote_fund_key,fund_addr,txid,tx_index,created_time,status from "fundingchannels"`;
     if (!channelId) {
@@ -98,5 +118,8 @@ module.exports = {
     getNWCList,
     getPendingChannel,
     insertFundingChannel,
-    updateFundingChannel
+    updateFundingChannel,
+    getLnLinkUserListByPage,
+    getLnlinkUser,
+    insertLnlinkUser
 }

@@ -12,14 +12,14 @@ const WalletUnlocker = require('../walletUnlocker/index.js');
 
 const lnd = new LND({
 
-  host: 'wjljim.m.voltageapp.io',
-  macaroonStr: '0201036c6e6402f801030a104444084c5322fa5f7507b289ebe3bd371201301a160a0761646472657373120472656164120577726974651a130a04696e666f120472656164120577726974651a170a08696e766f69636573120472656164120577726974651a210a086d616361726f6f6e120867656e6572617465120472656164120577726974651a160a076d657373616765120472656164120577726974651a170a086f6666636861696e120472656164120577726974651a160a076f6e636861696e120472656164120577726974651a140a057065657273120472656164120577726974651a180a067369676e6572120867656e65726174651204726561640000062062898502feecbdbc99f470c4a01ed8817aef66e5894f621dc1000d389d66881b'
-  //macaroonFilePath: '/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/docker/volumes/jim/lnd/data/chain/bitcoin/regtest/admin.macaroon',
-  //certFilePath: '/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/docker/volumes/jim/lnd/tls.cert'
+  host: '127.0.0.1:8444',
+  macaroonFilePath: '/Users/wjl/.polar/networks/3/volumes/litd/alice/lnd/data/chain/bitcoin/regtest/admin.macaroon',
+  certFilePath: '/Users/wjl/.polar/networks/3/volumes/litd/alice/lit/tls.cert'
 })
 
 const walletUnlocker = new WalletUnlocker({
-  host: 'og30023-lnfi.m.voltageapp.io:10009',
+  host: '127.0.0.1:8444',
+  certFilePath: '/Users/wjl/.polar/networks/3/volumes/litd/alice/lit/tls.cert'
 })
 const lightningService = lnd.getLightningService();
 const walletStateService = walletUnlocker.getStateService()
@@ -28,8 +28,8 @@ const testLnd = async () => {
   const state = await walletStateService.getState();
   console.log("🚀 ~ testLnd ~ state:", state)
 
-  /*  const listMacaroonIDsRet = await lightningService.listMacaroonIDs().catch(e => { });
-   console.log("🚀 ~ testLnd ~ listMacaroonIDsRet:", listMacaroonIDsRet) */
+  const listMacaroonIDsRet = await lightningService.listMacaroonIDs().catch(e => { });
+  console.log("🚀 ~ testLnd ~ listMacaroonIDsRet:", listMacaroonIDsRet)
 
 
   /* const unlockRet = await walletUnlockService.changePassword({

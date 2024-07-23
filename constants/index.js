@@ -1,3 +1,5 @@
+const dayjs = require("dayjs")
+
 const ASSET_TYPE = {
     NORMAL: 0,
     COLLECTIBLE: 1,
@@ -54,7 +56,7 @@ const EVENT_HANDLE_STATUS = {
 }
 const REISTE_ROBOT_ADDR = "npub1me48869w43j30cfry9ayz9dsdl4gj54xppgk9krrv7g6hsq7psuqp3yusn"
 
-const NWC_SUPPORT = ['get_info', 'get_balance', 'make_invoice', 'pay_invoice', 'lookup_invoice', 'list_transactions', 'sign_message', 'verify_message']
+const NWC_PERMISSIONS = ['get_info', 'get_balance', 'make_invoice', 'pay_invoice', 'lookup_invoice', 'list_transactions', 'sign_message', 'verify_message']
 
 const FUNDING_CHANNEL_STATUS = {
     DELETE: -1,
@@ -64,6 +66,23 @@ const FUNDING_CHANNEL_STATUS = {
     OPEN_CHANNEL_ERR: 254,
     DISABLED: 255
 }
+const NWC_ACCOUNT_TYPE = {
+    NORMAL: 1,
+    FLASH: 2,
+}
+const EXPIRE_TIME_MAP = {
+    '1w': dayjs().unix() + 7 * 24 * 60 * 60,
+    '1M': dayjs().unix() + 30 * 24 * 60 * 60,
+    'Never': Number.MAX_SAFE_INTEGER
+}
+const AUTH_LIMIT_MAP = {
+    '10k': 10000,
+    '25k': 25000,
+    '50k': 50000,
+    '100k': 100000,
+    '1M': 1000000,
+    'Unlimited': Number.MAX_SAFE_INTEGER
+}
 
 module.exports = {
     ASSET_TYPE,
@@ -71,7 +90,10 @@ module.exports = {
     WALLET_STATE,
     EVENT_HANDLE_STATUS,
     REISTE_ROBOT_ADDR,
-    NWC_SUPPORT,
+    NWC_PERMISSIONS,
+    NWC_ACCOUNT_TYPE,
     FUNDING_CHANNEL_STATUS,
-    WALLET_STATE_CODE
+    WALLET_STATE_CODE,
+    EXPIRE_TIME_MAP,
+    AUTH_LIMIT_MAP
 }

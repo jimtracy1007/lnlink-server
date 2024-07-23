@@ -1,5 +1,5 @@
 const { getLightningService } = require('../common/index')
-const { NWC_SUPPORT } = require('../../constants/index.js')
+const { NWC_PERMISSIONS } = require('../../constants/index.js')
 const Decimal = require('decimal.js')
 const combineResult = ({ result_type, result = {}, error }) => {
     const ret = {
@@ -34,7 +34,7 @@ const nwcMethodMap = () => {
                     network: nodeInfo.chains?.[0]?.network,
                     block_height: nodeInfo.block_height,
                     block_hash: nodeInfo.block_hash,
-                    methods: NWC_SUPPORT
+                    methods: NWC_PERMISSIONS
                 }
                 return combineResult({ result_type: 'get_info', result })
             }
