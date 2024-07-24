@@ -4,11 +4,12 @@ const { nip19, nip04 } = require("nostr-tools")
 const { relays, execSendMessage, pool } = require("../../utils/nostrPool.js");
 const dayjs = require('dayjs');
 const { lndMethodMap } = require('./lndMapService.js');
-const { getNWCList, insertEvent, getUnReplayEvents, updateEvent } = require('../db/lndSqliteService.js')
+const { getNWCList, insertEvent, getUnReplayEvents, updateEvent, getLnlinkUser } = require('../db/lndSqliteService.js')
 const nwcMethodMap = require('./nwcMapService.js')
-const { NWC_PERMISSIONS, EVENT_HANDLE_STATUS } = require('../../constants/index.js');
+const { NWC_PERMISSIONS, EVENT_HANDLE_STATUS, NWC_ACCOUNT_TYPE } = require('../../constants/index.js');
 const { getLNDConfigJson } = require('../common/index.js');
 const { executeWithRetry } = require('../../utils/executeWithRetry.js')
+
 const Logger = require('../../log4js.js')
 const logger = new Logger('default')
 // const pool = new SimplePool({ getTimeout: 20 * 1000 })
@@ -37,11 +38,11 @@ const getReplyByMessage = async (message) => {
                 value = true
             } else if (!isNaN(Number(value))) {
                 value = Number(value);
-            } else if (value.startsWith('[') && value.endsWith(']')) {
+            } else if (value.includes('[') && value.includes(']')) {
                 try {
                     value = JSON.parse(value);
                 } catch (e) {
-                    logger.warn(`Params ${value} error `)
+                    logger.warn(`Params ${value} error: ${e.message}`)
                 }
             }
             acc[arr[index].replace('--', '')] = value;
@@ -86,6 +87,17 @@ const sendInfo = async (sk) => {
     })
 }
 
+const combinNWCErr = (method, code, msg) => {
+    return {
+        result_type: method,
+        error: {
+            code: code,
+            message: msg
+        },
+        result: null
+    }
+}
+
 const parseEvent = async (event, sk) => {
     try {
         const content = event.content;
@@ -106,18 +118,37 @@ const parseEvent = async (event, sk) => {
             const nwcMethodList = nwcMethodMap();
             let ret = null
             if (!nwcMethodList[method]) {
-                ret = {
-                    result_type: method,
-                    error: {
-                        code: 'NOT_IMPLEMENTED',
-                        message: 'Method not supported'
-                    },
-                    result: null
-                }
-
+                ret = combinNWCErr(method, 'NOT_IMPLEMENTED', 'Method not supported')
             } else {
-                ret = await nwcMethodList[method](params)
-                console.log(`🚀 ~ parseEvent ${method}:`, 'success')
+
+                let authValid = true;
+                const lnlinkUser = await getLnlinkUser({ pubkey: subFrom, includeExpired: true });
+                if (!lnlinkUser) {
+                    authValid = false;
+                    ret = combinNWCErr(method, 'AUTH_ERROR', 'No permission')
+                }
+                if (lnlinkUser.status === 0) {
+                    authValid = false;
+                    ret = combinNWCErr(method, 'AUTH_ERROR', 'Account not active')
+                }
+                if (lnlinkUser.expire_time < dayjs().unix()) {
+                    authValid = false;
+                    ret = combinNWCErr(method, 'AUTH_ERROR', 'Account expired')
+                }
+                const { account_type, social_id, permissions } = lnlinkUser;
+                const jsonPermissions = JSON.parse(permissions);
+                if (!jsonPermissions.includes(method)) {
+                    authValid = false;
+                    ret = combinNWCErr(method, 'AUTH_ERROR', 'No permission')
+                }
+                if (account_type === NWC_ACCOUNT_TYPE.FLASH) {
+                    // todo sendMsg to official 
+                    const socialId = social_id;
+                }
+                if (authValid) {
+                    ret = await nwcMethodList[method](params);
+                    console.log(`🚀 ~ exec ${method}:`, 'success')
+                }
             }
 
             const replayEvent = await execSendMessage({ message: JSON.stringify(ret), sendToNostrAddress: subFrom, robotPrivatekey: sk, replayEventId: event.eventId, kind: 23195 })
@@ -193,7 +224,7 @@ const getSubList = async (owner) => {
     const nwcPubkey = nwcList.map(item => item.pubkey);
     return [...nwcPubkey, decodeOwner]
 }
-// todo
+
 const intervalPing = async () => {
     try {
         const lndConfig = getLNDConfigJson();

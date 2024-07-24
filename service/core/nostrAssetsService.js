@@ -833,7 +833,7 @@ const nstSignMessage = async (args) => {
     const { msg } = args
     const lightningService = getLightningService();
     const ret = await lightningService.signMessage({
-        msg: Buffer.from(msg),
+        msg: Buffer.from('' + msg),
     })
     return ret
 }
@@ -841,7 +841,7 @@ const nstVerifyMessage = async (args) => {
     const { msg, signature } = args
     const lightningService = getLightningService();
     const ret = await lightningService.verifyMessage({
-        msg: Buffer.from(msg),
+        msg: Buffer.from('' + msg),
         signature
     })
     return ret

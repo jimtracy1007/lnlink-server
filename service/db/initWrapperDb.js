@@ -59,10 +59,11 @@ const initWrapperDb = () => {
     const sql_create_table_lnlink_users = `
     CREATE TABLE IF NOT EXISTS lnlink_users (
         id integer not null primary key autoincrement,
+        name VARCHAR(80) null,
         pubkey VARCHAR(80) null,
         sk varchar(80) null,
         node_pubkey varchar(80) null,
-        relay_url varchar(255) null,
+        relay varchar(255) null,
         account_type INTEGER null,
         social_Id varchar(255) null,
         auth_limit INTEGER null,
@@ -73,7 +74,7 @@ const initWrapperDb = () => {
     );
     `
     const sql_lnlink_pubkey_IDX = `
-    CREATE INDEX idx_pubkey ON lnlink_users(pubkey);
+    CREATE INDEX IF NOT EXISTS idx_pubkey ON lnlink_users(pubkey);
     `
 
     const sql_create_table_lnlink_transactions = `

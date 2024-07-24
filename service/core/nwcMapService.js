@@ -12,6 +12,7 @@ const combineResult = ({ result_type, result = {}, error }) => {
     }
     return ret
 }
+
 const nwcMethodMap = () => {
     return {
         get_info: async (params = {}) => {

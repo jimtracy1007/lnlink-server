@@ -49,26 +49,37 @@ const insertNWC = async ({ pubkey, sk, relay }) => {
     return ret?.changes || 0;
 }
 const getNWCList = async () => {
-    const ret = await db.getAll('select id,pubkey,sk,relay,createTime from "nwcsks"');
+    const ret = await db.getAll(`select id,name,pubkey,sk,node_pubkey,relay,account_type, social_id, auth_limit, permissions, expire_time,create_time,status from "lnlink_users"`);
     return ret
 }
 
-const getLnlinkUser = async ({ social_id, pubkey }) => {
+const getLnlinkUser = async ({ social_id, pubkey, includeExpired = false }) => {
     const now = dayjs().unix();
     if (!social_id && !pubkey) {
         throw new Error('social_id or pubkey is required.')
     }
-    const filter = social_id ? `social_id = '${social_id}'` : `pubkey = '${pubkey}'`
-    const ret = await db.get(`select id,pubkey,sk,node_pubkey,relay,account_type, social_id, auth_limit, permissions, expire_time,create_time,status from "lnlink_users" where ${filter} and expire_time > ${now} and status = 1`);
+    let filter = social_id ? `social_id = '${social_id}'` : `pubkey = '${pubkey}'`
+    if (!includeExpired) {
+        filter += ` and expire_time > ${now} `
+    }
+    const ret = await db.get(`select id,name,pubkey,sk,node_pubkey,relay,account_type, social_id, auth_limit, permissions, expire_time,create_time,status from "lnlink_users" where ${filter}`);
     return ret;
 }
-const insertLnlinkUser = async ({ pubkey, sk, node_pubkey, relay, account_type, social_id, auth_limit, permissions, expire_time }) => {
-    const ret = await db.insert('insert into "lnlink_users" (pubkey, sk,node_pubkey,relay,account_type,social_id,auth_limit,permissions,expire_time) values (?,?,?,?,?,?,?,?,?)', [pubkey, sk, node_pubkey, relay, account_type, social_id, auth_limit, permissions, expire_time]);
+const insertLnlinkUser = async ({ name, pubkey, sk, node_pubkey, relay, account_type, social_id, auth_limit, permissions, expire_time }) => {
+    const ret = await db.insert('insert into "lnlink_users" (name,pubkey, sk,node_pubkey,relay,account_type,social_id,auth_limit,permissions,expire_time) values (?,?,?,?,?,?,?,?,?,?)', [name, pubkey, sk, node_pubkey, relay, account_type, social_id, auth_limit, permissions, expire_time]);
     return ret?.changes || 0;
 }
 const getLnLinkUserListByPage = async ({ page = 1, pageSize = 20 }) => {
-    const ret = await db.getAll(`select id,pubkey,sk,node_pubkey,relay,account_type, social_id, auth_limit, permissions, expire_time,create_time,status from "lnlink_users" where status = 1 and expire_time > ${dayjs().unix()} limit ${pageSize} offset ${(page - 1) * pageSize}`);
-    return ret;
+    const count = await db.get(`select count(*) as total from "lnlink_users"`);
+    const list = await db.getAll(`select id,name,pubkey,sk,node_pubkey,relay,account_type, social_id, auth_limit, permissions, expire_time,create_time,status from "lnlink_users"  limit ${pageSize} offset ${(page - 1) * pageSize}`);
+    return {
+        total: count.total,
+        list: list
+    };
+}
+const updateLnlinkUser = async ({ id, status }) => {
+    const ret = await db.update('update "lnlink_users" set status=? where id = ?', [status, id]);
+    return ret?.changes || 0;
 }
 
 
@@ -121,5 +132,6 @@ module.exports = {
     updateFundingChannel,
     getLnLinkUserListByPage,
     getLnlinkUser,
-    insertLnlinkUser
+    insertLnlinkUser,
+    updateLnlinkUser
 }

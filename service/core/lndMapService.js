@@ -15,7 +15,7 @@ const { send, receive, getNSTNodeInfo, getNSTChannelList, getNSTPendingChannelLi
 
 const { listAssets, newTprAddr, bakeTaprootMacaroon, listTprBalances, sendTprAsset, getTprInfo, syncUniverse, getUniverseInfo } = require('./nostrTprService.js')
 
-const { generateLnlink, getLnlinkInfo, getLnlinkUserList } = require('./nwcService.js')
+const { generateLnlink, getLnlinkInfo, getLnlinkUserList, updateLnlinkUserStatus } = require('./nwcService.js')
 
 const checkWallet = async () => {
     const { walletStateService } = getWalletService();
@@ -441,7 +441,7 @@ const lndMethodMap = () => {
         nstgenratelnlink: async () => {
             return {
                 method: generateLnlink,
-                argNames: ['permissions', 'account_type', 'social_id', 'auth_limit', 'expire_time'],
+                argNames: ['name', 'permissions', 'account_type', 'social_id', 'auth_limit', 'expire_time'],
                 readonly: false
             }
         },
@@ -452,6 +452,13 @@ const lndMethodMap = () => {
                 readonly: true
             }
         },
+        nstchangelineuserstatus: async () => {
+            return {
+                method: updateLnlinkUserStatus,
+                argNames: ['id', 'status'],
+                readonly: false
+            }
+        }
 
     }
 }
