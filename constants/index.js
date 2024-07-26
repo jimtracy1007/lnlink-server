@@ -72,16 +72,32 @@ const NWC_ACCOUNT_TYPE = {
 }
 const EXPIRE_TIME_MAP = {
     '1w': dayjs().unix() + 7 * 24 * 60 * 60,
-    '1M': dayjs().unix() + 30 * 24 * 60 * 60,
-    'Never': Number.MAX_SAFE_INTEGER
+    '1m': dayjs().unix() + 30 * 24 * 60 * 60,
+    'never': Number.MAX_SAFE_INTEGER
 }
 const AUTH_LIMIT_MAP = {
     '10k': 10000,
     '25k': 25000,
     '50k': 50000,
     '100k': 100000,
-    '1M': 1000000,
-    'Unlimited': Number.MAX_SAFE_INTEGER
+    '1m': 1000000,
+    // 'unlimited': Number.MAX_SAFE_INTEGER
+}
+const INVOICE_STATUS = {
+    OPEN: 0,
+    SETTLED: 1,
+    CANCELED: 2,
+    ACCEPTED: 3,
+    EXPIRED: 4,
+    FAIED: 5,
+    ERROR: 99
+}
+
+const PAYMENT_STATUS = {
+    IN_FLIGHT: 1,
+    SUCCEEDED: 2,
+    FAILED: 3,
+    INITIATED: 4,
 }
 
 module.exports = {
@@ -95,5 +111,7 @@ module.exports = {
     FUNDING_CHANNEL_STATUS,
     WALLET_STATE_CODE,
     EXPIRE_TIME_MAP,
-    AUTH_LIMIT_MAP
+    AUTH_LIMIT_MAP,
+    INVOICE_STATUS,
+    PAYMENT_STATUS
 }

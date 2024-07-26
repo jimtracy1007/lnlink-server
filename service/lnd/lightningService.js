@@ -563,7 +563,12 @@ const lightningService = (client) => {
       });
     })
   }
-
+  const subscribeInvoices = (request) => {
+    return client.subscribeInvoices(request)
+  }
+  const subscribeTransactions = (request) => {
+    return client.subscribeTransactions(request)
+  }
   return {
     addInvoice,
     listInvoices,
@@ -596,7 +601,9 @@ const lightningService = (client) => {
     fundingStateStep,
     exportAllChannelBackups,
     restoreChannelBackups,
-    listMacaroonIDs
+    listMacaroonIDs,
+    subscribeInvoices,
+    subscribeTransactions
   }
 
 }

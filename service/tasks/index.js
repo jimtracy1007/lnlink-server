@@ -7,6 +7,8 @@ const loopSendNodeInfoToOfficial = require('./loopSendNodeInfoToOfficial')
 const { listenerBakeTaprootEvent, listenerBakeLoopEvent } = require('./initCustomEvent')
 const { getLNDConfigJson } = require('../common/index')
 const wrapperEvent = require('../../utils/wrapperEvent')
+const listenerInvoice = require('./onInvoiceChange')
+const loopCheckInvoice = require('./loopCheckInvoice')
 const logConfigInfo = () => {
     let lndConfig = null
     try {
@@ -37,6 +39,7 @@ const globalInit = () => {
     loopRegister();
     listenerBakeLoopEvent();
     listenerBakeTaprootEvent();
-
+    listenerInvoice();
+    loopCheckInvoice();
 }
 module.exports = globalInit

@@ -113,7 +113,7 @@ async function execSendMessageAndReturn({ message, from, sendToNostrAddress, rob
     const filter = {
         kinds: [kind],
         since: event.created_at,
-        '#p': [from],
+        //'#p': [from],
         '#e': [event.id],
     };
 

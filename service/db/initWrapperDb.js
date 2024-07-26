@@ -84,11 +84,17 @@ const initWrapperDb = () => {
         amount INTEGER null,
         type varchar(60) null,
         invoice TEXT null,
+        add_index INTEGER null,
         payment_hash TEXT null,
         create_at INTEGER null default (strftime('%s', 'now')),
         expire_at INTEGER null,
         status INTEGER null,
-        link_user_pubkey varchar(255) null
+        link_user_id INTEGER null, 
+        description TEXT null, 
+        description_hash TEXT null, 
+        preimage TEXT null, 
+        fees_paid INTEGER null, 
+        settled_at INTEGER null
   );
     `
 

@@ -1,6 +1,6 @@
 const { getLNDConfigJson } = require('../common/index.js');
 const { NWC_ACCOUNT_TYPE, EXPIRE_TIME_MAP, AUTH_LIMIT_MAP, NWC_PERMISSIONS } = require('../../constants/index.js');
-const { getLnlinkUser, insertLnlinkUser, getLnLinkUserListByPage, updateLnlinkUser } = require('../db/lndSqliteService.js');
+const { getLnlinkUser, insertLnlinkUser, getLnLinkUserListByPage, updateLnlinkUser, statLnLinkUserData } = require('../db/lndSqliteService.js');
 const { stringToFixedBytes } = require('../../utils/lnlink.js');
 const { nip19, generateSecretKey, getPublicKey } = require('nostr-tools')
 const Logger = require('../../log4js.js')
@@ -8,17 +8,19 @@ const logger = new Logger('default')
 
 const getLnlinkInfo = async (args) => {
     const permissions = NWC_PERMISSIONS
-    const authLimit = Object.keys(AUTH_LIMIT_MAP)
-    const expireTime = Object.keys(EXPIRE_TIME_MAP)
-    let linkInfo = {}
+    const auth_limit = Object.keys(AUTH_LIMIT_MAP)
+    const expire_time = Object.keys(EXPIRE_TIME_MAP)
+    const { total_auth_budget, budget_spent } = await statLnLinkUserData()
+    let link_info = {}
     const { pubkey } = args;
     if (pubkey) {
-        linkInfo = await getLnlinkUser({ pubkey, includeExpired: true });
+        link_info = await getLnlinkUser({ pubkey, include_expired: true });
     }
-    return { permissions, authLimit, expireTime, linkInfo }
+    return { permissions, auth_limit, expire_time, link_info, total_auth_budget, budget_spent }
 }
 const generateLnlink = async (args) => {
     const { permissions = [], account_type, social_id, auth_limit, expire_time, name } = args;
+
     if (account_type == NWC_ACCOUNT_TYPE.FLASH && !social_id) {
         throw new Error('SocialId is required for flash account')
     }
@@ -53,15 +55,16 @@ const generateLnlink = async (args) => {
     }
 }
 const getLnlinkUserList = async (args) => {
-    const { page = 1, pageSize = 20 } = args;
-    const ret = await getLnLinkUserListByPage({ page: page, pageSize });
-    return ret
+    const { page = 1, pageSize = 20, type, only_runing = false } = args;
+    const ret = await getLnLinkUserListByPage({ page: page, pageSize, type, onlyRuning: only_runing });
+    const { total_auth_budget, budget_spent } = await statLnLinkUserData()
+    return { ...ret, total_auth_budget, budget_spent }
 }
 const updateLnlinkUserStatus = async (args) => {
-    const { id, status, page = 1, pageSize = 20 } = args;
+    const { id, status, page = 1, pageSize = 20, type, only_runing = false } = args;
     const updateRet = await updateLnlinkUser({ id, status });
     let ret = { success: updateRet == 1 }
-    const list = await getLnLinkUserListByPage({ page: page, pageSize });
+    const list = await getLnLinkUserListByPage({ page: page, pageSize, type, onlyRuning: only_runing });
     return {
         ...ret,
         list

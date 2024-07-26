@@ -1,7 +1,7 @@
 const fs = require('fs');
 const { getConfigFilePath, sleep, decyptWrapperSK } = require('../../utils/index.js')
 const { nip19, nip04 } = require("nostr-tools")
-const { relays, execSendMessage, pool } = require("../../utils/nostrPool.js");
+const { relays, execSendMessage, execSendMessageAndReturn, pool } = require("../../utils/nostrPool.js");
 const dayjs = require('dayjs');
 const { lndMethodMap } = require('./lndMapService.js');
 const { getNWCList, insertEvent, getUnReplayEvents, updateEvent, getLnlinkUser } = require('../db/lndSqliteService.js')
@@ -86,7 +86,17 @@ const sendInfo = async (sk) => {
         robotPrivatekey: sk,
     })
 }
-
+const sendSocailCodeToOfficial = async (code) => {
+    const lndConfig = getLNDConfigJson();
+    const sk = lndConfig.wrappersk
+    const to = nip19.decode(lndConfig.officialAddr).data
+    return await execSendMessageAndReturn({
+        message: `twitter ${code}`,
+        kind: 4,
+        robotPrivatekey: sk,
+        sendToNostrAddress: to
+    })
+}
 const combinNWCErr = (method, code, msg) => {
     return {
         result_type: method,
@@ -98,10 +108,45 @@ const combinNWCErr = (method, code, msg) => {
     }
 }
 
+const preCallAuth = async (methodName, code, subFrom) => {
+    let authValid = true;
+    let ret = null;
+    const lnlinkUser = await getLnlinkUser({ pubkey: subFrom, include_expired: true });
+    if (!lnlinkUser) {
+        authValid = false;
+        ret = combinNWCErr(methodName, 'AUTH_ERROR', 'User not found')
+    }
+    if (lnlinkUser.status === 0) {
+        authValid = false;
+        ret = combinNWCErr(methodName, 'AUTH_ERROR', 'Account not active')
+    }
+    if (lnlinkUser.expire_time < dayjs().unix()) {
+        authValid = false;
+        ret = combinNWCErr(methodName, 'AUTH_ERROR', 'Account expired')
+    }
+    const { account_type, social_id, permissions } = lnlinkUser;
+    const jsonPermissions = JSON.parse(permissions);
+    if (!jsonPermissions.includes(methodName)) {
+        authValid = false;
+        ret = combinNWCErr(methodName, 'AUTH_ERROR', 'No permission')
+    }
+    if (account_type === NWC_ACCOUNT_TYPE.FLASH) {
+        const authRet = await sendSocailCodeToOfficial(code).catch(e => {
+            authValid = false;
+            ret = combinNWCErr(methodName, 'AUTH_ERROR', 'Social valid internal error')
+        });
+        if (authRet?.code !== 0) {
+            authValid = false;
+            ret = combinNWCErr(methodName, 'AUTH_ERROR', 'Social code error')
+        }
+    }
+    return { ret, authValid, lnlinkUser }
+}
 const parseEvent = async (event, sk) => {
     try {
         const content = event.content;
         const subFrom = event.from;
+
         // update event status
         const updateRet = await updateEvent(event.id, { status: EVENT_HANDLE_STATUS.REPLAYING });
         if (updateRet < 1) {
@@ -121,32 +166,15 @@ const parseEvent = async (event, sk) => {
                 ret = combinNWCErr(method, 'NOT_IMPLEMENTED', 'Method not supported')
             } else {
 
-                let authValid = true;
-                const lnlinkUser = await getLnlinkUser({ pubkey: subFrom, includeExpired: true });
-                if (!lnlinkUser) {
-                    authValid = false;
-                    ret = combinNWCErr(method, 'AUTH_ERROR', 'No permission')
-                }
-                if (lnlinkUser.status === 0) {
-                    authValid = false;
-                    ret = combinNWCErr(method, 'AUTH_ERROR', 'Account not active')
-                }
-                if (lnlinkUser.expire_time < dayjs().unix()) {
-                    authValid = false;
-                    ret = combinNWCErr(method, 'AUTH_ERROR', 'Account expired')
-                }
-                const { account_type, social_id, permissions } = lnlinkUser;
-                const jsonPermissions = JSON.parse(permissions);
-                if (!jsonPermissions.includes(method)) {
-                    authValid = false;
-                    ret = combinNWCErr(method, 'AUTH_ERROR', 'No permission')
-                }
-                if (account_type === NWC_ACCOUNT_TYPE.FLASH) {
-                    // todo sendMsg to official 
-                    const socialId = social_id;
-                }
+                const { ret: preCallRet, authValid, lnlinkUser } = await preCallAuth(method, params?.code, subFrom);
+                ret = preCallRet;
                 if (authValid) {
-                    ret = await nwcMethodList[method](params);
+                    const combinParams = {
+                        ...params,
+                        eventId: event.eventId,
+                        lnlinkUser: lnlinkUser
+                    }
+                    ret = await nwcMethodList[method](combinParams);
                     console.log(`🚀 ~ exec ${method}:`, 'success')
                 }
             }

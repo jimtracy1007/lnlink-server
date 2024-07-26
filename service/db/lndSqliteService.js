@@ -1,5 +1,5 @@
 const { db } = require('../../utils/sqliteDb.js');
-const { EVENT_HANDLE_STATUS } = require('../../constants/index.js');
+const { EVENT_HANDLE_STATUS, INVOICE_STATUS, PAYMENT_STATUS } = require('../../constants/index.js');
 const dayjs = require('dayjs');
 /* 
 
@@ -53,13 +53,13 @@ const getNWCList = async () => {
     return ret
 }
 
-const getLnlinkUser = async ({ social_id, pubkey, includeExpired = false }) => {
+const getLnlinkUser = async ({ social_id, pubkey, include_expired = false }) => {
     const now = dayjs().unix();
     if (!social_id && !pubkey) {
         throw new Error('social_id or pubkey is required.')
     }
     let filter = social_id ? `social_id = '${social_id}'` : `pubkey = '${pubkey}'`
-    if (!includeExpired) {
+    if (!include_expired) {
         filter += ` and expire_time > ${now} `
     }
     const ret = await db.get(`select id,name,pubkey,sk,node_pubkey,relay,account_type, social_id, auth_limit, permissions, expire_time,create_time,status from "lnlink_users" where ${filter}`);
@@ -69,14 +69,138 @@ const insertLnlinkUser = async ({ name, pubkey, sk, node_pubkey, relay, account_
     const ret = await db.insert('insert into "lnlink_users" (name,pubkey, sk,node_pubkey,relay,account_type,social_id,auth_limit,permissions,expire_time) values (?,?,?,?,?,?,?,?,?,?)', [name, pubkey, sk, node_pubkey, relay, account_type, social_id, auth_limit, permissions, expire_time]);
     return ret?.changes || 0;
 }
-const getLnLinkUserListByPage = async ({ page = 1, pageSize = 20 }) => {
-    const count = await db.get(`select count(*) as total from "lnlink_users"`);
-    const list = await db.getAll(`select id,name,pubkey,sk,node_pubkey,relay,account_type, social_id, auth_limit, permissions, expire_time,create_time,status from "lnlink_users"  limit ${pageSize} offset ${(page - 1) * pageSize}`);
+const statLnLinkUserData = async () => {
+    const totalAuthBudget = await db.get(`select sum(auth_limit) as total from "lnlink_users" `);
+    const sql = `
+    SELECT 
+    COALESCE(SUM(CASE WHEN t.type = 'outgoing' AND t.status < 3 THEN t.amount ELSE 0 END), 0) -
+    COALESCE(SUM(CASE WHEN t.type = 'incoming' AND t.status < 2 THEN t.amount ELSE 0 END), 0) AS totalSpentLimit
+    FROM 
+        lnlink_transactions t
+    WHERE 
+        t.type IN ('incoming', 'outgoing');
+    `
+    const budgetSpendRet = await db.get(sql);
+    return {
+        total_auth_budget: totalAuthBudget.total,
+        budget_spent: budgetSpendRet?.totalSpentLimit
+    }
+}
+const insertTransaction = async ({ event_id, amount, type, invoice, payment_hash, create_at, settled_at, expire_at, status, link_user_id, add_index }) => {
+    const sql = `insert into "lnlink_transactions" (event_id,amount,type,invoice,payment_hash,create_at,settled_at,expire_at,status,link_user_id,add_index) values (?,?,?,?,?,?,?,?,?,?,?)`;
+    const ret = await db.insert(sql, [event_id, amount, type, invoice, payment_hash, create_at, settled_at, expire_at, status, link_user_id, add_index]);
+    return ret?.changes || 0;
+}
+const updateTransactionByFilter = async ({ add_index, creation_data, expiration_date, state, description_hash, preimage }) => {
+    let filter = 'where 1=1';
+    let sql = ''
+    let args = []
+    if (add_index) {
+        filter += ` and add_index = ${add_index}`
+        sql += `update "lnlink_transactions" set create_at=?,status=?,expire_at=?,description_hash=?,preimage=? ${filter}`;
+        args = [creation_data, state, expiration_date, description_hash, preimage]
+    }
+    const ret = await db.update(sql, args);
+    return ret?.changes || 0;
+}
+
+const getTransactions = async ({ limit, offset, type }) => {
+    let filter = 'where 1=1';
+    if (type) {
+        filter += ` and "type" = "${type}"`
+    }
+    const count = await db.get(`select count(*) as total from "lnlink_transactions" ${filter}`);
+    const sql = `select id,event_id,amount,type,invoice,payment_hash,create_at,expire_at,settled_at, status,link_user_id,add_index from "lnlink_transactions" ${filter} limit ${limit} offset ${offset}`;
+    const list = await db.getAll(sql);
     return {
         total: count.total,
         list: list
     };
 }
+const getTransactionsByFilter = async ({ link_user_id, type, status, from, until, limit, offset, unpaid }) => {
+    let filter = 'where 1=1';
+    if (link_user_id) {
+        filter += ` and link_user_id = ${link_user_id}`
+    }
+    if (type) {
+        filter += ` and "type" = "${type}"`
+    }
+    if (status) {
+        filter += ` and status = ${status}`
+    } else {
+        if (!unpaid) {
+            if (type === 'incoming') {
+                filter += ` and status = ${INVOICE_STATUS.SETTLED}`
+            }
+            if (type === 'outgoing') {
+                filter += ` and status = ${PAYMENT_STATUS.SUCCEEDED}`
+            }
+        }
+    }
+
+    if (from) {
+        filter += ` and create_at >= ${from}`
+    }
+    if (until) {
+        filter += ` and create_at <= ${until}`
+    }
+    if (limit && offset) {
+        filter += ` limit ${limit} offset ${offset}`
+    }
+    const sql = `select id,event_id,amount,"type",invoice,payment_hash,create_at,expire_at,settled_at, status,link_user_id,add_index from "lnlink_transactions" ${filter}`;
+    const list = await db.getAll(sql);
+    return list;
+}
+const getMinOpendInvoiveIndex = async () => {
+    const ret = await db.get(`select min(add_index) as minIndex from "lnlink_transactions" where status = 0 and type = 'incoming'`);
+    return ret.minIndex;
+}
+const getLnLinkUserListByPage = async ({ page = 1, pageSize = 20, type, onlyRuning }) => {
+
+    let filter = 'where 1=1';
+    if (type) {
+        filter += ` and account_type = ${type}`
+    }
+    if (onlyRuning) {
+        filter += ` and expire_time > ${dayjs().unix()} and status = 1`
+    }
+    const count = await db.get(`select count(*) as total from "lnlink_users" ${filter}`);
+
+
+    //const sql = `select id,name,pubkey,sk,node_pubkey,relay,account_type, social_id, auth_limit, permissions, expire_time,create_time,status from "lnlink_users" `
+    const sql = `
+            SELECT 
+            u.id,
+            u.name,
+            u.pubkey,
+            u.sk,
+            u.node_pubkey,
+            u.relay,
+            u.account_type,
+            u.social_id,
+            u.auth_limit,
+            u.permissions,
+            u.expire_time,
+            u.create_time,
+            u.status,
+            COALESCE((SELECT SUM(amount) AS totalOutgoing
+                    FROM lnlink_transactions
+                    WHERE type = 'outgoing' AND status < 3 AND link_user_id = u.id), 0) -
+            COALESCE((SELECT SUM(amount) AS totalIncoming
+                    FROM lnlink_transactions
+                    WHERE type = 'incoming' AND status < 2 AND link_user_id = u.id), 0) AS budget_spent
+        FROM 
+            lnlink_users u ${filter} limit ${pageSize} offset ${(page - 1) * pageSize}
+    `
+    const list = await db.getAll(sql);
+    return {
+        total: count.total,
+        list: list
+    };
+}
+
+
+
 const updateLnlinkUser = async ({ id, status }) => {
     const ret = await db.update('update "lnlink_users" set status=? where id = ?', [status, id]);
     return ret?.changes || 0;
@@ -131,7 +255,13 @@ module.exports = {
     insertFundingChannel,
     updateFundingChannel,
     getLnLinkUserListByPage,
+    statLnLinkUserData,
     getLnlinkUser,
     insertLnlinkUser,
-    updateLnlinkUser
+    updateLnlinkUser,
+    insertTransaction,
+    updateTransactionByFilter,
+    getTransactions,
+    getTransactionsByFilter,
+    getMinOpendInvoiveIndex
 }
