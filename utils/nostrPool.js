@@ -1,12 +1,15 @@
 const ws = require('ws');
-const { nip04, finalizeEvent, SimplePool, useWebSocketImplementation, Relay } = require('nostr-tools')
+const { nip04, finishEvent: finalizeEvent, SimplePool, Relay, getPublicKey, nip19 } = require('nostr-tools')
 // const SimplePool = require('./customePool.js')
-useWebSocketImplementation(ws)
+// const { useWebSocketImplementation } = require('nostr-tools/pool')
+// useWebSocketImplementation(ws)
+global.WebSocket = ws;
 const dayjs = require("dayjs");
 const { sleep } = require('.');
 const pool = new SimplePool({ getTimeout: 20 * 1000 })
 
 let relays = [process.env.NOSTR_RELAY_URI]
+
 
 
 const buildEvent = async ({ message, kind = 4, targetPubkey, privateKey, tags }) => {
@@ -47,7 +50,7 @@ async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey, k
     return event;
 }
 
-const queryRelaySync = (relay, filter, timeout = 1500) => {
+const queryRelaySync = (relay, filter, timeout = 5500) => {
     return new Promise((resolve, reject) => {
         let sub;
         let timeoutId;
@@ -74,20 +77,9 @@ const queryRelaySync = (relay, filter, timeout = 1500) => {
 
     });
 };
-/* let relay;
-const getConnectedRelay = async () => {
-    if (relay) {
-        console.log('relay.connected', relay.connected)
-        if (relay.connected) {
-            return relay
-        } else {
-            relay = await Relay.connect(relays[0]);
-        }
-    }
-    relay = await Relay.connect(relays[0]);
-} */
-async function execSendMessageAndReturn({ message, from, sendToNostrAddress, robotPrivatekey, kind = 4, isWaitReturn = true }) {
-    const relay = await Relay.connect(relays[0]);
+
+async function execSendMessageAndReturn({ message, from, sendToNostrAddress, robotPrivatekey, kind = 4 }) {
+
     const tags = sendToNostrAddress ? [
         ["p", sendToNostrAddress],
         ["r", "json"]
@@ -100,34 +92,22 @@ async function execSendMessageAndReturn({ message, from, sendToNostrAddress, rob
         tags: tags,
     });
 
-    await relay.publish(event)
 
-    //await Promise.any(pool.publish(relays, event))
-    if (!isWaitReturn) {
-        relay?.close();
-        return {
-            code: 0
-        }
-    }
-    await sleep(1000)
+    await Promise.any(pool.publish(relays, event))
+
+    const p = getPublicKey(robotPrivatekey);
+
     const filter = {
-        kinds: [kind],
-        since: event.created_at,
-        //'#p': [from],
+        since: event.created_at - 50,
+        kinds: [4],
         '#e': [event.id],
+        '#p': [p]
     };
 
-    /* const retEvent = await pool.get(relays, filter).catch((e) => {
-        console.log('e.message---->', e.message)
-        return null;
-    }); */
-    const retEvent = await queryRelaySync(relay, filter).catch((e) => {
+    const retEvent = await pool.get(relays, filter, { maxWait: 5000 }).catch((e) => {
         console.log('e.message---->', e.message)
         return null;
     });
-
-    relay?.close();
-    // relay = null;
 
     if (!retEvent) {
         return null;
@@ -164,12 +144,43 @@ async function setProfile({ name, wrappersk }) {
 const publish = (newEvent) => {
     return pool.publish(relays, newEvent)
 }
+
+
+function normalizeURL(url) {
+    let p = new URL(url)
+    p.pathname = p.pathname.replace(/\/+/g, '/')
+    if (p.pathname.endsWith('/')) p.pathname = p.pathname.slice(0, -1)
+    if ((p.port === '80' && p.protocol === 'ws:') || (p.port === '443' && p.protocol === 'wss:')) p.port = ''
+    p.searchParams.sort()
+    p.hash = ''
+    return p.toString()
+}
+async function monitorRelays(pool, relays, relayConnect) {
+    while (true) {
+        for (const url of relays) {
+            const relay = pool._conn[normalizeURL(url)];
+            if (!relay || relay.status !== WebSocket.OPEN) {
+                console.log(`Relay ${url} disconnected, reconnecting...`);
+                try {
+                    await pool.ensureRelay(url);
+                    console.log(`Reconnected to relay ${url}`);
+                    await relayConnect();
+                } catch (error) {
+                    console.error(`Failed to reconnect to relay ${url}`, error);
+                }
+            }
+        }
+        await new Promise(resolve => setTimeout(resolve, 5000));
+    }
+}
+
 module.exports = {
     relays,
     pool,
     publish,
     execSendMessage,
     execSendMessageAndReturn,
-    setProfile
+    setProfile,
+    monitorRelays
 }
 

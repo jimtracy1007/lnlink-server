@@ -65,7 +65,7 @@ const initWrapperDb = () => {
         node_pubkey varchar(80) null,
         relay varchar(255) null,
         account_type INTEGER null,
-        social_Id varchar(255) null,
+        social_id varchar(255) null,
         auth_limit INTEGER null,
         status INTEGER null default 1,
         permissions TEXT null,

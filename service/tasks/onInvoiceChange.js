@@ -15,16 +15,20 @@ const listenerInvoice = async () => {
         const invoiceStream = lightningService.subscribeInvoices({});
         console.log('✅ listenerInvoice start');
         invoiceStream.on('data', async (invoice) => {
-            console.log('listener new invoice--->:', invoice);
+            console.log('listener new invoice--->:', invoice.add_index);
             const updateParams = {
                 add_index: invoice.add_index,
-                creation_data: Number(invoice.creation_date),
-                expiration_date: Number(invoice.creation_date) + Number(invoice.expiry),
-                state: INVOICE_STATUS[invoice.state],
+                create_at: Number(invoice.creation_date),
+                expire_at: Number(invoice.creation_date) + Number(invoice.expiry),
+                status: INVOICE_STATUS[invoice.state],
                 description_hash: invoice.description_hash?.toString('hex'),
-                preimage: invoice.r_preimage?.toString('hex')
+                preimage: invoice.r_preimage?.toString('hex'),
+                type: 'incoming'
             }
-            //console.log('updateParams', updateParams)
+            if (invoice.state === 'SETTLED') {
+                updateParams.settled_at = Number(invoice.settle_date)
+            }
+
             await updateTransactionByFilter(updateParams).catch(e => {
                 console.log('updateTransactionByFilter error:', e.message);
             })

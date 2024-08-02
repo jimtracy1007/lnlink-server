@@ -23,9 +23,8 @@ const checkInvoice = async () => {
         const lightningService = getLightningService();
         const openedMinInvoiceIndex = await getMinOpendInvoiveIndex();
         logger.info(` ~ checkInvoice ~ openedMinInvoiceIndex:, ${openedMinInvoiceIndex ? openedMinInvoiceIndex : 'No Data'}`)
-        if (!openedMinInvoiceIndex) {
-            console.log('No Data');
-        } else {
+        if (openedMinInvoiceIndex) {
+
             const listPendingInvoices = await lightningService.listInvoices({ index_offset: openedMinInvoiceIndex - 1, reversed: false });
 
             console.log(`🚀 ~ checkInvoice ~ listPendingInvoices:",${listPendingInvoices?.invoices?.length}`)
@@ -33,17 +32,20 @@ const checkInvoice = async () => {
             if (listPendingInvoices?.invoices) {
                 for (let i = 0; i < listPendingInvoices?.invoices.length; i++) {
                     const invoice = listPendingInvoices?.invoices[i];
-
                     const stateUpper = invoice?.state?.toUpperCase();
-
                     const updateParams = {
                         add_index: invoice.add_index,
-                        creation_data: Number(invoice.creation_date),
-                        expiration_date: Number(invoice.creation_date) + Number(invoice.expiry),
-                        state: INVOICE_STATUS[stateUpper],
+                        create_at: Number(invoice.creation_date),
+                        expire_at: Number(invoice.creation_date) + Number(invoice.expiry),
+                        status: INVOICE_STATUS[stateUpper],
                         description_hash: invoice.description_hash?.toString('hex'),
-                        preimage: invoice.r_preimage?.toString('hex')
+                        preimage: invoice.r_preimage?.toString('hex'),
+                        type: 'incoming'
                     }
+                    if (invoice.state === 'SETTLED') {
+                        updateParams.settled_at = Number(invoice.settle_date)
+                    }
+
                     await updateTransactionByFilter(updateParams).catch(e => {
                         console.log('updateTransactionByFilter error:', e.message);
                     })
@@ -59,6 +61,6 @@ const checkInvoice = async () => {
 
 }
 const loopCheckInvoice = () => {
-    executeWithRetry(checkInvoice, [], 'checkInvoice', 1, 10 * 1000, logger)
+    executeWithRetry(checkInvoice, [], 'checkInvoice', 1, 5 * 1000, logger)
 }
 module.exports = loopCheckInvoice;

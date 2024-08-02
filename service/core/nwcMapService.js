@@ -1,6 +1,6 @@
 const { getLightningService } = require('../common/index')
 const { NWC_PERMISSIONS, INVOICE_STATUS, PAYMENT_STATUS } = require('../../constants/index.js')
-const { insertTransaction, getTransactions, getTransactionsByFilter } = require('../db/lndSqliteService.js')
+const { insertTransaction, getTransactions, getTransactionsByFilter, getLnlinkUser, updateTransactionByFilter } = require('../db/lndSqliteService.js')
 const Decimal = require('decimal.js')
 const dayjs = require('dayjs')
 const combineResult = ({ result_type, result = {}, error }) => {
@@ -15,6 +15,25 @@ const combineResult = ({ result_type, result = {}, error }) => {
     return ret
 }
 
+const getBalance = async (lnlinkUser) => {
+    try {
+        const { list: incomingTxns } = await getTransactionsByFilter({ link_user_id: lnlinkUser.id, status: INVOICE_STATUS.SETTLED, type: 'incoming' })
+
+        const { list: outgoingTxns } = await getTransactionsByFilter({ link_user_id: lnlinkUser.id, status: PAYMENT_STATUS.SUCCEEDED, type: 'outgoing' })
+
+        const incomingBalance = incomingTxns.reduce((acc, item) => acc + item.amount, 0)
+        const outgoingBalance = outgoingTxns.reduce((acc, item) => acc + item.amount, 0)
+        const satsBalance = lnlinkUser.auth_limit + incomingBalance - outgoingBalance;
+        return {
+            satsBalance: satsBalance <= 0 ? 0 : satsBalance,
+            incomingSatsBalance: incomingBalance,
+            outgoingSatsBalance: outgoingBalance
+        }
+    } catch (e) {
+        console.log("❌~ get_balance: ~ e", e.message)
+        throw new Error(e.message)
+    }
+}
 const nwcMethodMap = () => {
     return {
         get_info: async (params = {}) => {
@@ -23,7 +42,7 @@ const nwcMethodMap = () => {
                 const lightningService = getLightningService();
 
                 const nodeInfo = await lightningService.getInfo()
-
+                const { outgoingSatsBalance, satsBalance, incomingBalance } = await getBalance(lnlinkUser)
                 if (nodeInfo) {
                     const result = {
                         alias: nodeInfo.alias,
@@ -39,6 +58,9 @@ const nwcMethodMap = () => {
                             account_type: lnlinkUser.account_type,
                             social_id: lnlinkUser.social_id,
                             auth_limit: lnlinkUser.auth_limit,
+                            auth_balance: satsBalance,
+                            outgoing_sats_balance: outgoingSatsBalance,
+                            incoming_sats_balance: incomingBalance,
                             permissions: JSON.parse(lnlinkUser.permissions),
                             expire_time: lnlinkUser.expire_time,
                             create_time: lnlinkUser.create_time,
@@ -60,13 +82,7 @@ const nwcMethodMap = () => {
                 const { lnlinkUser } = params
                 const authLimit = lnlinkUser.auth_limit
 
-                const incomingTxns = await getTransactionsByFilter({ link_user_id: lnlinkUser.id, status: INVOICE_STATUS.SETTLED, type: 'incoming' })
-                console.log("🚀 ~ get_balance: ~ incomingTxns:", incomingTxns.length)
-                const outgoingTxns = await getTransactionsByFilter({ link_user_id: lnlinkUser.id, status: PAYMENT_STATUS.SUCCEEDED, type: 'outgoing' })
-                console.log("🚀 ~ get_balance: ~ outgoingTxns:", outgoingTxns.length)
-                const incomingBalance = incomingTxns.reduce((acc, item) => acc + item.amount, 0)
-                const outgoingBalance = outgoingTxns.reduce((acc, item) => acc + item.amount, 0)
-                const satsBalance = authLimit + incomingBalance - outgoingBalance
+                const { satsBalance } = await getBalance(lnlinkUser)
 
                 const msatsBalance = satsBalance * 1000 < 0 ? 0 : satsBalance * 1000
 
@@ -85,60 +101,108 @@ const nwcMethodMap = () => {
 
         },
         make_invoice: async (params = {}) => {
-            const { amount, eventId, lnlinkUser } = params;
-            if (!amount) {
-                return combineResult({ result_type: 'make_invoice', error: { "code": "BAD_REQUEST", "message": "amount is required" } })
-            }
-            const lightningService = getLightningService();
-            const expiry = 5 * 60
-            const invoice = await lightningService.addInvoice({
-                value: new Decimal(amount).div(1000).toNumber(),
-                expiry: expiry
-            }).catch(e => {
-                return combineResult({ result_type: 'make_invoice', error: { "code": "INTERNAL", "message": e.message } })
-            })
-            if (invoice) {
-                // insert lnlinkTransactions
-                const now = dayjs().unix()
-                const transaction = {
-                    event_id: eventId,
-                    amount: new Decimal(amount).div(1000).toNumber(),
-                    type: 'incoming',
-                    invoice: invoice.payment_request,
-                    payment_hash: null,
-                    create_at: null,
-                    expire_at: null,
-                    status: INVOICE_STATUS.OPEN,
-                    link_user_id: lnlinkUser.id,
-                    description: null,
-                    description_hash: null,
-                    preimage: null,
-                    fees_paid: null,
-                    settled_at: null,
-                    add_index: invoice.add_index
+            try {
+                const { amount, eventId, lnlinkUser } = params;
+                if (!amount) {
+                    return combineResult({ result_type: 'make_invoice', error: { "code": "OTHER", "message": "amount is required" } })
                 }
-                const ret = await insertTransaction(transaction).catch(e => {
-                    return combineResult({ result_type: 'make_invoice', error: { "code": "INTERNAL", "message": e.message } })
+                const lightningService = getLightningService();
+                const expiry = 5 * 60
+                const invoice = await lightningService.addInvoice({
+                    value: new Decimal(amount).div(1000).toNumber(),
+                    expiry: expiry,
+                    memo: lnlinkUser?.pubkey
                 })
-                return combineResult({ result_type: 'make_invoice', result: { invoice: invoice.payment_request } })
+                if (invoice) {
+                    const now = dayjs().unix()
+                    const transaction = {
+                        event_id: eventId,
+                        amount: new Decimal(amount).div(1000).toNumber(),
+                        type: 'incoming',
+                        invoice: invoice.payment_request,
+                        payment_hash: null,
+                        create_at: null,
+                        expire_at: null,
+                        status: INVOICE_STATUS.OPEN,
+                        link_user_id: lnlinkUser.id,
+                        description: null,
+                        description_hash: null,
+                        preimage: null,
+                        fees_paid: null,
+                        settled_at: null,
+                        add_index: invoice.add_index
+                    }
+                    await insertTransaction(transaction)
+                    return combineResult({ result_type: 'make_invoice', result: { invoice: invoice.payment_request } })
+                }
+
+            } catch (e) {
+                return combineResult({ result_type: 'make_invoice', error: { "code": "INTERNAL", "message": e.message } })
             }
-            return combineResult({ result_type: 'make_invoice', error: { "code": "INTERNAL", "message": "addInvoice error" } })
+
         },
         pay_invoice: async (params = {}) => {
             const { invoice, eventId, lnlinkUser } = params;
             try {
                 if (!invoice) {
-                    return combineResult({ result_type: 'pay_invoice', error: { "code": "BAD_REQUEST", "message": "invoice is required" } })
+                    return combineResult({ result_type: 'pay_invoice', error: { "code": "OTHER", "message": "Invoice is required" } })
                 }
                 const lightningService = getLightningService();
+                const { satsBalance } = await getBalance(lnlinkUser)
+                const decoceInvoice = await lightningService.decodePayReq({ pay_req: invoice })
+                const txnRet = await getTransactionsByFilter({ paymentHash: decoceInvoice.payment_hash })
+                const txn = txnRet.list[0]
+
+                if (txn) {
+                    const user = await getLnlinkUser({ id: txn?.link_user_id })
+                    if (user) {
+                        throw new Error(`Invoice has been paid by ${user.pubkey}, payment_hash: ${decoceInvoice.payment_hash}`)
+                    }
+                    throw new Error(`Invoice has been paid by other node users, payment_hash: ${decoceInvoice.payment_hash}`)
+                }
+
+
+                const invoiceAmount = decoceInvoice.num_satoshis
+                if (satsBalance < invoiceAmount) {
+                    return combineResult({ result_type: 'pay_invoice', error: { "code": "INSUFFICIENT_BALANCE", "message": 'Insufficient balance.' } })
+                }
+
                 const now = dayjs().unix()
+
+                const addTransaction = {
+                    event_id: eventId,
+                    amount: Number(invoiceAmount),
+                    type: 'outgoing',
+                    invoice: invoice,
+                    payment_hash: decoceInvoice.payment_hash,
+                    create_at: now,
+                    expire_at: null,
+                    status: PAYMENT_STATUS.OPEN,
+                    link_user_id: lnlinkUser.id,
+                    preimage: null,
+                    fees_paid: 0,
+                    settled_at: null,
+                    add_index: null
+                }
+
+                await insertTransaction(addTransaction)
+
                 const payment = await lightningService.sendPaymentSync({
                     payment_request: invoice
                 })
+
+                if (payment?.payment_error) {
+                    await updateTransactionByFilter({
+                        type: 'outgoing',
+                        payment_hash: payment?.payment_hash,
+                        status: PAYMENT_STATUS.FAILED
+                    })
+                    throw new Error(payment?.payment_error)
+                }
                 if (payment?.payment_hash) {
                     const paymentList = await lightningService.listPayments({ creation_date_start: now, include_incomplete: true })
                     const retPayment = paymentList.payments.find(item => item.payment_hash === payment.payment_hash)
-                    console.log("🚀 ~ pay_invoice: ~ retPayment:", retPayment)
+
                     const transaction = {
                         event_id: eventId,
                         amount: retPayment?.value_msat ? retPayment?.value_msat / 1000 : 0,
@@ -149,19 +213,27 @@ const nwcMethodMap = () => {
                         expire_at: null,
                         status: PAYMENT_STATUS[retPayment?.status],
                         link_user_id: lnlinkUser.id,
-                        description: null,
-                        description_hash: null,
                         preimage: payment?.payment_preimage?.toString('hex'),
                         fees_paid: retPayment?.fee_sat,
                         settled_at: retPayment?.creation_time_ns ? parseInt(retPayment?.creation_time_ns / 1000000000) : now,
                         add_index: retPayment?.payment_index
                     }
-                    await insertTransaction(transaction)
+                    await updateTransactionByFilter({
+                        type: 'outgoing',
+                        add_index: transaction?.add_index,
+                        payment_hash: payment?.payment_hash,
+                        status: transaction.status,
+                        expire_at: transaction.expire_at,
+                        description_hash: transaction.description_hash,
+                        settled_at: transaction.settled_at,
+                        create_at: transaction.create_at,
+                    })
+                    if (payment?.payment_preimage) {
+                        return combineResult({ result_type: 'pay_invoice', result: { preimage: payment?.payment_preimage, payment_hash: payment?.payment_hash } })
+                    }
                 }
 
-                if (payment?.payment_preimage) {
-                    return combineResult({ result_type: 'pay_invoice', result: { preimage: payment?.payment_preimage, payment_hash: payment?.payment_hash } })
-                }
+
             } catch (e) {
                 return combineResult({ result_type: 'pay_invoice', error: { "code": "PAYMENT_FAILED", "message": e.message } })
             }
@@ -170,6 +242,7 @@ const nwcMethodMap = () => {
         lookup_invoice: async (params = {}) => {
             try {
                 const { payment_hash } = params
+                console.log("🚀 ~ lookup_invoice: ~ payment_hash---->:", payment_hash)
                 const lightningService = getLightningService();
 
                 const retInvoice = await lightningService.lookupInvoice({ r_hash: payment_hash })
@@ -201,61 +274,36 @@ const nwcMethodMap = () => {
 
         },
         list_transactions: async (params = {}) => {
-            const { from, until, limit, offset = 0, unpaid, type, lnlinkUser } = params;
-
+            const { from, until, limit, offset = 0, unpaid = false, type, lnlinkUser } = params;
             try {
                 const lightningService = getLightningService();
-                const getInvoices = async () => {
-                    const invoiceList = await getTransactionsByFilter({
-                        limit,
-                        from,
-                        until,
-                        offset,
-                        unpaid,
-                        type: 'incoming',
-                        link_user_id: lnlinkUser.id
-                    })
-                    console.log('invoiceList', invoiceList)
-                    return invoiceList.map(item => ({
-                        ...item,
-                        amount: item.amount * 1000
-                    }))
-                }
-                const getPayments = async () => {
-                    const payments = await getTransactionsByFilter({
-                        limit,
-                        from,
-                        until,
-                        offset,
-                        unpaid,
-                        type: 'outgoing',
-                        link_user_id: lnlinkUser.id
-                    })
+                let total = 0;
 
-                    return payments.map(item => ({
+                const getTransactions = async () => {
+                    const { list: allList, total: allTotal } = await getTransactionsByFilter({
+                        limit,
+                        from,
+                        until,
+                        offset,
+                        unpaid,
+                        type: type,
+                        link_user_id: lnlinkUser.id
+                    })
+                    total = allTotal;
+                    return allList.map(item => ({
                         ...item,
-                        amount: item.amount * 1000
+                        amount: item.amount * 1000,
+                        amount_sats: item.amount,
+                        user_pubkey: lnlinkUser.pubkey
                     }))
                 }
-                if (type === 'incoming') {
-                    const transactions = await getInvoices();
-                    transactions.sort((a, b) => b.created_at - a.created_at)
-                    return combineResult({ result_type: 'list_transactions', result: { transactions } })
-                }
-                if (type === 'outgoing') {
-                    const transactions = await getPayments();
-                    transactions.sort((a, b) => b.created_at - a.created_at)
-                    return combineResult({ result_type: 'list_transactions', result: { transactions } })
-                }
-                if (!type) {
-                    const invoices = await getInvoices();
-                    const payments = await getPayments();
-                    const transactions = [...invoices, ...payments]
-                    transactions.sort((a, b) => b.created_at - a.created_at)
-                    return combineResult({ result_type: 'list_transactions', result: { transactions: transactions } })
-                }
+
+                const transactions = await getTransactions();
+
+                return combineResult({ result_type: 'list_transactions', result: { transactions: transactions, total } })
             }
             catch (e) {
+
                 return {
                     result_type: 'list_transactions',
                     error: { "code": "INTERNAL", "message": e.message }
@@ -263,7 +311,6 @@ const nwcMethodMap = () => {
             }
 
         },
-
         sign_message: async (params = {}) => {
             try {
                 const msg = params.msg

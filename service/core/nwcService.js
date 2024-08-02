@@ -2,8 +2,9 @@ const { getLNDConfigJson } = require('../common/index.js');
 const { NWC_ACCOUNT_TYPE, EXPIRE_TIME_MAP, AUTH_LIMIT_MAP, NWC_PERMISSIONS } = require('../../constants/index.js');
 const { getLnlinkUser, insertLnlinkUser, getLnLinkUserListByPage, updateLnlinkUser, statLnLinkUserData } = require('../db/lndSqliteService.js');
 const { stringToFixedBytes } = require('../../utils/lnlink.js');
-const { nip19, generateSecretKey, getPublicKey } = require('nostr-tools')
-const Logger = require('../../log4js.js')
+const { nip19, generateSecretKey, getPublicKey, generatePrivateKey } = require('nostr-tools')
+const Logger = require('../../log4js.js');
+const dayjs = require('dayjs');
 const logger = new Logger('default')
 
 const getLnlinkInfo = async (args) => {
@@ -20,7 +21,6 @@ const getLnlinkInfo = async (args) => {
 }
 const generateLnlink = async (args) => {
     const { permissions = [], account_type, social_id, auth_limit, expire_time, name } = args;
-
     if (account_type == NWC_ACCOUNT_TYPE.FLASH && !social_id) {
         throw new Error('SocialId is required for flash account')
     }
@@ -28,17 +28,17 @@ const generateLnlink = async (args) => {
     const { nodeAddr } = lndConfig;
     const p = nip19.decode(nodeAddr).data
     const relay = process.env.OFFICAL_RELAY_URI
-    const skBuffer = account_type == NWC_ACCOUNT_TYPE.NORMAL ? generateSecretKey() : stringToFixedBytes(social_id, 32);
-    const sk = Buffer.from(skBuffer).toString('hex')
+    const skSalt = `${social_id}${name}${nodeAddr}${dayjs().unix()}`
+    const skBuffer = stringToFixedBytes(skSalt, 32);
+    const sk = account_type == NWC_ACCOUNT_TYPE.NORMAL ? generatePrivateKey() : Buffer.from(skBuffer).toString('hex')
     const pubkey = getPublicKey(sk);
-    if (social_id) {
-        const ret = await getLnlinkUser({ social_id });
-        if (ret) {
-            logger.info(`User already exists with this social id ${social_id}`);
-            return { connectStr: `nostr+walletconnect://${ret?.node_pubkey}?relay=${ret?.relay}&secret=${ret?.sk}` }
-            //throw new Error(`User already exists with this social id ${social_id}`);
-        }
-    }
+    // if (social_id) {
+    //     const ret = await getLnlinkUser({ social_id, name, include_expired: false });
+    //     if (ret) {
+    //         logger.info(`User already exists with this social id ${social_id}`);
+    //         return { connectStr: `nostr+walletconnect://${ret?.node_pubkey}?relay=${ret?.relay}&secret=${ret?.sk}` }
+    //     }
+    // }
 
     const generateParams = { name, pubkey, sk: sk, relay, node_pubkey: p, account_type: Number(account_type), social_id, auth_limit: AUTH_LIMIT_MAP[auth_limit], permissions: JSON.stringify(permissions), expire_time: EXPIRE_TIME_MAP[expire_time] }
 

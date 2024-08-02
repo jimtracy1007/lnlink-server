@@ -30,13 +30,13 @@
     "long": "^5.2.3",
     "morgan": "~1.9.1",
     "node-cache": "^5.1.2",
-    "nostr-tools": "^2.6.0",
+    "nostr-tools": "1.17.0",
     "pug": "^2.0.4",
     "request": "^2.88.2",
     "sqlite": "^5.1.1",
     "sqlite3": "^5.1.7",
     "tiny-secp256k1": "^2.2.3",
-    "ws": "^8.17.0"
+    "ws": "^8.18.0"
   },
   "devDependencies": {
     "nodemon": "^3.0.3",

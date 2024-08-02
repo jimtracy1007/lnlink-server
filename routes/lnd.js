@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const fs = require('fs')
-const { nip19, getPublicKey, generateSecretKey } = require('nostr-tools')
+const { nip19, getPublicKey, generatePrivateKey } = require('nostr-tools')
 const { sendResponse, getConfigFilePath, isInit, encryptWrapperSK } = require('../utils/index')
 const { listenerEvent } = require('../service/core/wrapperService')
 const { setProfile } = require('../utils/nostrPool')
@@ -28,9 +28,9 @@ const init = async function (username, password, owner, officialAddr) {
     if (isInitOwner && isMacaroonDecrypted) {
       throw new Error('You have already initialized')
     }
-    const skBuffer = generateSecretKey();
-    const sk = Buffer.from(skBuffer).toString('hex')
-    //const enctryptSK = encryptWrapperSK(sk)
+
+    const sk = generatePrivateKey();
+
     const pubkey = nip19.npubEncode(getPublicKey(sk));
     const registeRobotAddr = officialAddr || REISTE_ROBOT_ADDR;
     const data = {
@@ -105,8 +105,8 @@ router.post('/initOwner', async function (req, res) {
     if (fs.existsSync(lndConfigFilePath)) {
       throw new Error('You have already initialized')
     }
-    const skBuffer = generateSecretKey();
-    const sk = Buffer.from(skBuffer).toString('hex')
+
+    const sk = generatePrivateKey();
     //const enctryptSK = encryptWrapperSK(sk)
     await setProfile({
       wrappersk: sk,

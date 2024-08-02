@@ -2,7 +2,7 @@ const { getWalletService, getWalletState, getLightningService, writeLNDConfig, g
 const getSwapClientInstance = require('../loop/instance.js')
 const fs = require('fs');
 const path = require('path');
-const { nip19, nip04, generateSecretKey, getPublicKey } = require('nostr-tools')
+const { nip19, nip04, generatePrivateKey, getPublicKey } = require('nostr-tools')
 const { getConfigFilePath, sleep, isInit, storeEnctryptAdminMacaroon, filterParams, setCacheMacaroon, storeEnctryptLoopMacaroon, decyptWrapperSK, storeEnctryptTaprMacaroon } = require('../../utils/index.js')
 const { execSendMessageAndReturn, relays } = require('../../utils/nostrPool.js');
 const { WALLET_STATE_CODE } = require('../../constants/index.js')
@@ -684,8 +684,7 @@ const generateNWCStr = async () => {
     const { nodeAddr } = lndConfig;
     const p = nip19.decode(nodeAddr).data
     const relay = process.env.OFFICAL_RELAY_URI
-    const skBuffer = generateSecretKey();
-    const secret = Buffer.from(skBuffer).toString('hex')
+    const secret = generatePrivateKey();
     const pubkey = getPublicKey(secret);
     const retInsert = await insertNWC({ pubkey, sk: secret, relay }).catch(e => {
         logger.info(e.message);

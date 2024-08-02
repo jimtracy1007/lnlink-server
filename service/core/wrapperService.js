@@ -1,7 +1,7 @@
 const fs = require('fs');
 const { getConfigFilePath, sleep, decyptWrapperSK } = require('../../utils/index.js')
 const { nip19, nip04 } = require("nostr-tools")
-const { relays, execSendMessage, execSendMessageAndReturn, pool } = require("../../utils/nostrPool.js");
+const { relays, execSendMessage, execSendMessageAndReturn, pool, monitorRelays } = require("../../utils/nostrPool.js");
 const dayjs = require('dayjs');
 const { lndMethodMap } = require('./lndMapService.js');
 const { getNWCList, insertEvent, getUnReplayEvents, updateEvent, getLnlinkUser } = require('../db/lndSqliteService.js')
@@ -90,12 +90,15 @@ const sendSocailCodeToOfficial = async (code) => {
     const lndConfig = getLNDConfigJson();
     const sk = lndConfig.wrappersk
     const to = nip19.decode(lndConfig.officialAddr).data
-    return await execSendMessageAndReturn({
-        message: `twitter ${code}`,
+    const msg = `twitter ${code} follow1,follow2`
+    console.log("🚀 ~ sendSocailCodeToOfficial ~ msg:", msg, dayjs().format('YYYY-MM-DD HH:mm:ss'))
+    const ret = await execSendMessageAndReturn({
+        message: msg,
         kind: 4,
         robotPrivatekey: sk,
         sendToNostrAddress: to
     })
+    return ret
 }
 const combinNWCErr = (method, code, msg) => {
     return {
@@ -111,42 +114,56 @@ const combinNWCErr = (method, code, msg) => {
 const preCallAuth = async (methodName, code, subFrom) => {
     let authValid = true;
     let ret = null;
-    const lnlinkUser = await getLnlinkUser({ pubkey: subFrom, include_expired: true });
+    const lnlinkUser = await getLnlinkUser({ pubkey: subFrom, include_expired: false });
     if (!lnlinkUser) {
         authValid = false;
-        ret = combinNWCErr(methodName, 'AUTH_ERROR', 'User not found')
-    }
-    if (lnlinkUser.status === 0) {
-        authValid = false;
-        ret = combinNWCErr(methodName, 'AUTH_ERROR', 'Account not active')
-    }
-    if (lnlinkUser.expire_time < dayjs().unix()) {
-        authValid = false;
-        ret = combinNWCErr(methodName, 'AUTH_ERROR', 'Account expired')
+        ret = combinNWCErr(methodName, 'RESTRICTED', 'Account not found')
     }
     const { account_type, social_id, permissions } = lnlinkUser;
+    console.log(`User ${subFrom} accountType ${account_type} call ${methodName}`);
     const jsonPermissions = JSON.parse(permissions);
     if (!jsonPermissions.includes(methodName)) {
         authValid = false;
-        ret = combinNWCErr(methodName, 'AUTH_ERROR', 'No permission')
+        ret = combinNWCErr(methodName, 'RESTRICTED', 'No permission')
     }
-    if (account_type === NWC_ACCOUNT_TYPE.FLASH) {
-        const authRet = await sendSocailCodeToOfficial(code).catch(e => {
+    if (['make_invoice', 'pay_invoice'].includes(methodName)) {
+        if (lnlinkUser.status === 0) {
             authValid = false;
-            ret = combinNWCErr(methodName, 'AUTH_ERROR', 'Social valid internal error')
-        });
-        if (authRet?.code !== 0) {
+            ret = combinNWCErr(methodName, 'RESTRICTED', 'Account not active')
+        }
+        if (lnlinkUser.expire_time < dayjs().unix()) {
             authValid = false;
-            ret = combinNWCErr(methodName, 'AUTH_ERROR', 'Social code error')
+            ret = combinNWCErr(methodName, 'RESTRICTED', 'Account expired')
         }
     }
+    if (account_type === NWC_ACCOUNT_TYPE.FLASH && ['make_invoice', 'pay_invoice', 'lookup_invoice'].includes(methodName)) {
+        const authRet = await sendSocailCodeToOfficial(code).catch(e => {
+            authValid = false;
+            ret = combinNWCErr(methodName, 'RESTRICTED', 'Social valid internal error')
+        });
+        console.log(`🚀 ~ preCallAuth ~ authRet:`, authRet)
+        if (authRet?.code !== 0) {
+            authValid = false;
+            ret = combinNWCErr(methodName, 'RESTRICTED', 'Social code error')
+        } else {
+            const data = JSON.parse(authRet.data);
+            const id = data?.User.username;
+            console.log('Auth User Id Match:', id === social_id)
+            if (id?.toLowerCase() !== social_id?.toLowerCase()) {
+                authValid = false;
+                ret = combinNWCErr(methodName, 'RESTRICTED', "Social id don't match")
+            }
+        }
+
+    }
+
     return { ret, authValid, lnlinkUser }
 }
 const parseEvent = async (event, sk) => {
     try {
         const content = event.content;
         const subFrom = event.from;
-
+        const lndConfig = getLNDConfigJson();
         // update event status
         const updateRet = await updateEvent(event.id, { status: EVENT_HANDLE_STATUS.REPLAYING });
         if (updateRet < 1) {
@@ -189,6 +206,9 @@ const parseEvent = async (event, sk) => {
             const tags = JSON.parse(event.tags);
             const replayProxyAddr = tags?.find(item => item?.[0] === 'a')?.[1]
             const subFrom = event.from
+            if (subFrom !== nip19.decode(lndConfig.owner)?.data) {
+                throw new Error('You are not allowed to use this service.')
+            }
             const replayTo = replayProxyAddr ? replayProxyAddr : subFrom
             const content = decryptContent.includes('password') ? decryptContent : decryptContent?.toLowerCase()
             const retMsg = await getReplyByMessage(content)
@@ -220,8 +240,6 @@ async function processSingleEvent(event, sk) {
 const intervalParseEvent = async () => {
     try {
         const sk = getLNDConfigJson().wrappersk;
-        // /console.log("🚀 ~ intervalParseEvent ~ sk:", sk)
-
         while (true) {
             const unhandledEvents = await getUnReplayEvents(2);
             //console.log("🚀 ~ intervalParseEvent ~ unhandledEvents:", unhandledEvents)
@@ -285,40 +303,42 @@ const listenerEvent = async () => {
         console.log('❌sendInfo error', e.message)
     })
     const p = nip19.decode(lndConfig.nodeAddr).data
+    const filters = [{
+        kinds: [4, 23194, 24133],
+        since: dayjs().unix(),
+        '#p': [p],
+    }]
 
-    let h = null;
-
+    let currentSubscription;
     const relayConnect = async () => {
-        h = pool.subscribeMany([...relays], [{
+        const eventHandler = async (event) => {
+            if (event.kind === 4 || event.kind === 23194) {
+                let subFromArr = await getSubList(lndConfig.owner);
+                if (subFromArr.includes(event.pubkey)) {
+                    const ret = await insertEvent(event).catch(e => {
+                        console.error(`❌insertEvent ${event.id} error`, e.message);
+                    });
+                    console.log(`🚀 ~ onevent:${event.id} ~store ${ret > 0 ? 'success' : 'failed'}:`);
+                }
+            }
+        };
+        if (currentSubscription) {
+            currentSubscription.unsub();
+            currentSubscription.off('event', eventHandler);
+        }
+
+        currentSubscription = pool.sub([...relays], [{
             kinds: [4, 23194, 24133],
             since: dayjs().unix(),
             '#p': [p],
-        }], {
-            onevent: async (event) => {
-                if (event.kind === 4 || event.kind === 23194) {
-                    let subFromArr = await getSubList(lndConfig.owner)
+        }]);
 
-                    if (subFromArr.includes(event.pubkey)) {
-                        const ret = await insertEvent(event).catch(e => {
-                            console.error(`❌insertEvent ${event.id} error`, e.message)
-                        });
-                        console.log(`🚀 ~ onevent:${event.id} ~store ${ret > 0 ? 'success' : 'failed'}:`)
-                    }
-                }
-            },
-            onclose: (reason) => {
-                console.log(`ListenerEvent Onclose:relay connection closed at ${dayjs().format('YYYY-MM-DD HH:mm:ss')}:${reason}`);
-                setTimeout(async () => {
-                    await relayConnect().catch(e => {
-                        console.log('❌relayConnect error', e.message)
-                    })
-                }, 500);
-            },
-        })
-    }
+        currentSubscription.on('event', eventHandler);
+    };
     await relayConnect().catch(e => {
         console.log('relayConnect error', e.message)
     });
+    monitorRelays(pool, relays, relayConnect)
     executeWithRetry(intervalPing, [], 'intervalPing', 1, 40 * 1000, logger)
     intervalParseEvent();
 };

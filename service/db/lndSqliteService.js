@@ -1,23 +1,30 @@
 const { db } = require('../../utils/sqliteDb.js');
 const { EVENT_HANDLE_STATUS, INVOICE_STATUS, PAYMENT_STATUS } = require('../../constants/index.js');
 const dayjs = require('dayjs');
-/* 
 
-CREATE TABLE "nostrevents" (
-  "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-  "eventId" TEXT,
-  "content" TEXT,
-  "from" TEXT,
-  "to" TEXT,
-  "kind" INTEGER, 
-  "tags" TEXT, 
-  "create_at" INTEGER,
-  "replay_eventId" TEXT,
-  "replay_err" TEXT,
-  "status" INTEGER DEFAULT (0),
-  "create_time" integer DEFAULT CURRENT_TIMESTAMP,
-  "replay_time" integer);
-*/
+function buildUpdateQuery(tableName, updateFields, whereFields) {
+    let setClauses = [];
+    let whereClauses = [];
+    let values = [];
+
+    for (let key in updateFields) {
+        if (updateFields.hasOwnProperty(key)) {
+            setClauses.push(`${key} = ?`);
+            values.push(updateFields[key]);
+        }
+    }
+
+    for (let key in whereFields) {
+        if (whereFields.hasOwnProperty(key)) {
+            whereClauses.push(`${key} = ?`);
+            values.push(whereFields[key]);
+        }
+    }
+
+    let sql = `UPDATE ${tableName} SET ${setClauses.join(', ')} WHERE ${whereClauses.join(' AND ')}`;
+
+    return { sql, values };
+}
 const insertEvent = async (event) => {
     const { kind, created_at, tags, content, pubkey, id } = event;
     const to = tags?.find(item => item[0] === 'p')?.[1]
@@ -53,12 +60,27 @@ const getNWCList = async () => {
     return ret
 }
 
-const getLnlinkUser = async ({ social_id, pubkey, include_expired = false }) => {
+const getLnlinkUser = async ({ social_id, pubkey, id, name, include_expired = false }) => {
     const now = dayjs().unix();
-    if (!social_id && !pubkey) {
-        throw new Error('social_id or pubkey is required.')
+    if (!id) {
+        if (!social_id && !pubkey) {
+            throw new Error('social_id or pubkey is required.')
+        }
     }
-    let filter = social_id ? `social_id = '${social_id}'` : `pubkey = '${pubkey}'`
+
+    let filter = '1=1';
+    if (social_id) {
+        filter += ` and social_id = '${social_id}'`
+    }
+    if (pubkey) {
+        filter += ` and pubkey = '${pubkey}'`
+    }
+    if (name) {
+        filter += ` and name = '${name}'`
+    }
+    if (id) {
+        filter += ` and id = ${id}`
+    }
     if (!include_expired) {
         filter += ` and expire_time > ${now} `
     }
@@ -91,17 +113,19 @@ const insertTransaction = async ({ event_id, amount, type, invoice, payment_hash
     const ret = await db.insert(sql, [event_id, amount, type, invoice, payment_hash, create_at, settled_at, expire_at, status, link_user_id, add_index]);
     return ret?.changes || 0;
 }
-const updateTransactionByFilter = async ({ add_index, creation_data, expiration_date, state, description_hash, preimage }) => {
-    let filter = 'where 1=1';
-    let sql = ''
-    let args = []
-    if (add_index) {
-        filter += ` and add_index = ${add_index}`
-        sql += `update "lnlink_transactions" set create_at=?,status=?,expire_at=?,description_hash=?,preimage=? ${filter}`;
-        args = [creation_data, state, expiration_date, description_hash, preimage]
+const updateTransactionByFilter = async ({ add_index, type, create_at, expire_at, status, description_hash, preimage, payment_hash, settled_at }) => {
+    if (type === 'incoming') {
+        const { sql, values } = buildUpdateQuery('lnlink_transactions', { create_at, status, expire_at, description_hash, settled_at, preimage }, { add_index })
+        const ret = await db.update(sql, values);
+        return ret?.changes || 0;
     }
-    const ret = await db.update(sql, args);
-    return ret?.changes || 0;
+    if (type === 'outgoing') {
+        console.log('update create_at', create_at)
+        const { sql, values } = buildUpdateQuery('lnlink_transactions', { create_at, status, expire_at, description_hash, preimage, add_index, settled_at }, { payment_hash })
+        const ret = await db.update(sql, values);
+        return ret?.changes || 0;
+    }
+
 }
 
 const getTransactions = async ({ limit, offset, type }) => {
@@ -117,7 +141,7 @@ const getTransactions = async ({ limit, offset, type }) => {
         list: list
     };
 }
-const getTransactionsByFilter = async ({ link_user_id, type, status, from, until, limit, offset, unpaid }) => {
+const getTransactionsByFilter = async ({ link_user_id, type, status, from, until, limit, offset = 0, unpaid, addIndex, paymentHash }) => {
     let filter = 'where 1=1';
     if (link_user_id) {
         filter += ` and link_user_id = ${link_user_id}`
@@ -125,10 +149,15 @@ const getTransactionsByFilter = async ({ link_user_id, type, status, from, until
     if (type) {
         filter += ` and "type" = "${type}"`
     }
-    if (status) {
-        filter += ` and status = ${status}`
-    } else {
-        if (!unpaid) {
+    if (status === undefined) {
+        if (unpaid) {
+            if (type === 'incoming') {
+                filter += ` and status <= ${INVOICE_STATUS.ACCEPTED}`
+            }
+            if (type === 'outgoing') {
+                filter += ` and status <= ${PAYMENT_STATUS.INITIATED}`
+            }
+        } else {
             if (type === 'incoming') {
                 filter += ` and status = ${INVOICE_STATUS.SETTLED}`
             }
@@ -136,7 +165,14 @@ const getTransactionsByFilter = async ({ link_user_id, type, status, from, until
                 filter += ` and status = ${PAYMENT_STATUS.SUCCEEDED}`
             }
         }
+    } else {
+        if (type === 'incoming') {
+            filter += ` and status <= ${status}`
+        } else {
+            filter += ` and status = ${status}`
+        }
     }
+
 
     if (from) {
         filter += ` and create_at >= ${from}`
@@ -144,12 +180,21 @@ const getTransactionsByFilter = async ({ link_user_id, type, status, from, until
     if (until) {
         filter += ` and create_at <= ${until}`
     }
-    if (limit && offset) {
+    if (addIndex) {
+        filter += ` and add_index = ${addIndex}`
+    }
+    if (paymentHash) {
+        filter += ` and payment_hash = '${paymentHash}'`
+    }
+    filter += ' ORDER BY create_at DESC '
+    const count = await db.get(`select count(*) as total,link_user_id,"type",status,create_at from "lnlink_transactions" ${filter}`);
+    if (limit) {
         filter += ` limit ${limit} offset ${offset}`
     }
-    const sql = `select id,event_id,amount,"type",invoice,payment_hash,create_at,expire_at,settled_at, status,link_user_id,add_index from "lnlink_transactions" ${filter}`;
+    const sql = `select id,event_id,amount,"type",invoice,payment_hash,create_at,expire_at,settled_at, status,link_user_id,add_index from "lnlink_transactions" ${filter} `;
     const list = await db.getAll(sql);
-    return list;
+
+    return { list, total: count.total };
 }
 const getMinOpendInvoiveIndex = async () => {
     const ret = await db.get(`select min(add_index) as minIndex from "lnlink_transactions" where status = 0 and type = 'incoming'`);
