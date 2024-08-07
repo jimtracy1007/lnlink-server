@@ -1,6 +1,7 @@
 const { getLightningService } = require('../common/index')
 const { NWC_PERMISSIONS, INVOICE_STATUS, PAYMENT_STATUS } = require('../../constants/index.js')
 const { insertTransaction, getTransactions, getTransactionsByFilter, getLnlinkUser, updateTransactionByFilter } = require('../db/lndSqliteService.js')
+const { getCacheNodeInfo } = require('./nostrAssetsService.js')
 const Decimal = require('decimal.js')
 const dayjs = require('dayjs')
 const combineResult = ({ result_type, result = {}, error }) => {
@@ -39,9 +40,9 @@ const nwcMethodMap = () => {
         get_info: async (params = {}) => {
             try {
                 const { lnlinkUser } = params;
-                const lightningService = getLightningService();
+                //const lightningService = getLightningService();
 
-                const nodeInfo = await lightningService.getInfo()
+                const nodeInfo = await getCacheNodeInfo(false);
                 const { outgoingSatsBalance, satsBalance, incomingBalance } = await getBalance(lnlinkUser)
                 if (nodeInfo) {
                     const result = {

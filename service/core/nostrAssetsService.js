@@ -878,5 +878,6 @@ module.exports = {
     nstLoopIn,
     nstLoopOut,
     nstSignMessage,
-    nstVerifyMessage
+    nstVerifyMessage,
+    getCacheNodeInfo
 }
