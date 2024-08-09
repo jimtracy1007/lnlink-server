@@ -167,7 +167,7 @@ const getTransactionsByFilter = async ({ link_user_id, type, status, from, until
         }
     } else {
         if (type === 'incoming') {
-            filter += ` and status <= ${status}`
+            filter += ` and status = ${status}`
         } else {
             filter += ` and status = ${status}`
         }

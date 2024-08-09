@@ -124,6 +124,7 @@ services:
       NOSTR_NODE_NPUBKEY: ${NOSTR_NODE_NPUBKEY}
       NO_TLS: ${NO_TLS:-1}
       OFFICAL_RELAY_URI: ${OFFICAL_RELAY_URI:-wss://relay.lnfi.network}
+      LNFI_NODE_API_BASE_URL: ${LNFI_NODE_API_BASE_URL}
     stop_grace_period: 2m
     build:
       dockerfile: ./docker/Dockerfile-wrapper

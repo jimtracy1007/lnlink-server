@@ -9,6 +9,7 @@ const { getLNDConfigJson } = require('../common/index')
 const wrapperEvent = require('../../utils/wrapperEvent')
 const listenerInvoice = require('./onInvoiceChange')
 const loopCheckInvoice = require('./loopCheckInvoice')
+const onGlobalErr = require('./onGlobalErr')
 const logConfigInfo = () => {
     let lndConfig = null
     try {
@@ -41,5 +42,6 @@ const globalInit = () => {
     listenerBakeTaprootEvent();
     listenerInvoice();
     loopCheckInvoice();
+    onGlobalErr();
 }
 module.exports = globalInit

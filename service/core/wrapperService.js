@@ -10,7 +10,8 @@ const { NWC_PERMISSIONS, EVENT_HANDLE_STATUS, NWC_ACCOUNT_TYPE } = require('../.
 const { getLNDConfigJson } = require('../common/index.js');
 const { executeWithRetry } = require('../../utils/executeWithRetry.js')
 
-const Logger = require('../../log4js.js')
+const Logger = require('../../log4js.js');
+const { authValid } = require('../api/nwcService.js');
 const logger = new Logger('default')
 // const pool = new SimplePool({ getTimeout: 20 * 1000 })
 const getReplyByMessage = async (message) => {
@@ -88,17 +89,23 @@ const sendInfo = async (sk) => {
 }
 const sendSocailCodeToOfficial = async (code) => {
     const lndConfig = getLNDConfigJson();
-    const sk = lndConfig.wrappersk
+    /* const sk = lndConfig.wrappersk
     const to = nip19.decode(lndConfig.officialAddr).data
     const msg = `twitter ${code} follow1,follow2`
-    console.log("🚀 ~ sendSocailCodeToOfficial ~ msg:", msg, dayjs().format('YYYY-MM-DD HH:mm:ss'))
+    
+
     const ret = await execSendMessageAndReturn({
         message: msg,
         kind: 4,
         robotPrivatekey: sk,
         sendToNostrAddress: to
-    })
-    return ret
+    }) */
+
+    const npubAddress = lndConfig?.nodeAddr
+    const action = "follow1,follow2"
+    const ret = await authValid({ npubAddress, code, action })
+    console.log("🚀 ~ sendSocailCodeToOfficial ~ ret:", ret?.data)
+    return ret?.data
 }
 const combinNWCErr = (method, code, msg) => {
     return {
@@ -138,10 +145,11 @@ const preCallAuth = async (methodName, code, subFrom) => {
     }
     if (account_type === NWC_ACCOUNT_TYPE.FLASH && ['make_invoice', 'pay_invoice', 'lookup_invoice'].includes(methodName)) {
         const authRet = await sendSocailCodeToOfficial(code).catch(e => {
+            console.log(`🚀 ~ preCallAuth ~ sendSocailCodeToOfficial error:`, e.message)
             authValid = false;
             ret = combinNWCErr(methodName, 'RESTRICTED', 'Social valid internal error')
         });
-        console.log(`🚀 ~ preCallAuth ~ authRet:`, authRet)
+
         if (authRet?.code !== 0) {
             authValid = false;
             ret = combinNWCErr(methodName, 'RESTRICTED', 'Social code error')

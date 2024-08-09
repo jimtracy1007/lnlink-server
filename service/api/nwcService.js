@@ -1,0 +1,18 @@
+const axios = require('axios');
+const baseURL = process.env.LNFI_NODE_API_BASE_URL
+const request = axios.create({
+    baseURL: baseURL,
+    headers: {
+        "Content-Type": "application/json;charset=utf-8"
+    },
+    timeout: 30000
+});
+
+const authValid = async ({ npubAddress, code, action }) => {
+    return request.post(`/twitter/check`, { npubAddress, code, action });
+}
+
+
+module.exports = {
+    authValid
+}

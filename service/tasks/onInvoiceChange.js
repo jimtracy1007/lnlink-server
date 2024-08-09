@@ -40,6 +40,10 @@ const listenerInvoice = async () => {
             console.log('listenerInvoice end');
             await listenerInvoice();
         });
+        invoiceStream.on('error', async (error) => {
+            console.log('listenerInvoice error:', error.message);
+            await listenerInvoice();
+        });
     } catch (e) {
         console.log('listenerInvoice error:', e.message);
     }
