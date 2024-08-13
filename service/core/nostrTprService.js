@@ -1,136 +1,269 @@
-const { getTprService, getLightningService, checkWalletState, checkTprEnabled, decryptNostrString, getUniverseService } = require('../common/index.js')
-const { storeEnctryptTaprMacaroon } = require('../../utils/index.js')
-const { WALLET_STATE_CODE } = require('../../constants/index.js')
+const {
+  getTprService,
+  getTapchannelService,
+  getLightningService,
+  checkWalletState,
+  checkTprEnabled,
+  decryptNostrString,
+  getUniverseService,
+} = require("../common/index.js");
+
+const { isConnectPeer } = require("./nostrAssetsService.js");
+const { storeEnctryptTaprMacaroon } = require("../../utils/index.js");
+const { WALLET_STATE_CODE } = require("../../constants/index.js");
 const bakeTaprootMacaroon = async (args) => {
-    const checkStateRet = await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE);
-    const { secret, origin_secret } = args
+  const checkStateRet = await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE);
+  const { secret, origin_secret } = args;
 
-    if (!secret && !origin_secret) {
-        throw new Error("secret is required.")
+  if (!secret && !origin_secret) {
+    throw new Error("secret is required.");
+  }
+  const password = origin_secret
+    ? origin_secret
+    : await decryptNostrString(secret);
+
+  if (checkStateRet) {
+    const lightningService = getLightningService();
+    const permissions = [
+      { entity: "uri", action: "/taprpc.TaprootAssets/GetInfo" },
+      { entity: "uri", action: "/taprpc.TaprootAssets/ListBalances" },
+      { entity: "uri", action: "/taprpc.TaprootAssets/NewAddr" },
+      { entity: "uri", action: "/taprpc.TaprootAssets/DecodeAddr" },
+      { entity: "uri", action: "/taprpc.TaprootAssets/SendAsset" },
+      { entity: "uri", action: "/taprpc.TaprootAssets/ListAssets" },
+      { entity: "uri", action: "/taprpc.TaprootAssets/FetchAssetMeta" },
+      { entity: "uri", action: "/taprpc.TaprootAssets/QueryAddrs" },
+      { entity: "uri", action: "/taprpc.TaprootAssets/AddrReceives" },
+      { entity: "uri", action: "/taprpc.TaprootAssets/ListUtxos" },
+      { entity: "uri", action: "/universerpc.Universe/SyncUniverse" },
+      { entity: "uri", action: "/universerpc.Universe/QueryAssetStats" },
+      { entity: "uri", action: "/universerpc.Universe/Info" },
+      { entity: "uri", action: "/universerpc.Universe/MultiverseRoot" },
+      { entity: "uri", action: "/universerpc.Universe/AssetRoots" },
+      { entity: "uri", action: "/universerpc.Universe/QueryAssetRoots" },
+      { entity: "uri", action: "/universerpc.Universe/DeleteAssetRoot" },
+      { entity: "uri", action: "/universerpc.Universe/AssetLeafKeys" },
+      { entity: "uri", action: "/universerpc.Universe/AssetLeaves" },
+      { entity: "uri", action: "/universerpc.Universe/QueryProof" },
+      { entity: "uri", action: "/universerpc.Universe/InsertProof" },
+      { entity: "uri", action: "/universerpc.Universe/PushProof" },
+      { entity: "uri", action: "/universerpc.Universe/ListFederationServers" },
+      { entity: "uri", action: "/universerpc.Universe/AddFederationServer" },
+      { entity: "uri", action: "/universerpc.Universe/DeleteFederationServer" },
+      { entity: "uri", action: "/universerpc.Universe/UniverseStats" },
+      { entity: "uri", action: "/universerpc.Universe/QueryAssetStats" },
+      { entity: "uri", action: "/universerpc.Universe/QueryEvents" },
+      {
+        entity: "uri",
+        action: "/tapchannelrpc.TaprootAssetChannels/FundChannel",
+      },
+      {
+        entity: "uri",
+        action: "/tapchannelrpc.TaprootAssetChannels/EncodeCustomRecords",
+      },
+      {
+        entity: "uri",
+        action: "/tapchannelrpc.TaprootAssetChannels/SendPayment",
+      },
+      {
+        entity: "uri",
+        action: "/tapchannelrpc.TaprootAssetChannels/AddInvoice",
+      },
+    ];
+    const bakeMacaroonRequest = {
+      permissions,
+      root_key_id: "18441921392371827000",
+    };
+
+    const bakeMacarnoonRet = await lightningService.bakeMacaroon(
+      bakeMacaroonRequest
+    );
+    if (bakeMacarnoonRet?.macaroon) {
+      const bufferBakeMacaroon = Buffer.from(bakeMacarnoonRet?.macaroon, "hex");
+      console.log(
+        "🚀 ~ bakeTaprootMacaroon ~ bufferBakeMacaroon:",
+        bufferBakeMacaroon?.length
+      );
+      storeEnctryptTaprMacaroon(bufferBakeMacaroon, "" + password);
+      return {
+        enabled: true,
+      };
     }
-    const password = origin_secret ? origin_secret : await decryptNostrString(secret);
+    return {
+      enabled: false,
+    };
+  }
+};
 
-    if (checkStateRet) {
-        const lightningService = getLightningService();
-        const permissions = [
-            { entity: 'uri', action: '/taprpc.TaprootAssets/GetInfo' },
-            { entity: 'uri', action: '/taprpc.TaprootAssets/ListBalances' },
-            { entity: 'uri', action: '/taprpc.TaprootAssets/NewAddr' },
-            { entity: 'uri', action: '/taprpc.TaprootAssets/DecodeAddr' },
-            { entity: 'uri', action: '/taprpc.TaprootAssets/SendAsset' },
-            { entity: 'uri', action: '/taprpc.TaprootAssets/ListAssets' },
-            { entity: 'uri', action: '/taprpc.TaprootAssets/FetchAssetMeta' },
-            { entity: 'uri', action: '/taprpc.TaprootAssets/QueryAddrs' },
-            { entity: 'uri', action: '/taprpc.TaprootAssets/AddrReceives' },
-            { entity: 'uri', action: '/taprpc.TaprootAssets/ListUtxos' },
-            { entity: 'uri', action: '/universerpc.Universe/SyncUniverse' },
-            { entity: 'uri', action: '/universerpc.Universe/QueryAssetStats' },
-            { entity: 'uri', action: '/universerpc.Universe/Info' },
-            { entity: 'uri', action: '/universerpc.Universe/MultiverseRoot' },
-            { entity: 'uri', action: '/universerpc.Universe/AssetRoots' },
-            { entity: 'uri', action: '/universerpc.Universe/QueryAssetRoots' },
-            { entity: 'uri', action: '/universerpc.Universe/DeleteAssetRoot' },
-            { entity: 'uri', action: '/universerpc.Universe/AssetLeafKeys' },
-            { entity: 'uri', action: '/universerpc.Universe/AssetLeaves' },
-            { entity: 'uri', action: '/universerpc.Universe/QueryProof' },
-            { entity: 'uri', action: '/universerpc.Universe/InsertProof' },
-            { entity: 'uri', action: '/universerpc.Universe/PushProof' },
-            { entity: 'uri', action: '/universerpc.Universe/ListFederationServers' },
-            { entity: 'uri', action: '/universerpc.Universe/AddFederationServer' },
-            { entity: 'uri', action: '/universerpc.Universe/DeleteFederationServer' },
-            { entity: 'uri', action: '/universerpc.Universe/UniverseStats' },
-            { entity: 'uri', action: '/universerpc.Universe/QueryAssetStats' },
-            { entity: 'uri', action: '/universerpc.Universe/QueryEvents' },
-        ];
-        const bakeMacaroonRequest = {
-            permissions,
-            root_key_id: '18441921392371827000'
-        };
-
-        const bakeMacarnoonRet = await lightningService.bakeMacaroon(bakeMacaroonRequest);
-        if (bakeMacarnoonRet?.macaroon) {
-            const bufferBakeMacaroon = Buffer.from(bakeMacarnoonRet?.macaroon, 'hex')
-            console.log("🚀 ~ bakeTaprootMacaroon ~ bufferBakeMacaroon:", bufferBakeMacaroon?.length)
-            storeEnctryptTaprMacaroon(bufferBakeMacaroon, '' + password)
-            return {
-                enabled: true,
-            }
-        }
-        return {
-            enabled: false,
-        }
-    }
-}
-
-const withChecks = (fn) => async (...args) => {
+const withChecks =
+  (fn) =>
+  async (...args) => {
     const checkTprEnabledRet = await checkTprEnabled();
     const checkStateRet = await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE);
     if (checkTprEnabledRet && checkStateRet) {
-        return await fn(...args);
+      return await fn(...args);
     } else {
-        if (!checkTprEnabledRet) {
-            throw new Error("TaprootAssets not enabled");
-        }
-        if (!checkStateRet) {
-            throw new Error("Wallet state is not active");
-        }
+      if (!checkTprEnabledRet) {
+        throw new Error("TaprootAssets not enabled");
+      }
+      if (!checkStateRet) {
+        throw new Error("Wallet state is not active");
+      }
     }
-};
+  };
 const newTprAddr = withChecks(async (args) => {
-    const tprService = getTprService();
-    const { asset_id, amt } = args;
-    const retNewAddr = await tprService.newAddr({
-        asset_id: Buffer.from(asset_id, 'hex'),
-        amt: Number(amt)
-    })
-    return retNewAddr
-})
+  const tprService = getTprService();
+  const { asset_id, amt } = args;
+  const retNewAddr = await tprService.newAddr({
+    asset_id: Buffer.from(asset_id, "hex"),
+    amt: Number(amt),
+  });
+  return retNewAddr;
+});
 
 const listTprBalances = withChecks(async (args) => {
-    const tprService = getTprService();
-    const { asset_id } = args;
-    const retListBalances = await tprService.listBalances({
-        asset_id: Boolean(asset_id),
-        //asset_filter: Buffer.from(asset_id, 'hex')
-    });
-    return retListBalances?.asset_balances
-})
+  const tprService = getTprService();
+  const { asset_id } = args;
+  const retListBalances = await tprService.listBalances({
+    asset_id: Boolean(asset_id),
+    //asset_filter: Buffer.from(asset_id, 'hex')
+  });
+  return retListBalances?.asset_balances;
+});
 
 const sendTprAsset = withChecks(async (args) => {
-    const tprService = getTprService();
-    const { tap_addrs, fee_rate } = args;
-    const retSendAsset = await tprService.sendAsset({
-        tap_addrs, fee_rate
-    })
-    return retSendAsset
-})
+  const tprService = getTprService();
+  const { tap_addrs, fee_rate } = args;
+  const retSendAsset = await tprService.sendAsset({
+    tap_addrs,
+    fee_rate,
+  });
+  return retSendAsset;
+});
 const listAssets = withChecks(async (args) => {
-    const tprService = getTprService();
-    const { with_witness = false, include_spent = false, include_leased = false } = args;
-    const retSendAsset = await tprService.listAssets({
-        with_witness,
-        include_spent,
-        include_leased
-    })
-    return retSendAsset
-})
+  const tprService = getTprService();
+  const {
+    with_witness = false,
+    include_spent = false,
+    include_leased = false,
+  } = args;
+  const retSendAsset = await tprService.listAssets({
+    with_witness,
+    include_spent,
+    include_leased,
+  });
+  return retSendAsset;
+});
 
 const getTprInfo = withChecks(async () => {
-    const tprService = getTprService();
-    const retGetInfo = await tprService.getInfo();
-    return retGetInfo
-})
+  const tprService = getTprService();
+  const retGetInfo = await tprService.getInfo();
+  return retGetInfo;
+});
 
 const syncUniverse = withChecks(async (args) => {
-    const { universe_host, sync_mode = 1, sync_targets } = args;
-    const universeService = getUniverseService();
-    const retSyncUniverse = await universeService.syncUniverse({ universe_host, sync_mode: Number(sync_mode), sync_targets });
-    return retSyncUniverse
-})
+  const { universe_host, sync_mode = 1, sync_targets } = args;
+  const universeService = getUniverseService();
+  const retSyncUniverse = await universeService.syncUniverse({
+    universe_host,
+    sync_mode: Number(sync_mode),
+    sync_targets,
+  });
+  return retSyncUniverse;
+});
 
 const getUniverseInfo = withChecks(async () => {
-    const universeService = getUniverseService();
-    const retGetInfo = await universeService.info();
-    return retGetInfo
-})
-module.exports = { bakeTaprootMacaroon, newTprAddr, listTprBalances, sendTprAsset, getTprInfo, listAssets, syncUniverse, getUniverseInfo }
+  const universeService = getUniverseService();
+  const retGetInfo = await universeService.info();
+  return retGetInfo;
+});
+
+const fundChannel = withChecks(async (args) => {
+  const tapChannelService = getTapchannelService();
+  const lightningService = getLightningService();
+
+  const { asset_amount, asset_id, fee_rate_sat_per_vbyte } = args;
+
+  const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY;
+  if (!NODE_PUBKEY) {
+    throw new Error("NODE_PUBKEY is not set");
+  }
+  const retIsConnectPeer = await isConnectPeer({ node_pubkey: NODE_PUBKEY });
+  if (!retIsConnectPeer) {
+    throw new Error("Peer not connected");
+  }
+  const peerPubkey = Buffer.from(NODE_PUBKEY, "hex");
+
+  const retFundChannel = await tapChannelService.fundChannel({
+    asset_amount,
+    asset_id: Buffer.from(asset_id, "hex"),
+    fee_rate_sat_per_vbyte,
+    peer_pubkey: peerPubkey,
+  });
+  return retFundChannel;
+});
+
+const addInvoice = withChecks(async (args) => {
+  const tapChannelService = getTapchannelService();
+  const lightningService = getLightningService();
+  const { asset_amount, asset_id } = args;
+  const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY;
+  if (!NODE_PUBKEY) {
+    throw new Error("NODE_PUBKEY is not set");
+  }
+  const retIsConnectPeer = await isConnectPeer({ node_pubkey: NODE_PUBKEY });
+  if (!retIsConnectPeer) {
+    throw new Error("Peer not connected");
+  }
+  const peerPubkey = Buffer.from(NODE_PUBKEY, "hex");
+  const retAddInvoice = await tapChannelService.addInvoice({
+    asset_amount,
+    asset_id: Buffer.from(asset_id, "hex"),
+    peer_pubkey: peerPubkey,
+    invoice_request: {
+      memo: "",
+    },
+  });
+  console.log("retAddInvoice", retAddInvoice);
+  return retAddInvoice;
+});
+
+const sendPayment = withChecks(async (args) => {
+  const tapChannelService = getTapchannelService();
+  const lightningService = getLightningService();
+  const { asset_amount, asset_id, payment_request } = args;
+  const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY;
+  if (!NODE_PUBKEY) {
+    throw new Error("NODE_PUBKEY is not set");
+  }
+  const retIsConnectPeer = await isConnectPeer({ node_pubkey: NODE_PUBKEY });
+  if (!retIsConnectPeer) {
+    throw new Error("Peer not connected");
+  }
+  const peerPubkey = Buffer.from(NODE_PUBKEY, "hex");
+  const retSendPayment = await tapChannelService.sendPayment({
+    asset_amount,
+    asset_id: Buffer.from(asset_id, "hex"),
+    peer_pubkey: peerPubkey,
+    payment_request: {
+      payment_request: payment_request,
+      timeout_seconds: 60,
+      fee_limit_sat: 100,
+    },
+  });
+  return retSendPayment;
+});
+
+module.exports = {
+  bakeTaprootMacaroon,
+  newTprAddr,
+  listTprBalances,
+  sendTprAsset,
+  getTprInfo,
+  listAssets,
+  syncUniverse,
+  getUniverseInfo,
+  fundChannel,
+  addInvoice,
+  sendPayment,
+};

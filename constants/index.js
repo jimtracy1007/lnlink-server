@@ -12,7 +12,8 @@ const CLIENT_TYPE = {
     SINGER: 5,
     CHANIN_KIT: 6,
     TAPRPC: 7,
-    UNIVERSE: 8
+    UNIVERSE: 8,
+    TAPCHANNEL: 9
 }
 const WALLET_STATE = {
     0: {

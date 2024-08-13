@@ -1,99 +1,110 @@
-const { getConfigFilePath, decyptWrapperSK, isHex, encryptWrapperSK } = require('../../utils/index')
-const getWalletInstance = require('../walletUnlocker/instance.js');
-const LndInstance = require('../lnd/instance.js');
-const TaprootAssetsInstance = require('../taprootAssets/instance.js');
-const wrapperCache = require('../../utils/nodeCache')
-const fs = require('fs');
-const { WALLET_STATE_CODE } = require('../../constants/index.js');
-const { nip04, getPublicKey } = require('nostr-tools')
+const {
+  getConfigFilePath,
+  decyptWrapperSK,
+  isHex,
+  encryptWrapperSK,
+} = require("../../utils/index");
+const getWalletInstance = require("../walletUnlocker/instance.js");
+const LndInstance = require("../lnd/instance.js");
+const TaprootAssetsInstance = require("../taprootAssets/instance.js");
+const wrapperCache = require("../../utils/nodeCache");
+const fs = require("fs");
+const { WALLET_STATE_CODE } = require("../../constants/index.js");
+const { nip04, getPublicKey } = require("nostr-tools");
 const getLNDConfigJson = () => {
-    const { lndConfigFilePath } = getConfigFilePath()
-    if (!fs.existsSync(lndConfigFilePath)) {
-        throw new Error('Wrapper is not initialized yet')
+  const { lndConfigFilePath } = getConfigFilePath();
+  if (!fs.existsSync(lndConfigFilePath)) {
+    throw new Error("Wrapper is not initialized yet");
+  }
+  if (wrapperCache.get("lndConfig")) {
+    return wrapperCache.get("lndConfig");
+  }
+  console.log("!!!Read lndconfig from file");
+  let retObj = JSON.parse(fs.readFileSync(lndConfigFilePath, "utf-8"));
+  if (retObj) {
+    if (retObj.wrappersk) {
+      retObj.wrappersk = decyptWrapperSK(retObj.wrappersk);
     }
-    if (wrapperCache.get('lndConfig')) {
-        return wrapperCache.get('lndConfig')
-    }
-    console.log('!!!Read lndconfig from file')
-    let retObj = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf-8'))
-    if (retObj) {
-        if (retObj.wrappersk) {
-            retObj.wrappersk = decyptWrapperSK(retObj.wrappersk)
-        }
-        wrapperCache.set('lndConfig', retObj)
-    }
-    return retObj
-}
+    wrapperCache.set("lndConfig", retObj);
+  }
+  return retObj;
+};
 const writeLNDConfig = (lndConfig) => {
-    let cloneLndConfig = { ...lndConfig }
-    const { lndConfigFilePath } = getConfigFilePath()
-    const { wrappersk } = cloneLndConfig
-    if (wrappersk) {
-        if (isHex(wrappersk)) {
-            wrapperCache.set('lndConfig', cloneLndConfig)
-            cloneLndConfig.wrappersk = encryptWrapperSK(wrappersk)
-        } else {
-            cloneLndConfig.wrappersk = wrappersk
-            wrapperCache.set('lndConfig', {
-                ...cloneLndConfig,
-                wrappersk: decyptWrapperSK(wrappersk)
-            })
-        }
+  let cloneLndConfig = { ...lndConfig };
+  const { lndConfigFilePath } = getConfigFilePath();
+  const { wrappersk } = cloneLndConfig;
+  if (wrappersk) {
+    if (isHex(wrappersk)) {
+      wrapperCache.set("lndConfig", cloneLndConfig);
+      cloneLndConfig.wrappersk = encryptWrapperSK(wrappersk);
+    } else {
+      cloneLndConfig.wrappersk = wrappersk;
+      wrapperCache.set("lndConfig", {
+        ...cloneLndConfig,
+        wrappersk: decyptWrapperSK(wrappersk),
+      });
     }
-    fs.writeFileSync(lndConfigFilePath, JSON.stringify(cloneLndConfig, null, 2));
-}
+  }
+  fs.writeFileSync(lndConfigFilePath, JSON.stringify(cloneLndConfig, null, 2));
+};
 const getWalletService = () => {
-    const walletInstance = getWalletInstance();
-    const walletUnlockerService = walletInstance.getWalletUnlockerService();
-    const walletStateService = walletInstance.getStateService();
-    return { walletUnlockerService, walletStateService }
-}
+  const walletInstance = getWalletInstance();
+  const walletUnlockerService = walletInstance.getWalletUnlockerService();
+  const walletStateService = walletInstance.getStateService();
+  return { walletUnlockerService, walletStateService };
+};
 const getWalletState = async () => {
-    const { walletStateService } = getWalletService();
-    const walletState = await walletStateService.getState();
-    return walletState?.state || 0
-}
+  const { walletStateService } = getWalletService();
+  const walletState = await walletStateService.getState();
+  return walletState?.state || 0;
+};
 const getLightningService = () => {
-    return LndInstance.getLightningService();
-}
+  return LndInstance.getLightningService();
+};
 
 const getTprService = () => {
-    return TaprootAssetsInstance.getTaprootAssetService();
-}
+  return TaprootAssetsInstance.getTaprootAssetService();
+};
 const getUniverseService = () => {
-    return TaprootAssetsInstance.getUniverseService();
-}
-const checkWalletState = async (expectState = WALLET_STATE_CODE.SERVER_ACTIVE) => {
-    const state = await getWalletState();
-    if (state < expectState) {
-        throw new Error(`LND is not server-active yet.Currnet state is:${state}`)
-    }
-    return true
-}
+  return TaprootAssetsInstance.getUniverseService();
+};
+const getTapchannelService = () => {
+  return TaprootAssetsInstance.getTapchannelService();
+};
+const checkWalletState = async (
+  expectState = WALLET_STATE_CODE.SERVER_ACTIVE
+) => {
+  const state = await getWalletState();
+  if (state < expectState) {
+    throw new Error(`LND is not server-active yet.Currnet state is:${state}`);
+  }
+  return true;
+};
 const checkTprEnabled = async () => {
-    const { taprootMacaroonPath } = getConfigFilePath();
-    if (!fs.existsSync(taprootMacaroonPath)) {
-        throw new Error('Taproot is not enabled yet.')
-    }
-    return true
-}
+  const { taprootMacaroonPath } = getConfigFilePath();
+  if (!fs.existsSync(taprootMacaroonPath)) {
+    throw new Error("Taproot is not enabled yet.");
+  }
+  return true;
+};
 
 const decryptNostrString = async (enctryptStr) => {
-    let lndConfig = getLNDConfigJson();
-    const sk = lndConfig.wrappersk
-    const from = getPublicKey(getPublicKey(sk))
-    const decodeStr = await nip04.decrypt(sk, from, enctryptStr)
-    return '' + decodeStr
-}
+  let lndConfig = getLNDConfigJson();
+  const sk = lndConfig.wrappersk;
+  const from = getPublicKey(getPublicKey(sk));
+  const decodeStr = await nip04.decrypt(sk, from, enctryptStr);
+  return "" + decodeStr;
+};
 module.exports = {
-    writeLNDConfig,
-    getLNDConfigJson,
-    getWalletService,
-    getWalletState,
-    getLightningService,
-    getTprService,
-    checkWalletState,
-    checkTprEnabled,
-    decryptNostrString,
-    getUniverseService
-}
+  writeLNDConfig,
+  getLNDConfigJson,
+  getWalletService,
+  getWalletState,
+  getLightningService,
+  getTprService,
+  checkWalletState,
+  checkTprEnabled,
+  decryptNostrString,
+  getUniverseService,
+  getTapchannelService,
+};
