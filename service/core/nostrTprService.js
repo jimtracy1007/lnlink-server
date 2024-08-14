@@ -146,11 +146,13 @@ const listAssets = withChecks(async (args) => {
     with_witness = false,
     include_spent = false,
     include_leased = false,
+    include_unconfirmed_mints = false,
   } = args;
   const retSendAsset = await tprService.listAssets({
     with_witness,
     include_spent,
     include_leased,
+    include_unconfirmed_mints,
   });
   return retSendAsset;
 });

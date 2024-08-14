@@ -74,10 +74,9 @@ const getOpenedChannelList = async () => {
   const list = channelListRet?.channels?.map((channel) => {
     let tempCustomChannelData = "";
     if (channel.custom_channel_data) {
-      tempCustomChannelData = Buffer.from(
-        channel.custom_channel_data,
-        "hex"
-      ).toString("utf-8");
+      tempCustomChannelData = JSON.parse(
+        Buffer.from(channel.custom_channel_data, "hex").toString("utf-8")
+      );
     }
     let obj = {
       channelId: channel.chan_id,
