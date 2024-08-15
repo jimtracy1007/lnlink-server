@@ -26,6 +26,7 @@ const {
   NWC_PERMISSIONS,
   EVENT_HANDLE_STATUS,
   NWC_ACCOUNT_TYPE,
+  SATS_ID,
 } = require("../../constants/index.js");
 const { getLNDConfigJson } = require("../common/index.js");
 const { executeWithRetry } = require("../../utils/executeWithRetry.js");
@@ -109,18 +110,6 @@ const sendInfo = async (sk) => {
 };
 const sendSocailCodeToOfficial = async (code) => {
   const lndConfig = getLNDConfigJson();
-  /* const sk = lndConfig.wrappersk
-    const to = nip19.decode(lndConfig.officialAddr).data
-    const msg = `twitter ${code} follow1,follow2`
-    
-
-    const ret = await execSendMessageAndReturn({
-        message: msg,
-        kind: 4,
-        robotPrivatekey: sk,
-        sendToNostrAddress: to
-    }) */
-
   const npubAddress = lndConfig?.nodeAddr;
   const action = "follow1,follow2";
   const ret = await authValid({ npubAddress, code, action });
@@ -189,7 +178,7 @@ const preCallAuth = async (methodName, code, subFrom) => {
     } else {
       const data = JSON.parse(authRet.data);
       const id = data?.User.username;
-      console.log("Auth User Id Match:", id === social_id);
+      // console.log("Auth User Id Match:", id === social_id);
       if (id?.toLowerCase() !== social_id?.toLowerCase()) {
         authValid = false;
         ret = combinNWCErr(methodName, "RESTRICTED", "Social id don't match");
@@ -238,8 +227,24 @@ const parseEvent = async (event, sk) => {
             eventId: event.eventId,
             lnlinkUser: lnlinkUser,
           };
-          ret = await nwcMethodList[method](combinParams);
-          console.log(`🚀 ~ exec ${method}:`, "success");
+          let tempMethod = method;
+          if (lnlinkUser.asset_id === SATS_ID) {
+            tempMethod = method;
+          } else {
+            switch (method) {
+              case "get_balance":
+                tempMethod = "get_taproot_balance";
+                break;
+              case "make_invoice":
+                tempMethod = "make_taproot_invoice";
+                break;
+              case "pay_invoice":
+                tempMethod = "pay_taproot_invoice";
+                break;
+            }
+          }
+          ret = await nwcMethodList[tempMethod](combinParams);
+          console.log(`🚀 ~ exec ${tempMethod}:`, "success");
         }
       }
 

@@ -1,364 +1,674 @@
-const { getLightningService } = require('../common/index')
-const { NWC_PERMISSIONS, INVOICE_STATUS, PAYMENT_STATUS } = require('../../constants/index.js')
-const { insertTransaction, getTransactions, getTransactionsByFilter, getLnlinkUser, updateTransactionByFilter } = require('../db/lndSqliteService.js')
-const { getCacheNodeInfo } = require('./nostrAssetsService.js')
-const Decimal = require('decimal.js')
-const dayjs = require('dayjs')
+const { getLightningService } = require("../common/index");
+const {
+  NWC_PERMISSIONS,
+  INVOICE_STATUS,
+  PAYMENT_STATUS,
+  SATS_ID,
+} = require("../../constants/index.js");
+const {
+  insertTransaction,
+  getTransactions,
+  getTransactionsByFilter,
+  getLnlinkUser,
+  updateTransactionByFilter,
+} = require("../db/lndSqliteService.js");
+const { getCacheNodeInfo } = require("./lndService.js");
+const { addInvoice, listTprBalances } = require("./tprService.js");
+const Decimal = require("decimal.js");
+const dayjs = require("dayjs");
 const combineResult = ({ result_type, result = {}, error }) => {
-    const ret = {
-        result_type,
-    }
-    if (error) {
-        ret.error = error
-    } else {
-        ret.result = result
-    }
-    return ret
-}
+  const ret = {
+    result_type,
+  };
+  if (error) {
+    ret.error = error;
+  } else {
+    ret.result = result;
+  }
+  return ret;
+};
 
 const getBalance = async (lnlinkUser) => {
-    try {
-        const { list: incomingTxns } = await getTransactionsByFilter({ link_user_id: lnlinkUser.id, status: INVOICE_STATUS.SETTLED, type: 'incoming' })
+  try {
+    const { list: incomingTxns } = await getTransactionsByFilter({
+      link_user_id: lnlinkUser.id,
+      status: INVOICE_STATUS.SETTLED,
+      type: "incoming",
+    });
 
-        const { list: outgoingTxns } = await getTransactionsByFilter({ link_user_id: lnlinkUser.id, status: PAYMENT_STATUS.SUCCEEDED, type: 'outgoing' })
+    const { list: outgoingTxns } = await getTransactionsByFilter({
+      link_user_id: lnlinkUser.id,
+      status: PAYMENT_STATUS.SUCCEEDED,
+      type: "outgoing",
+    });
 
-        const incomingBalance = incomingTxns.reduce((acc, item) => acc + item.amount, 0)
-        const outgoingBalance = outgoingTxns.reduce((acc, item) => acc + item.amount, 0)
-        const satsBalance = lnlinkUser.auth_limit + incomingBalance - outgoingBalance;
-        return {
-            satsBalance: satsBalance <= 0 ? 0 : satsBalance,
-            incomingSatsBalance: incomingBalance,
-            outgoingSatsBalance: outgoingBalance
-        }
-    } catch (e) {
-        console.log("❌~ get_balance: ~ e", e.message)
-        throw new Error(e.message)
+    const incomingBalance = incomingTxns.reduce(
+      (acc, item) => acc + item.amount,
+      0
+    );
+    const outgoingBalance = outgoingTxns.reduce(
+      (acc, item) => acc + item.amount,
+      0
+    );
+    let assetName = "";
+    const balance = lnlinkUser.auth_limit + incomingBalance - outgoingBalance;
+
+    if (lnlinkUser?.asset_id !== SATS_ID) {
+      const rpcListBalances = await listTprBalances({
+        asset_id: lnlinkUser.asset_id,
+      });
+      const rpcAssetBalance = rpcListBalances[lnlinkUser.asset_id];
+      assetName = rpcAssetBalance?.asset_genesis?.name;
+    } else {
+      assetName = "sats";
     }
-}
-const nwcMethodMap = () => {
     return {
-        get_info: async (params = {}) => {
-            try {
-                const { lnlinkUser } = params;
-                //const lightningService = getLightningService();
+      balance: balance <= 0 ? 0 : balance,
+      incomingBalance: incomingBalance,
+      outgoingBalance: outgoingBalance,
+      assetName,
+    };
+  } catch (e) {
+    console.log("❌~ get_balance: ~ e", e.message);
+    throw new Error(e.message);
+  }
+};
+const nwcMethodMap = () => {
+  return {
+    get_info: async (params = {}) => {
+      try {
+        const { lnlinkUser } = params;
+        const nodeInfo = await getCacheNodeInfo(false);
+        const { outgoingBalance, balance, incomingBalance, assetName } =
+          await getBalance(lnlinkUser);
+        if (nodeInfo) {
+          const result = {
+            alias: nodeInfo.alias,
+            color: nodeInfo.color,
+            pubkey: nodeInfo.identity_pubkey,
+            network: nodeInfo.chains?.[0]?.network,
+            block_height: nodeInfo.block_height,
+            block_hash: nodeInfo.block_hash,
+            methods: NWC_PERMISSIONS,
+            nwc_user: {
+              name: lnlinkUser.name,
+              pubkey: lnlinkUser.pubkey,
+              account_type: lnlinkUser.account_type,
+              social_id: lnlinkUser.social_id,
+              auth_limit: lnlinkUser.auth_limit,
+              auth_balance: balance,
+              outgoing_balance: outgoingBalance,
+              incoming_balance: incomingBalance,
+              permissions: JSON.parse(lnlinkUser.permissions),
+              expire_time: lnlinkUser.expire_time,
+              create_time: lnlinkUser.create_time,
+              status: lnlinkUser.status,
+              assetName,
+            },
+          };
 
-                const nodeInfo = await getCacheNodeInfo(false);
-                const { outgoingSatsBalance, satsBalance, incomingBalance } = await getBalance(lnlinkUser)
-                if (nodeInfo) {
-                    const result = {
-                        alias: nodeInfo.alias,
-                        color: nodeInfo.color,
-                        pubkey: nodeInfo.identity_pubkey,
-                        network: nodeInfo.chains?.[0]?.network,
-                        block_height: nodeInfo.block_height,
-                        block_hash: nodeInfo.block_hash,
-                        methods: NWC_PERMISSIONS,
-                        nwc_user: {
-                            name: lnlinkUser.name,
-                            pubkey: lnlinkUser.pubkey,
-                            account_type: lnlinkUser.account_type,
-                            social_id: lnlinkUser.social_id,
-                            auth_limit: lnlinkUser.auth_limit,
-                            auth_balance: satsBalance,
-                            outgoing_sats_balance: outgoingSatsBalance,
-                            incoming_sats_balance: incomingBalance,
-                            permissions: JSON.parse(lnlinkUser.permissions),
-                            expire_time: lnlinkUser.expire_time,
-                            create_time: lnlinkUser.create_time,
-                            status: lnlinkUser.status
-                        }
-                    }
+          return combineResult({ result_type: "get_info", result });
+        }
+      } catch (e) {
+        return combineResult({
+          result_type: "get_info",
+          error: { code: "INTERNAL", message: e.message },
+        });
+      }
+    },
+    get_balance: async (params = {}) => {
+      //msats
+      try {
+        const { lnlinkUser } = params;
+        const authLimit = lnlinkUser.auth_limit;
 
-                    return combineResult({ result_type: 'get_info', result })
-                }
-            } catch (e) {
-                return combineResult({ result_type: 'get_info', error: { "code": "INTERNAL", "message": e.message } })
-            }
+        const { balance } = await getBalance(lnlinkUser);
 
+        const msatsBalance = balance * 1000 < 0 ? 0 : balance * 1000;
 
-        },
-        get_balance: async (params = {}) => {
+        return combineResult({
+          result_type: "get_balance",
+          result: {
             //msats
-            try {
-                const { lnlinkUser } = params
-                const authLimit = lnlinkUser.auth_limit
+            balance: msatsBalance,
+          },
+        });
+      } catch (e) {
+        console.log("🚀 ~ get_balance: ~ e", e.message);
+        return combineResult({
+          result_type: "get_balance",
+          error: { code: "INTERNAL", message: e.message },
+        });
+      }
+    },
+    get_taproot_balance: async (params = {}) => {
+      try {
+        const { lnlinkUser, asset_id } = params;
+        const authLimit = lnlinkUser.auth_limit;
 
-                const { satsBalance } = await getBalance(lnlinkUser)
+        const { balance } = await getBalance(lnlinkUser);
 
-                const msatsBalance = satsBalance * 1000 < 0 ? 0 : satsBalance * 1000
+        return combineResult({
+          result_type: "get_taproot_balance",
+          result: {
+            balance: balance,
+            asset_id: asset_id,
+          },
+        });
+      } catch (e) {
+        console.log("🚀 ~ get_balance: ~ e", e.message);
+        return combineResult({
+          result_type: "get_taproot_balance",
+          error: { code: "INTERNAL", message: e.message },
+        });
+      }
+    },
+    make_taproot_invoice: async (params = {}) => {
+      try {
+        const {
+          eventId,
+          amount,
+          description,
+          description_hash,
+          expiry,
+          lnlinkUser,
+        } = params;
+        const asset_id = lnlinkUser.asset_id;
+        if (!amount) {
+          return combineResult({
+            result_type: "make_taproot_invoice",
+            error: { code: "OTHER", message: "amount is required" },
+          });
+        }
+        if (!asset_id) {
+          return combineResult({
+            result_type: "make_taproot_invoice",
+            error: { code: "OTHER", message: "asset_id is required" },
+          });
+        }
 
+        const invoice = await addInvoice({
+          asset_amount: amount,
+          asset_id: asset_id,
+          description: description,
+          description_hash: description_hash,
+          expiry: expiry,
+        });
+        //console.log("invoice", invoice);
+        if (invoice) {
+          const now = dayjs().unix();
+          const transaction = {
+            event_id: eventId,
+            amount: new Decimal(amount).toNumber(),
+            type: "incoming",
+            invoice: invoice?.invoice_result?.payment_request,
+            payment_hash: null,
+            create_at: null,
+            expire_at: null,
+            status: INVOICE_STATUS.OPEN,
+            link_user_id: lnlinkUser.id,
+            description: null,
+            description_hash: null,
+            preimage: null,
+            fees_paid: null,
+            settled_at: null,
+            add_index: invoice?.invoice_result?.add_index,
+          };
+          await insertTransaction(transaction);
+          return combineResult({
+            result_type: "make_taproot_invoice",
+            result: { invoice: invoice?.invoice_result?.payment_request },
+          });
+        }
+      } catch (e) {
+        return combineResult({
+          result_type: "make_taproot_invoice",
+          error: { code: "INTERNAL", message: e.message },
+        });
+      }
+    },
+    pay_taproot_invoice: async (params = {}) => {
+      const { invoice, eventId, lnlinkUser } = params;
+      try {
+        if (!invoice) {
+          return combineResult({
+            result_type: "pay_taproot_invoice",
+            error: { code: "OTHER", message: "Invoice is required" },
+          });
+        }
+        const lightningService = getLightningService();
+        const { balance } = await getBalance(lnlinkUser);
+        const decoceInvoice = await lightningService.decodePayReq({
+          pay_req: invoice,
+        });
+        const txnRet = await getTransactionsByFilter({
+          paymentHash: decoceInvoice.payment_hash,
+        });
+        const txn = txnRet.list[0];
 
-                return combineResult({
-                    result_type: 'get_balance', result: {
-                        //msats
-                        balance: msatsBalance
-                    }
-                })
-            } catch (e) {
-                console.log("🚀 ~ get_balance: ~ e", e.message)
-                return combineResult({ result_type: 'make_invoice', error: { "code": "INTERNAL", "message": e.message } })
-            }
+        if (txn) {
+          const user = await getLnlinkUser({ id: txn?.link_user_id });
+          if (user) {
+            throw new Error(
+              `Invoice has been paid by ${user.pubkey}, payment_hash: ${decoceInvoice.payment_hash}`
+            );
+          }
+          throw new Error(
+            `Invoice has been paid by other node users, payment_hash: ${decoceInvoice.payment_hash}`
+          );
+        }
 
+        const invoiceAmount = decoceInvoice.num_satoshis;
+        if (balance < invoiceAmount) {
+          return combineResult({
+            result_type: "pay_taproot_invoice",
+            error: {
+              code: "INSUFFICIENT_BALANCE",
+              message: "Insufficient balance.",
+            },
+          });
+        }
 
-        },
-        make_invoice: async (params = {}) => {
-            try {
-                const { amount, eventId, lnlinkUser } = params;
-                if (!amount) {
-                    return combineResult({ result_type: 'make_invoice', error: { "code": "OTHER", "message": "amount is required" } })
-                }
-                const lightningService = getLightningService();
-                const expiry = 5 * 60
-                const invoice = await lightningService.addInvoice({
-                    value: new Decimal(amount).div(1000).toNumber(),
-                    expiry: expiry,
-                    memo: lnlinkUser?.pubkey
-                })
-                if (invoice) {
-                    const now = dayjs().unix()
-                    const transaction = {
-                        event_id: eventId,
-                        amount: new Decimal(amount).div(1000).toNumber(),
-                        type: 'incoming',
-                        invoice: invoice.payment_request,
-                        payment_hash: null,
-                        create_at: null,
-                        expire_at: null,
-                        status: INVOICE_STATUS.OPEN,
-                        link_user_id: lnlinkUser.id,
-                        description: null,
-                        description_hash: null,
-                        preimage: null,
-                        fees_paid: null,
-                        settled_at: null,
-                        add_index: invoice.add_index
-                    }
-                    await insertTransaction(transaction)
-                    return combineResult({ result_type: 'make_invoice', result: { invoice: invoice.payment_request } })
-                }
+        const now = dayjs().unix();
 
-            } catch (e) {
-                return combineResult({ result_type: 'make_invoice', error: { "code": "INTERNAL", "message": e.message } })
-            }
+        const addTransaction = {
+          event_id: eventId,
+          amount: Number(invoiceAmount),
+          type: "outgoing",
+          invoice: invoice,
+          payment_hash: decoceInvoice.payment_hash,
+          create_at: now,
+          expire_at: null,
+          status: PAYMENT_STATUS.OPEN,
+          link_user_id: lnlinkUser.id,
+          preimage: null,
+          fees_paid: 0,
+          settled_at: null,
+          add_index: null,
+        };
 
-        },
-        pay_invoice: async (params = {}) => {
-            const { invoice, eventId, lnlinkUser } = params;
-            try {
-                if (!invoice) {
-                    return combineResult({ result_type: 'pay_invoice', error: { "code": "OTHER", "message": "Invoice is required" } })
-                }
-                const lightningService = getLightningService();
-                const { satsBalance } = await getBalance(lnlinkUser)
-                const decoceInvoice = await lightningService.decodePayReq({ pay_req: invoice })
-                const txnRet = await getTransactionsByFilter({ paymentHash: decoceInvoice.payment_hash })
-                const txn = txnRet.list[0]
+        await insertTransaction(addTransaction);
 
-                if (txn) {
-                    const user = await getLnlinkUser({ id: txn?.link_user_id })
-                    if (user) {
-                        throw new Error(`Invoice has been paid by ${user.pubkey}, payment_hash: ${decoceInvoice.payment_hash}`)
-                    }
-                    throw new Error(`Invoice has been paid by other node users, payment_hash: ${decoceInvoice.payment_hash}`)
-                }
+        const payment = await lightningService.sendPaymentSync({
+          payment_request: invoice,
+        });
 
+        if (payment?.payment_error) {
+          await updateTransactionByFilter({
+            type: "outgoing",
+            payment_hash: payment?.payment_hash,
+            status: PAYMENT_STATUS.FAILED,
+          });
+          throw new Error(payment?.payment_error);
+        }
+        if (payment?.payment_hash) {
+          const paymentList = await lightningService.listPayments({
+            creation_date_start: now,
+            include_incomplete: true,
+          });
+          const retPayment = paymentList.payments.find(
+            (item) => item.payment_hash === payment.payment_hash
+          );
 
-                const invoiceAmount = decoceInvoice.num_satoshis
-                if (satsBalance < invoiceAmount) {
-                    return combineResult({ result_type: 'pay_invoice', error: { "code": "INSUFFICIENT_BALANCE", "message": 'Insufficient balance.' } })
-                }
+          const transaction = {
+            event_id: eventId,
+            amount: retPayment?.value_msat ? retPayment?.value_msat / 1000 : 0,
+            type: "outgoing",
+            invoice: invoice,
+            payment_hash: payment?.payment_hash,
+            create_at: retPayment?.creation_time_ns
+              ? parseInt(retPayment?.creation_time_ns / 1000000000)
+              : now,
+            expire_at: null,
+            status: PAYMENT_STATUS[retPayment?.status],
+            link_user_id: lnlinkUser.id,
+            preimage: payment?.payment_preimage?.toString("hex"),
+            fees_paid: retPayment?.fee_sat,
+            settled_at: retPayment?.creation_time_ns
+              ? parseInt(retPayment?.creation_time_ns / 1000000000)
+              : now,
+            add_index: retPayment?.payment_index,
+          };
+          await updateTransactionByFilter({
+            type: "outgoing",
+            add_index: transaction?.add_index,
+            payment_hash: payment?.payment_hash,
+            status: transaction.status,
+            expire_at: transaction.expire_at,
+            description_hash: transaction.description_hash,
+            settled_at: transaction.settled_at,
+            create_at: transaction.create_at,
+          });
+          if (payment?.payment_preimage) {
+            return combineResult({
+              result_type: "pay_taproot_invoice",
+              result: {
+                preimage: payment?.payment_preimage,
+                payment_hash: payment?.payment_hash,
+              },
+            });
+          }
+        }
+      } catch (e) {
+        return combineResult({
+          result_type: "pay_taproot_invoice",
+          error: { code: "PAYMENT_FAILED", message: e.message },
+        });
+      }
+    },
+    make_invoice: async (params = {}) => {
+      try {
+        const { amount, eventId, lnlinkUser } = params;
+        if (!amount) {
+          return combineResult({
+            result_type: "make_invoice",
+            error: { code: "OTHER", message: "amount is required" },
+          });
+        }
+        const lightningService = getLightningService();
+        const expiry = 5 * 60;
+        const invoice = await lightningService.addInvoice({
+          value: new Decimal(amount).div(1000).toNumber(),
+          expiry: expiry,
+          memo: lnlinkUser?.pubkey,
+        });
+        if (invoice) {
+          const now = dayjs().unix();
+          const transaction = {
+            event_id: eventId,
+            amount: new Decimal(amount).div(1000).toNumber(),
+            type: "incoming",
+            invoice: invoice.payment_request,
+            payment_hash: null,
+            create_at: null,
+            expire_at: null,
+            status: INVOICE_STATUS.OPEN,
+            link_user_id: lnlinkUser.id,
+            description: null,
+            description_hash: null,
+            preimage: null,
+            fees_paid: null,
+            settled_at: null,
+            add_index: invoice.add_index,
+          };
+          await insertTransaction(transaction);
+          return combineResult({
+            result_type: "make_invoice",
+            result: { invoice: invoice.payment_request },
+          });
+        }
+      } catch (e) {
+        return combineResult({
+          result_type: "make_invoice",
+          error: { code: "INTERNAL", message: e.message },
+        });
+      }
+    },
+    pay_invoice: async (params = {}) => {
+      const { invoice, eventId, lnlinkUser } = params;
+      try {
+        if (!invoice) {
+          return combineResult({
+            result_type: "pay_invoice",
+            error: { code: "OTHER", message: "Invoice is required" },
+          });
+        }
+        const lightningService = getLightningService();
+        const { satsBalance } = await getBalance(lnlinkUser);
+        const decoceInvoice = await lightningService.decodePayReq({
+          pay_req: invoice,
+        });
+        const txnRet = await getTransactionsByFilter({
+          paymentHash: decoceInvoice.payment_hash,
+        });
+        const txn = txnRet.list[0];
 
-                const now = dayjs().unix()
+        if (txn) {
+          const user = await getLnlinkUser({ id: txn?.link_user_id });
+          if (user) {
+            throw new Error(
+              `Invoice has been paid by ${user.pubkey}, payment_hash: ${decoceInvoice.payment_hash}`
+            );
+          }
+          throw new Error(
+            `Invoice has been paid by other node users, payment_hash: ${decoceInvoice.payment_hash}`
+          );
+        }
 
-                const addTransaction = {
-                    event_id: eventId,
-                    amount: Number(invoiceAmount),
-                    type: 'outgoing',
-                    invoice: invoice,
-                    payment_hash: decoceInvoice.payment_hash,
-                    create_at: now,
-                    expire_at: null,
-                    status: PAYMENT_STATUS.OPEN,
-                    link_user_id: lnlinkUser.id,
-                    preimage: null,
-                    fees_paid: 0,
-                    settled_at: null,
-                    add_index: null
-                }
+        const invoiceAmount = decoceInvoice.num_satoshis;
+        if (satsBalance < invoiceAmount) {
+          return combineResult({
+            result_type: "pay_invoice",
+            error: {
+              code: "INSUFFICIENT_BALANCE",
+              message: "Insufficient balance.",
+            },
+          });
+        }
 
-                await insertTransaction(addTransaction)
+        const now = dayjs().unix();
 
-                const payment = await lightningService.sendPaymentSync({
-                    payment_request: invoice
-                })
+        const addTransaction = {
+          event_id: eventId,
+          amount: Number(invoiceAmount),
+          type: "outgoing",
+          invoice: invoice,
+          payment_hash: decoceInvoice.payment_hash,
+          create_at: now,
+          expire_at: null,
+          status: PAYMENT_STATUS.OPEN,
+          link_user_id: lnlinkUser.id,
+          preimage: null,
+          fees_paid: 0,
+          settled_at: null,
+          add_index: null,
+        };
 
-                if (payment?.payment_error) {
-                    await updateTransactionByFilter({
-                        type: 'outgoing',
-                        payment_hash: payment?.payment_hash,
-                        status: PAYMENT_STATUS.FAILED
-                    })
-                    throw new Error(payment?.payment_error)
-                }
-                if (payment?.payment_hash) {
-                    const paymentList = await lightningService.listPayments({ creation_date_start: now, include_incomplete: true })
-                    const retPayment = paymentList.payments.find(item => item.payment_hash === payment.payment_hash)
+        await insertTransaction(addTransaction);
 
-                    const transaction = {
-                        event_id: eventId,
-                        amount: retPayment?.value_msat ? retPayment?.value_msat / 1000 : 0,
-                        type: 'outgoing',
-                        invoice: invoice,
-                        payment_hash: payment?.payment_hash,
-                        create_at: retPayment?.creation_time_ns ? parseInt(retPayment?.creation_time_ns / 1000000000) : now,
-                        expire_at: null,
-                        status: PAYMENT_STATUS[retPayment?.status],
-                        link_user_id: lnlinkUser.id,
-                        preimage: payment?.payment_preimage?.toString('hex'),
-                        fees_paid: retPayment?.fee_sat,
-                        settled_at: retPayment?.creation_time_ns ? parseInt(retPayment?.creation_time_ns / 1000000000) : now,
-                        add_index: retPayment?.payment_index
-                    }
-                    await updateTransactionByFilter({
-                        type: 'outgoing',
-                        add_index: transaction?.add_index,
-                        payment_hash: payment?.payment_hash,
-                        status: transaction.status,
-                        expire_at: transaction.expire_at,
-                        description_hash: transaction.description_hash,
-                        settled_at: transaction.settled_at,
-                        create_at: transaction.create_at,
-                    })
-                    if (payment?.payment_preimage) {
-                        return combineResult({ result_type: 'pay_invoice', result: { preimage: payment?.payment_preimage, payment_hash: payment?.payment_hash } })
-                    }
-                }
+        const payment = await lightningService.sendPaymentSync({
+          payment_request: invoice,
+        });
 
+        if (payment?.payment_error) {
+          await updateTransactionByFilter({
+            type: "outgoing",
+            payment_hash: payment?.payment_hash,
+            status: PAYMENT_STATUS.FAILED,
+          });
+          throw new Error(payment?.payment_error);
+        }
+        if (payment?.payment_hash) {
+          const paymentList = await lightningService.listPayments({
+            creation_date_start: now,
+            include_incomplete: true,
+          });
+          const retPayment = paymentList.payments.find(
+            (item) => item.payment_hash === payment.payment_hash
+          );
 
-            } catch (e) {
-                return combineResult({ result_type: 'pay_invoice', error: { "code": "PAYMENT_FAILED", "message": e.message } })
-            }
+          const transaction = {
+            event_id: eventId,
+            amount: retPayment?.value_msat ? retPayment?.value_msat / 1000 : 0,
+            type: "outgoing",
+            invoice: invoice,
+            payment_hash: payment?.payment_hash,
+            create_at: retPayment?.creation_time_ns
+              ? parseInt(retPayment?.creation_time_ns / 1000000000)
+              : now,
+            expire_at: null,
+            status: PAYMENT_STATUS[retPayment?.status],
+            link_user_id: lnlinkUser.id,
+            preimage: payment?.payment_preimage?.toString("hex"),
+            fees_paid: retPayment?.fee_sat,
+            settled_at: retPayment?.creation_time_ns
+              ? parseInt(retPayment?.creation_time_ns / 1000000000)
+              : now,
+            add_index: retPayment?.payment_index,
+          };
+          await updateTransactionByFilter({
+            type: "outgoing",
+            add_index: transaction?.add_index,
+            payment_hash: payment?.payment_hash,
+            status: transaction.status,
+            expire_at: transaction.expire_at,
+            description_hash: transaction.description_hash,
+            settled_at: transaction.settled_at,
+            create_at: transaction.create_at,
+          });
+          if (payment?.payment_preimage) {
+            return combineResult({
+              result_type: "pay_invoice",
+              result: {
+                preimage: payment?.payment_preimage,
+                payment_hash: payment?.payment_hash,
+              },
+            });
+          }
+        }
+      } catch (e) {
+        return combineResult({
+          result_type: "pay_invoice",
+          error: { code: "PAYMENT_FAILED", message: e.message },
+        });
+      }
+    },
+    lookup_invoice: async (params = {}) => {
+      try {
+        const { payment_hash } = params;
+        console.log("🚀 ~ lookup_invoice: ~ payment_hash---->:", payment_hash);
+        const lightningService = getLightningService();
 
-        },
-        lookup_invoice: async (params = {}) => {
-            try {
-                const { payment_hash } = params
-                console.log("🚀 ~ lookup_invoice: ~ payment_hash---->:", payment_hash)
-                const lightningService = getLightningService();
+        const retInvoice = await lightningService.lookupInvoice({
+          r_hash: payment_hash,
+        });
+        //console.log("🚀 ~ lookup_invoice: ~ retInvoice:", retInvoice)
+        if (!retInvoice) {
+          throw new Error("invoice not found");
+        }
+        if (retInvoice) {
+          const result = {
+            type: retInvoice.payment_request ? "incoming" : "outgoing", // "incoming" for invoices, "outgoing" for payments
+            invoice: retInvoice.payment_request, // encoded invoice, optional
+            description: retInvoice.memo, // invoice's description, optional
+            description_hash: retInvoice.description_hash, // invoice's description hash, optional
+            preimage: retInvoice.r_preimage, // payment's preimage, optional if unpaid
+            payment_hash: retInvoice.description_hash, // Payment hash for the payment
+            amount: retInvoice.value_msat, // value in msats
+            fees_paid: "", // value in msats
+            created_at: retInvoice.creation_date, // invoice/payment creation time
+            expires_at: "", // invoice expiration time, optional if not applicable
+            settled_at:
+              Number(retInvoice.settle_date) > 0 ? retInvoice.settle_date : "", // invoice/payment settlement time, optional if unpaid
+            metadata: {},
+          };
+          return combineResult({ result_type: "lookup_invoice", result });
+        }
+      } catch (e) {
+        return combineResult({
+          result_type: "lookup_invoice",
+          error: { code: "INTERNAL", message: e.message },
+        });
+      }
+    },
+    list_transactions: async (params = {}) => {
+      const {
+        from,
+        until,
+        limit,
+        offset = 0,
+        unpaid = false,
+        type,
+        lnlinkUser,
+      } = params;
+      try {
+        const lightningService = getLightningService();
+        let total = 0;
 
-                const retInvoice = await lightningService.lookupInvoice({ r_hash: payment_hash })
-                //console.log("🚀 ~ lookup_invoice: ~ retInvoice:", retInvoice)
-                if (!retInvoice) {
-                    throw new Error('invoice not found')
-                }
-                if (retInvoice) {
-                    const result = {
-                        "type": retInvoice.payment_request ? 'incoming' : 'outgoing', // "incoming" for invoices, "outgoing" for payments
-                        "invoice": retInvoice.payment_request, // encoded invoice, optional
-                        "description": retInvoice.memo, // invoice's description, optional
-                        "description_hash": retInvoice.description_hash, // invoice's description hash, optional
-                        "preimage": retInvoice.r_preimage, // payment's preimage, optional if unpaid
-                        "payment_hash": retInvoice.description_hash,// Payment hash for the payment
-                        "amount": retInvoice.value_msat, // value in msats
-                        "fees_paid": '', // value in msats
-                        "created_at": retInvoice.creation_date, // invoice/payment creation time
-                        "expires_at": '', // invoice expiration time, optional if not applicable
-                        "settled_at": Number(retInvoice.settle_date) > 0 ? retInvoice.settle_date : '', // invoice/payment settlement time, optional if unpaid
-                        "metadata": {}
-                    }
-                    return combineResult({ result_type: 'lookup_invoice', result })
-                }
+        const getTransactions = async () => {
+          const { list: allList, total: allTotal } =
+            await getTransactionsByFilter({
+              limit,
+              from,
+              until,
+              offset,
+              unpaid,
+              type: type,
+              link_user_id: lnlinkUser.id,
+            });
+          total = allTotal;
+          return allList.map((item) => ({
+            ...item,
+            amount: item.amount * 1000,
+            amount_sats: item.amount,
+            user_pubkey: lnlinkUser.pubkey,
+          }));
+        };
 
-            } catch (e) {
-                return combineResult({ result_type: 'lookup_invoice', error: { "code": "INTERNAL", "message": e.message } })
-            }
+        const transactions = await getTransactions();
 
-        },
-        list_transactions: async (params = {}) => {
-            const { from, until, limit, offset = 0, unpaid = false, type, lnlinkUser } = params;
-            try {
-                const lightningService = getLightningService();
-                let total = 0;
-
-                const getTransactions = async () => {
-                    const { list: allList, total: allTotal } = await getTransactionsByFilter({
-                        limit,
-                        from,
-                        until,
-                        offset,
-                        unpaid,
-                        type: type,
-                        link_user_id: lnlinkUser.id
-                    })
-                    total = allTotal;
-                    return allList.map(item => ({
-                        ...item,
-                        amount: item.amount * 1000,
-                        amount_sats: item.amount,
-                        user_pubkey: lnlinkUser.pubkey
-                    }))
-                }
-
-                const transactions = await getTransactions();
-
-                return combineResult({ result_type: 'list_transactions', result: { transactions: transactions, total } })
-            }
-            catch (e) {
-
-                return {
-                    result_type: 'list_transactions',
-                    error: { "code": "INTERNAL", "message": e.message }
-                }
-            }
-
-        },
-        sign_message: async (params = {}) => {
-            try {
-                const msg = params.msg
-                if (!msg) {
-                    throw new Error('msg is required')
-                }
-                const lightningService = getLightningService();
-                const signRet = await lightningService.signMessage({
-                    msg: Buffer.from(msg),
-                })
-                return combineResult({
-                    result_type: 'sign_message',
-                    result: {
-                        signature: signRet.signature
-                    }
-                })
-            } catch (e) {
-                return combineResult({ result_type: 'sign_message', error: { "code": "INTERNAL", "message": e.message } })
-            }
-
-        },
-        verify_message: async (params = {}) => {
-            try {
-                const { msg, signature } = params;
-                if (!msg) {
-                    throw new Error('msg is required.')
-                }
-                if (!signature) {
-                    throw new Error('signature is required.')
-                }
-                const lightningService = getLightningService();
-                const verifyRet = await lightningService.verifyMessage({
-                    msg: Buffer.from(msg),
-                    signature: signature
-                })
-                return combineResult({
-                    result_type: 'verify_message',
-                    result: {
-                        valid: verifyRet.valid,
-                        pubkey: verifyRet.pubkey
-                    }
-                })
-            } catch (e) {
-                return combineResult({ result_type: 'verify_message', error: { "code": "INTERNAL", "message": e.message } })
-            }
-
-        },
-    }
-}
-module.exports = nwcMethodMap
+        return combineResult({
+          result_type: "list_transactions",
+          result: { transactions: transactions, total },
+        });
+      } catch (e) {
+        return {
+          result_type: "list_transactions",
+          error: { code: "INTERNAL", message: e.message },
+        };
+      }
+    },
+    sign_message: async (params = {}) => {
+      try {
+        const msg = params.msg;
+        if (!msg) {
+          throw new Error("msg is required");
+        }
+        const lightningService = getLightningService();
+        const signRet = await lightningService.signMessage({
+          msg: Buffer.from(msg),
+        });
+        return combineResult({
+          result_type: "sign_message",
+          result: {
+            signature: signRet.signature,
+          },
+        });
+      } catch (e) {
+        return combineResult({
+          result_type: "sign_message",
+          error: { code: "INTERNAL", message: e.message },
+        });
+      }
+    },
+    verify_message: async (params = {}) => {
+      try {
+        const { msg, signature } = params;
+        if (!msg) {
+          throw new Error("msg is required.");
+        }
+        if (!signature) {
+          throw new Error("signature is required.");
+        }
+        const lightningService = getLightningService();
+        const verifyRet = await lightningService.verifyMessage({
+          msg: Buffer.from(msg),
+          signature: signature,
+        });
+        return combineResult({
+          result_type: "verify_message",
+          result: {
+            valid: verifyRet.valid,
+            pubkey: verifyRet.pubkey,
+          },
+        });
+      } catch (e) {
+        return combineResult({
+          result_type: "verify_message",
+          error: { code: "INTERNAL", message: e.message },
+        });
+      }
+    },
+  };
+};
+module.exports = nwcMethodMap;

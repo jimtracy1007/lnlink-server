@@ -1,32 +1,40 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const fs = require('fs')
-const { nip19, getPublicKey, generatePrivateKey } = require('nostr-tools')
-const { sendResponse, getConfigFilePath, isInit, encryptWrapperSK } = require('../utils/index')
-const { listenerEvent } = require('../service/core/wrapperService')
-const { setProfile } = require('../utils/nostrPool')
-const { registerNode, nstInitWallet } = require('../service/core/nostrAssetsService')
-const { REISTE_ROBOT_ADDR } = require('../constants/index')
-const globalInit = require('../service/tasks/index');
-const { writeLNDConfig, getLNDConfigJson } = require('../service/common');
+const fs = require("fs");
+const { nip19, getPublicKey, generatePrivateKey } = require("nostr-tools");
+const {
+  sendResponse,
+  getConfigFilePath,
+  isInit,
+  encryptWrapperSK,
+} = require("../utils/index");
+const { listenerEvent } = require("../service/core/wrapperService");
+const { setProfile } = require("../utils/nostrPool");
+const {
+  registerNode,
+  nstInitWallet,
+} = require("../service/core/lndService.js");
+const { REISTE_ROBOT_ADDR } = require("../constants/index");
+const globalInit = require("../service/tasks/index");
+const { writeLNDConfig, getLNDConfigJson } = require("../service/common");
 globalInit();
 
 const init = async function (username, password, owner, officialAddr) {
-  const passwordToStr = password?.toString()
+  const passwordToStr = password?.toString();
   try {
     if (passwordToStr && passwordToStr.length < 8) {
-      throw new Error('Password length must be at least 8 characters')
+      throw new Error("Password length must be at least 8 characters");
     }
     if (!username?.trim() || !passwordToStr || !owner?.trim()) {
-      throw new Error('username or password or owner is required')
+      throw new Error("username or password or owner is required");
     }
     if (!/^npub[a-z0-9]{59,}$/.test(owner)) {
-      throw new Error('owner format error')
+      throw new Error("owner format error");
     }
-    const { isInitOwner, isMacaroonDecrypted } = isInit()
+    const { isInitOwner, isMacaroonDecrypted } = isInit();
 
     if (isInitOwner && isMacaroonDecrypted) {
-      throw new Error('You have already initialized')
+      throw new Error("You have already initialized");
     }
 
     const sk = generatePrivateKey();
@@ -40,26 +48,26 @@ const init = async function (username, password, owner, officialAddr) {
       wrappersk: sk,
       relayUri: process.env.NOSTR_RELAY_URI,
       officialAddr: registeRobotAddr,
-      registe: false
-    }
-    data.hasInitWallet = false
+      registe: false,
+    };
+    data.hasInitWallet = false;
 
-    writeLNDConfig(data)
+    writeLNDConfig(data);
 
     await nstInitWallet({
       origin_password: passwordToStr,
-    })
-    data.hasInitWallet = true
+    });
+    data.hasInitWallet = true;
 
-    writeLNDConfig(data)
+    writeLNDConfig(data);
 
     await setProfile({
       wrappersk: sk,
-      name: username
-    }).catch(e => {
-      console.log(`setProfile error: ${e.message}`)
-    })
-    console.log('Init success,will register node async')
+      name: username,
+    }).catch((e) => {
+      console.log(`setProfile error: ${e.message}`);
+    });
+    console.log("Init success,will register node async");
     registerNode();
     const ret = {
       username: username,
@@ -67,53 +75,53 @@ const init = async function (username, password, owner, officialAddr) {
       nodeAddr: pubkey,
       relayUri: process.env.NOSTR_RELAY_URI,
       registe: false,
-      hasInitWallet: true
-    }
+      hasInitWallet: true,
+    };
     return ret;
   } catch (e) {
-    throw new Error(e.message)
+    throw new Error(e.message);
   }
-}
+};
 
-router.post('/init', async function (req, res) {
-  const { username, password, owner, officialAddr } = req?.body
+router.post("/init", async function (req, res) {
+  const { username, password, owner, officialAddr } = req?.body;
   if (!username || !password || !owner) {
-    console.error('username, password, or owner is null.')
-    sendResponse(res, 500, 'Internal Server Error', null)
-    return
+    console.error("username, password, or owner is null.");
+    sendResponse(res, 500, "Internal Server Error", null);
+    return;
   }
-  const passwordToStr = password?.toString()
+  const passwordToStr = password?.toString();
   try {
-    const ret = await init(username, passwordToStr, owner, officialAddr)
+    const ret = await init(username, passwordToStr, owner, officialAddr);
     listenerEvent();
-    sendResponse(res, 200, 'Init success', ret)
+    sendResponse(res, 200, "Init success", ret);
   } catch (e) {
-    console.error('Unhandled exception in lnd init:', e.message)
-    sendResponse(res, 500, e.message, null)
+    console.error("Unhandled exception in lnd init:", e.message);
+    sendResponse(res, 500, e.message, null);
   }
-})
-router.post('/initOwner', async function (req, res) {
+});
+router.post("/initOwner", async function (req, res) {
   try {
-    const { username, owner, officialAddr, nodeType, miningRate } = req?.body
+    const { username, owner, officialAddr, nodeType, miningRate } = req?.body;
     if (!username || !owner) {
-      throw new Error(`username or owner is null`)
+      throw new Error(`username or owner is null`);
     }
     if (!/^npub[a-z0-9]{59,}$/.test(owner)) {
-      throw new Error('owner format error')
+      throw new Error("owner format error");
     }
-    const { lndConfigFilePath } = getConfigFilePath()
+    const { lndConfigFilePath } = getConfigFilePath();
     if (fs.existsSync(lndConfigFilePath)) {
-      throw new Error('You have already initialized')
+      throw new Error("You have already initialized");
     }
 
     const sk = generatePrivateKey();
     //const enctryptSK = encryptWrapperSK(sk)
     await setProfile({
       wrappersk: sk,
-      name: username
-    }).catch(e => {
-      console.log(`setProfile error: ${e.message}`)
-    })
+      name: username,
+    }).catch((e) => {
+      console.log(`setProfile error: ${e.message}`);
+    });
     const pubkey = nip19.npubEncode(getPublicKey(sk));
     const registeRobotAddr = officialAddr || REISTE_ROBOT_ADDR;
     const data = {
@@ -126,9 +134,9 @@ router.post('/initOwner', async function (req, res) {
       registe: false,
       hasInitWallet: false,
       nodeType: nodeType,
-      miningRate: miningRate
-    }
-    writeLNDConfig(data)
+      miningRate: miningRate,
+    };
+    writeLNDConfig(data);
     const ret = {
       username: username,
       owner: owner,
@@ -138,56 +146,70 @@ router.post('/initOwner', async function (req, res) {
       registe: false,
       hasInitWallet: false,
       nodeType: nodeType,
-      miningRate: miningRate
-    }
+      miningRate: miningRate,
+    };
     listenerEvent();
-    sendResponse(res, 200, 'owner init success', ret)
+    sendResponse(res, 200, "owner init success", ret);
   } catch (e) {
-    sendResponse(res, 500, e.message, null)
+    sendResponse(res, 500, e.message, null);
   }
-})
-router.post('/initWallet', async function (req, res) {
+});
+router.post("/initWallet", async function (req, res) {
   try {
-    const { password } = req?.body
-    await nstInitWallet({ origin_password: password })
+    const { password } = req?.body;
+    await nstInitWallet({ origin_password: password });
     let lndConfig = getLNDConfigJson();
-    lndConfig.hasInitWallet = true
-    writeLNDConfig(lndConfig)
-    sendResponse(res, 200, 'Init wallet success', null)
+    lndConfig.hasInitWallet = true;
+    writeLNDConfig(lndConfig);
+    sendResponse(res, 200, "Init wallet success", null);
   } catch (e) {
-    sendResponse(res, 500, e.message, null)
+    sendResponse(res, 500, e.message, null);
   }
-})
+});
 // api get info
-router.get('/info', async function (req, res) {
-  const { lndConfigFilePath } = getConfigFilePath()
+router.get("/info", async function (req, res) {
+  const { lndConfigFilePath } = getConfigFilePath();
   const { isInitOwner } = isInit();
   if (!isInitOwner) {
-    sendResponse(res, 500, 'Please init the wallet or init owner first', null)
-    return
+    sendResponse(res, 500, "Please init the wallet or init owner first", null);
+    return;
   }
 
-  const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, 'utf8'))
-  const { username, owner, nodeAddr, relayUri, registe, registeRobot, hasInitWallet } = lndConfig
-  sendResponse(res, 200, 'success', {
-    username, owner, nodeAddr, relayUri, registe, registeRobot, hasInitWallet
-  })
-})
-router.post('/register', async (req, res) => {
+  const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, "utf8"));
+  const {
+    username,
+    owner,
+    nodeAddr,
+    relayUri,
+    registe,
+    registeRobot,
+    hasInitWallet,
+  } = lndConfig;
+  sendResponse(res, 200, "success", {
+    username,
+    owner,
+    nodeAddr,
+    relayUri,
+    registe,
+    registeRobot,
+    hasInitWallet,
+  });
+});
+router.post("/register", async (req, res) => {
   try {
     const { isInitOwner, isMacaroonDecrypted } = isInit();
-    const hasInit = isInitOwner && isMacaroonDecrypted
+    const hasInit = isInitOwner && isMacaroonDecrypted;
     if (!hasInit) {
-      throw new Error('Please initialize the wallet first')
+      throw new Error("Please initialize the wallet first");
     }
     const ret = await registerNode();
     let lndConfig = getLNDConfigJson();
-    lndConfig.registe = ret?.code === 0
-    writeLNDConfig(lndConfig)
-    sendResponse(res, 200, 'success', ret)
+    lndConfig.registe = ret?.code === 0;
+    writeLNDConfig(lndConfig);
+    sendResponse(res, 200, "success", ret);
   } catch (e) {
-    sendResponse(res, 500, e.message, null)
+    sendResponse(res, 500, e.message, null);
   }
-})
+});
 
 module.exports = router;

@@ -7,6 +7,7 @@ const {
   checkWalletState,
   decryptNostrString,
   checkTprEnabled,
+  getTprService,
 } = require("../common/index.js");
 const getSwapClientInstance = require("../loop/instance.js");
 const fs = require("fs");
@@ -153,11 +154,26 @@ const getNSTChannelList = async () => {
   };
 };
 
+const listTprBalances = async (args) => {
+  try {
+    const tprService = getTprService();
+    const request = {
+      asset_id: true,
+    };
+    const retListBalances = await tprService.listBalances(request);
+    return retListBalances?.asset_balances;
+  } catch (e) {
+    return {};
+  }
+};
 const getNSTNodeInfo = async () => {
   const lndconfig = getLNDConfigJson();
   const combineInfo = await combineNodeInfoAsync();
   const version = packageJSON.version;
   const taprootAssetsEnabled = await checkTprEnabled().catch((e) => false);
+  const taproot_asset_balance = taprootAssetsEnabled
+    ? await listTprBalances()
+    : {};
   const data = {
     pubkey: combineInfo?.identity_pubkey || lndconfig?.pubkey,
     block_height: combineInfo?.block_height || 0,
@@ -173,7 +189,8 @@ const getNSTNodeInfo = async () => {
     peers: combineInfo?.peers,
     nodeType: lndconfig.nodeType,
     miningRate: lndconfig.miningRate,
-    taprootAssetsEnabled: taprootAssetsEnabled,
+    taproot_assets_enabled: taprootAssetsEnabled,
+    taproot_asset_balance: taproot_asset_balance,
   };
   return data;
 };

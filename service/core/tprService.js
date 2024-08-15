@@ -8,7 +8,7 @@ const {
   getUniverseService,
 } = require("../common/index.js");
 
-const { isConnectPeer } = require("./nostrAssetsService.js");
+const { isConnectPeer } = require("./lndService.js");
 const { storeEnctryptTaprMacaroon } = require("../../utils/index.js");
 const { WALLET_STATE_CODE } = require("../../constants/index.js");
 const bakeTaprootMacaroon = async (args) => {
@@ -124,10 +124,18 @@ const newTprAddr = withChecks(async (args) => {
 const listTprBalances = withChecks(async (args) => {
   const tprService = getTprService();
   const { asset_id } = args;
-  const retListBalances = await tprService.listBalances({
-    asset_id: Boolean(asset_id),
-    //asset_filter: Buffer.from(asset_id, 'hex')
-  });
+  console.log("🚀 ~ listTprBalances ~ asset_id:", asset_id);
+  const request =
+    typeof asset_id === "boolean"
+      ? {
+          asset_id: asset_id,
+          //asset_filter: Buffer.from(asset_id, "hex"),
+        }
+      : {
+          asset_id: Boolean(asset_id),
+          asset_filter: Buffer.from(asset_id, "hex"),
+        };
+  const retListBalances = await tprService.listBalances(request);
   return retListBalances?.asset_balances;
 });
 
@@ -208,7 +216,13 @@ const fundChannel = withChecks(async (args) => {
 const addInvoice = withChecks(async (args) => {
   const tapChannelService = getTapchannelService();
   const lightningService = getLightningService();
-  const { asset_amount, asset_id } = args;
+  const {
+    asset_amount,
+    asset_id,
+    description = "",
+    description_hash = "",
+    expiry = 86400, //24h
+  } = args;
   const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY;
   if (!NODE_PUBKEY) {
     throw new Error("NODE_PUBKEY is not set");
@@ -223,7 +237,11 @@ const addInvoice = withChecks(async (args) => {
     asset_id: Buffer.from(asset_id, "hex"),
     peer_pubkey: peerPubkey,
     invoice_request: {
-      memo: "",
+      memo: description,
+      expiry: expiry,
+      description_hash: description_hash
+        ? Buffer.from(description_hash, "hex")
+        : undefined,
     },
   });
   console.log("retAddInvoice", retAddInvoice);

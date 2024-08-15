@@ -34,7 +34,7 @@ const {
   nstSignMessage,
   nstVerifyMessage,
   bakeLoopMacaroon,
-} = require("./nostrAssetsService.js");
+} = require("./lndService.js");
 
 const {
   listAssets,
@@ -48,7 +48,7 @@ const {
   fundChannel,
   addInvoice: addTprInvoice,
   sendPayment: sendTprPayment,
-} = require("./nostrTprService.js");
+} = require("./tprService.js");
 
 const {
   generateLnlink,
@@ -495,7 +495,7 @@ const lndMethodMap = () => {
     nsttprbalances: async () => {
       return {
         method: listTprBalances,
-        argNames: ["asset_id"],
+        argNames: [],
         readonly: true,
       };
     },
