@@ -13,7 +13,7 @@ const {
   updateTransactionByFilter,
 } = require("../db/lndSqliteService.js");
 const { getCacheNodeInfo } = require("./lndService.js");
-const { addInvoice, listTprBalances } = require("./tprService.js");
+const { addInvoice, sendPayment, listTprBalances } = require("./tprService.js");
 const Decimal = require("decimal.js");
 const dayjs = require("dayjs");
 const combineResult = ({ result_type, result = {}, error }) => {
@@ -103,7 +103,8 @@ const nwcMethodMap = () => {
               expire_time: lnlinkUser.expire_time,
               create_time: lnlinkUser.create_time,
               status: lnlinkUser.status,
-              assetName,
+              asset_name: assetName,
+              asset_id: lnlinkUser.asset_id,
             },
           };
 
@@ -238,11 +239,11 @@ const nwcMethodMap = () => {
         }
         const lightningService = getLightningService();
         const { balance } = await getBalance(lnlinkUser);
-        const decoceInvoice = await lightningService.decodePayReq({
+        const decodeInvoice = await lightningService.decodePayReq({
           pay_req: invoice,
         });
         const txnRet = await getTransactionsByFilter({
-          paymentHash: decoceInvoice.payment_hash,
+          paymentHash: decodeInvoice.payment_hash,
         });
         const txn = txnRet.list[0];
 
@@ -250,23 +251,12 @@ const nwcMethodMap = () => {
           const user = await getLnlinkUser({ id: txn?.link_user_id });
           if (user) {
             throw new Error(
-              `Invoice has been paid by ${user.pubkey}, payment_hash: ${decoceInvoice.payment_hash}`
+              `Invoice has been paid by ${user.pubkey}, payment_hash: ${decodeInvoice.payment_hash}`
             );
           }
           throw new Error(
-            `Invoice has been paid by other node users, payment_hash: ${decoceInvoice.payment_hash}`
+            `Invoice has been paid by other node users, payment_hash: ${decodeInvoice.payment_hash}`
           );
-        }
-
-        const invoiceAmount = decoceInvoice.num_satoshis;
-        if (balance < invoiceAmount) {
-          return combineResult({
-            result_type: "pay_taproot_invoice",
-            error: {
-              code: "INSUFFICIENT_BALANCE",
-              message: "Insufficient balance.",
-            },
-          });
         }
 
         const now = dayjs().unix();
@@ -276,7 +266,7 @@ const nwcMethodMap = () => {
           amount: Number(invoiceAmount),
           type: "outgoing",
           invoice: invoice,
-          payment_hash: decoceInvoice.payment_hash,
+          payment_hash: decodeInvoice.payment_hash,
           create_at: now,
           expire_at: null,
           status: PAYMENT_STATUS.OPEN,
@@ -289,10 +279,11 @@ const nwcMethodMap = () => {
 
         await insertTransaction(addTransaction);
 
-        const payment = await lightningService.sendPaymentSync({
+        const payment = await sendPayment({
+          asset_id: lnlinkUser.asset_id,
           payment_request: invoice,
         });
-
+        console.log("payment", payment);
         if (payment?.payment_error) {
           await updateTransactionByFilter({
             type: "outgoing",
@@ -415,11 +406,11 @@ const nwcMethodMap = () => {
         }
         const lightningService = getLightningService();
         const { satsBalance } = await getBalance(lnlinkUser);
-        const decoceInvoice = await lightningService.decodePayReq({
+        const decodeInvoice = await lightningService.decodePayReq({
           pay_req: invoice,
         });
         const txnRet = await getTransactionsByFilter({
-          paymentHash: decoceInvoice.payment_hash,
+          paymentHash: decodeInvoice.payment_hash,
         });
         const txn = txnRet.list[0];
 
@@ -427,15 +418,15 @@ const nwcMethodMap = () => {
           const user = await getLnlinkUser({ id: txn?.link_user_id });
           if (user) {
             throw new Error(
-              `Invoice has been paid by ${user.pubkey}, payment_hash: ${decoceInvoice.payment_hash}`
+              `Invoice has been paid by ${user.pubkey}, payment_hash: ${decodeInvoice.payment_hash}`
             );
           }
           throw new Error(
-            `Invoice has been paid by other node users, payment_hash: ${decoceInvoice.payment_hash}`
+            `Invoice has been paid by other node users, payment_hash: ${decodeInvoice.payment_hash}`
           );
         }
 
-        const invoiceAmount = decoceInvoice.num_satoshis;
+        const invoiceAmount = decodeInvoice.num_satoshis;
         if (satsBalance < invoiceAmount) {
           return combineResult({
             result_type: "pay_invoice",
@@ -453,7 +444,7 @@ const nwcMethodMap = () => {
           amount: Number(invoiceAmount),
           type: "outgoing",
           invoice: invoice,
-          payment_hash: decoceInvoice.payment_hash,
+          payment_hash: decodeInvoice.payment_hash,
           create_at: now,
           expire_at: null,
           status: PAYMENT_STATUS.OPEN,

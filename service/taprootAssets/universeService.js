@@ -1,30 +1,63 @@
-const { convertBuffers } = require('../../utils/index')
+const { convertBuffers } = require("../../utils/index");
 const universeService = (client) => {
-    const syncUniverse = (request) => {
-        return new Promise((resolve, reject) => {
-            client.syncUniverse(request, function (err, response) {
-                if (err) {
-                    reject(err)
+  const syncUniverse = (request) => {
+    return new Promise((resolve, reject) => {
+      client.syncUniverse(request, function (err, response) {
+        if (err) {
+          reject(err);
+        }
+        resolve(convertBuffers(response));
+      });
+    });
+  };
+  const info = (request) => {
+    return new Promise((resolve, reject) => {
+      client.info(request, function (err, response) {
+        if (err) {
+          reject(err);
+        }
+        resolve(convertBuffers(response));
+      });
+    });
+  };
+  const addFederationServer = (request) => {
+    return new Promise((resolve, reject) => {
+      client.addFederationServer(request, function (err, response) {
+        if (err) {
+          reject(err);
+        }
+        resolve(convertBuffers(response));
+      });
+    });
+  };
 
-                }
-                resolve(convertBuffers(response))
-            });
-        })
-    }
-    const info = (request) => {
-        return new Promise((resolve, reject) => {
-            client.info(request, function (err, response) {
-                if (err) {
-                    reject(err)
+  const listFederationServers = (request) => {
+    return new Promise((resolve, reject) => {
+      client.listFederationServers(request, function (err, response) {
+        if (err) {
+          reject(err);
+        }
+        resolve(convertBuffers(response));
+      });
+    });
+  };
 
-                }
-                resolve(convertBuffers(response))
-            });
-        })
-    }
-    return {
-        syncUniverse,
-        info
-    }
-}
-module.exports = universeService
+  const queryAssetStats = (request) => {
+    return new Promise((resolve, reject) => {
+      client.queryAssetStats(request, function (err, response) {
+        if (err) {
+          reject(err);
+        }
+        resolve(convertBuffers(response));
+      });
+    });
+  };
+  return {
+    syncUniverse,
+    info,
+    addFederationServer,
+    listFederationServers,
+    queryAssetStats,
+  };
+};
+module.exports = universeService;

@@ -1,7 +1,7 @@
 name: lnfi-${LIT_NETWORK}
 services:
   lit:
-    image: lightninglabs/lightning-terminal:v0.13.992-experimental
+    image: lightninglabs/lightning-terminal:v0.13.993-experimental
     container_name: ${LIT_NAME}-litd-${LIT_NETWORK}
     hostname: ${LIT_NAME}-litd-${LIT_NETWORK}
     volumes:
@@ -125,6 +125,7 @@ services:
       NO_TLS: ${NO_TLS:-1}
       OFFICAL_RELAY_URI: ${OFFICAL_RELAY_URI:-wss://relay.lnfi.network}
       LNFI_NODE_API_BASE_URL: ${LNFI_NODE_API_BASE_URL}
+      UNISERVE_SERVER_HOST: ${UNISERVE_SERVER_HOST}
     stop_grace_period: 2m
     build:
       dockerfile: ./docker/Dockerfile-wrapper

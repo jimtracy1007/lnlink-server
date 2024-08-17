@@ -62,6 +62,7 @@ const getReplyByMessage = async (message) => {
         value = Number(value);
       } else if (value.includes("[") && value.includes("]")) {
         try {
+          console.log("value", value);
           value = JSON.parse(value);
         } catch (e) {
           logger.warn(`Params ${value} error: ${e.message}`);

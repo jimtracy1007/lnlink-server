@@ -21,7 +21,6 @@ const {
   nstCloseChannel,
   nstConnectPeer,
   nstUnlock,
-  generateNWCStr,
   nstGetLoopInfo,
   nstBakeNode,
   nstRestoreNode,
@@ -355,13 +354,6 @@ const lndMethodMap = () => {
         method: nstSendCoins,
         argNames: ["addr", "amount", "sat_per_vbyte", "send_all"],
         readonly: false,
-      };
-    },
-    nstgetnwcstr: async () => {
-      return {
-        method: generateNWCStr,
-        argNames: [],
-        readonly: true,
       };
     },
     nstenableloop: async () => {

@@ -8,6 +8,7 @@ const {
   decryptNostrString,
   checkTprEnabled,
   getTprService,
+  getUniverseService,
 } = require("../common/index.js");
 const getSwapClientInstance = require("../loop/instance.js");
 const fs = require("fs");
@@ -166,6 +167,15 @@ const listTprBalances = async (args) => {
     return {};
   }
 };
+const listTprAssets = async (args) => {
+  try {
+    const universeService = getUniverseService();
+    const retListAsset = await universeService.queryAssetStats({});
+    return retListAsset;
+  } catch (e) {
+    return [];
+  }
+};
 const getNSTNodeInfo = async () => {
   const lndconfig = getLNDConfigJson();
   const combineInfo = await combineNodeInfoAsync();
@@ -174,6 +184,7 @@ const getNSTNodeInfo = async () => {
   const taproot_asset_balance = taprootAssetsEnabled
     ? await listTprBalances()
     : {};
+  const taproot_asset_list = taprootAssetsEnabled ? await listTprAssets() : [];
   const data = {
     pubkey: combineInfo?.identity_pubkey || lndconfig?.pubkey,
     block_height: combineInfo?.block_height || 0,
@@ -191,6 +202,7 @@ const getNSTNodeInfo = async () => {
     miningRate: lndconfig.miningRate,
     taproot_assets_enabled: taprootAssetsEnabled,
     taproot_asset_balance: taproot_asset_balance,
+    taproot_asset_list: taproot_asset_list,
   };
   return data;
 };
@@ -774,30 +786,6 @@ const nstUnlockForce = async (args) => {
     msg: "Unlock success.",
   };
 };
-const generateNWCStr = async () => {
-  const { lndConfigFilePath } = getConfigFilePath();
-  if (!fs.existsSync(lndConfigFilePath)) {
-    throw new Error("Please init the wallet first.");
-  }
-  const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, "utf8"));
-  const { nodeAddr } = lndConfig;
-  const p = nip19.decode(nodeAddr).data;
-  const relay = process.env.OFFICAL_RELAY_URI;
-  const secret = generatePrivateKey();
-  const pubkey = getPublicKey(secret);
-  const retInsert = await insertNWC({ pubkey, sk: secret, relay }).catch(
-    (e) => {
-      logger.info(e.message);
-    }
-  );
-  if (retInsert === 1) {
-    logger.info("insert new nwc success.");
-    return {
-      connectStr: `nostr+walletconnect://${p}?relay=${relay}&secret=${secret}`,
-    };
-  }
-  throw new Error("Get nwc error");
-};
 
 const nstBakeNode = async (args) => {
   const { withinfo } = args;
@@ -969,7 +957,6 @@ module.exports = {
   nstConnectPeer,
   nstUnlock,
   nstUnlockForce,
-  generateNWCStr,
   nstGetLoopInfo,
   nstBakeNode,
   nstRestoreNode,

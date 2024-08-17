@@ -4,6 +4,7 @@ const {
   EXPIRE_TIME_MAP,
   AUTH_LIMIT_MAP,
   NWC_PERMISSIONS,
+  SATS_ID,
 } = require("../../constants/index.js");
 const {
   getLnlinkUser,
@@ -73,12 +74,13 @@ const generateLnlink = async (args) => {
     relay,
     node_pubkey: p,
     account_type: Number(account_type),
-    asset_id,
+    asset_id: !asset_id ? SATS_ID : asset_id,
     social_id,
     auth_limit: Number(auth_limit),
     permissions: JSON.stringify(permissions),
     expire_time: EXPIRE_TIME_MAP[expire_time],
   };
+  console.log("generateParams", generateParams);
   const retInsert = await insertLnlinkUser(generateParams).catch((e) => {
     logger.info(e.message);
     throw new Error(`Get nwc error ${e.message}`);

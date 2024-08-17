@@ -69,7 +69,7 @@ const initWrapperDb = () => {
         auth_limit INTEGER null,
         status INTEGER null default 1,
         permissions TEXT null,
-        asset_id TEXT DEFAULT ('0x000000000000000000000000000000000000000'), 
+        asset_id TEXT null, 
         parent_pubkey VARCHAR(80) null,
         create_time INTEGER null default (strftime('%s', 'now')),
         expire_time INTEGER null

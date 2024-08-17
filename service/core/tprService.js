@@ -11,10 +11,40 @@ const {
 const { isConnectPeer } = require("./lndService.js");
 const { storeEnctryptTaprMacaroon } = require("../../utils/index.js");
 const { WALLET_STATE_CODE } = require("../../constants/index.js");
-const bakeTaprootMacaroon = async (args) => {
-  const checkStateRet = await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE);
-  const { secret, origin_secret } = args;
 
+const withChecks =
+  (fn) =>
+  async (...args) => {
+    const checkTprEnabledRet = await checkTprEnabled();
+    const checkStateRet = await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE);
+    if (checkTprEnabledRet && checkStateRet) {
+      return await fn(...args);
+    } else {
+      if (!checkTprEnabledRet) {
+        throw new Error("TaprootAssets not enabled");
+      }
+      if (!checkStateRet) {
+        throw new Error("Wallet state is not active");
+      }
+    }
+  };
+
+const syncUniverse = withChecks(async (args) => {
+  const { universe_host, sync_mode = 1, sync_targets } = args;
+  const universeService = getUniverseService();
+  const retSyncUniverse = await universeService.syncUniverse({
+    universe_host,
+    sync_mode: Number(sync_mode),
+    sync_targets,
+  });
+  return retSyncUniverse;
+});
+
+const bakeTaprootMacaroon = async (args) => {
+  const checkStateRet = await checkWalletState(WALLET_STATE_CODE.SERVER_ACTIVE);
+  const { secret, origin_secret } = args;
+  console.log("🚀 ~ bakeTaprootMacaroon ~ secret:", secret);
+  let enabled = true;
   if (!secret && !origin_secret) {
     throw new Error("secret is required.");
   }
@@ -22,6 +52,7 @@ const bakeTaprootMacaroon = async (args) => {
     ? origin_secret
     : await decryptNostrString(secret);
 
+  console.log("password", password);
   if (checkStateRet) {
     const lightningService = getLightningService();
     const permissions = [
@@ -74,10 +105,12 @@ const bakeTaprootMacaroon = async (args) => {
       permissions,
       root_key_id: "18441921392371827000",
     };
-
-    const bakeMacarnoonRet = await lightningService.bakeMacaroon(
-      bakeMacaroonRequest
-    );
+    const bakeMacarnoonRet = await lightningService
+      .bakeMacaroon(bakeMacaroonRequest)
+      .catch((e) => {
+        console.log("bakeMacaroonRet e", e.message);
+        enabled = false;
+      });
     if (bakeMacarnoonRet?.macaroon) {
       const bufferBakeMacaroon = Buffer.from(bakeMacarnoonRet?.macaroon, "hex");
       console.log(
@@ -85,32 +118,44 @@ const bakeTaprootMacaroon = async (args) => {
         bufferBakeMacaroon?.length
       );
       storeEnctryptTaprMacaroon(bufferBakeMacaroon, "" + password);
+      if (bufferBakeMacaroon.length) {
+        const universeService = getUniverseService();
+        const addFederationServerRet = await universeService
+          .addFederationServer({
+            servers: [
+              {
+                host: process.env.UNISERVE_SERVER_HOST,
+              },
+            ],
+          })
+          .catch((err) => {
+            console.log("addFederationServerRet err", err.message);
+            enabled = false;
+          });
+        //console.log("addFederationServerRet", addFederationServerRet);
+
+        const retSycnUniverse = await syncUniverse({
+          universe_host: process.env.UNISERVE_SERVER_HOST,
+        }).catch((e) => {
+          enabled = false;
+        });
+        console.log("retSycnUniverse", retSycnUniverse);
+        if (retSycnUniverse) {
+          enabled = true;
+        }
+      }
       return {
-        enabled: true,
+        enabled: enabled,
       };
+    } else {
+      enabled = false;
     }
-    return {
-      enabled: false,
-    };
   }
+  return {
+    enabled: enabled,
+  };
 };
 
-const withChecks =
-  (fn) =>
-  async (...args) => {
-    const checkTprEnabledRet = await checkTprEnabled();
-    const checkStateRet = await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE);
-    if (checkTprEnabledRet && checkStateRet) {
-      return await fn(...args);
-    } else {
-      if (!checkTprEnabledRet) {
-        throw new Error("TaprootAssets not enabled");
-      }
-      if (!checkStateRet) {
-        throw new Error("Wallet state is not active");
-      }
-    }
-  };
 const newTprAddr = withChecks(async (args) => {
   const tprService = getTprService();
   const { asset_id, amt } = args;
@@ -141,45 +186,25 @@ const listTprBalances = withChecks(async (args) => {
 
 const sendTprAsset = withChecks(async (args) => {
   const tprService = getTprService();
+  console.log("🚀 ~ sendTprAsset ~ args:", args);
   const { tap_addrs, fee_rate } = args;
   const retSendAsset = await tprService.sendAsset({
-    tap_addrs,
+    tap_addrs: tap_addrs,
     fee_rate,
   });
   return retSendAsset;
 });
 const listAssets = withChecks(async (args) => {
-  const tprService = getTprService();
-  const {
-    with_witness = false,
-    include_spent = false,
-    include_leased = false,
-    include_unconfirmed_mints = false,
-  } = args;
-  const retSendAsset = await tprService.listAssets({
-    with_witness,
-    include_spent,
-    include_leased,
-    include_unconfirmed_mints,
-  });
-  return retSendAsset;
+  const universeService = getUniverseService();
+
+  const retListAsset = await universeService.queryAssetStats({});
+  return retListAsset;
 });
 
 const getTprInfo = withChecks(async () => {
   const tprService = getTprService();
   const retGetInfo = await tprService.getInfo();
   return retGetInfo;
-});
-
-const syncUniverse = withChecks(async (args) => {
-  const { universe_host, sync_mode = 1, sync_targets } = args;
-  const universeService = getUniverseService();
-  const retSyncUniverse = await universeService.syncUniverse({
-    universe_host,
-    sync_mode: Number(sync_mode),
-    sync_targets,
-  });
-  return retSyncUniverse;
 });
 
 const getUniverseInfo = withChecks(async () => {
@@ -244,7 +269,6 @@ const addInvoice = withChecks(async (args) => {
         : undefined,
     },
   });
-  console.log("retAddInvoice", retAddInvoice);
   return retAddInvoice;
 });
 

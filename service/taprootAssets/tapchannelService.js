@@ -45,6 +45,9 @@ const tapchannelService = (client) => {
         if (ret.data?.payment_result?.status === "SUCCEEDED") {
           resolve(ret.data);
         }
+        if (ret.data?.payment_result?.status === "FAILED") {
+          reject(new Error(ret?.data?.payment_result?.failure_reason));
+        }
         reject(new Error(ret?.failure_reason));
       });
     });
