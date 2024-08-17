@@ -284,21 +284,21 @@ const nwcMethodMap = () => {
           payment_request: invoice,
         });
         console.log("payment", payment);
-        if (payment?.payment_error) {
+        if (payment?.payment_result?.status !== "SUCCEEDED") {
           await updateTransactionByFilter({
             type: "outgoing",
-            payment_hash: payment?.payment_hash,
+            payment_hash: payment?.payment_result?.payment_hash,
             status: PAYMENT_STATUS.FAILED,
           });
           throw new Error(payment?.payment_error);
         }
-        if (payment?.payment_hash) {
+        if (payment?.payment_result?.payment_hash) {
           const paymentList = await lightningService.listPayments({
             creation_date_start: now,
             include_incomplete: true,
           });
           const retPayment = paymentList.payments.find(
-            (item) => item.payment_hash === payment.payment_hash
+            (item) => item.payment_hash === payment?.payment_result.payment_hash
           );
 
           const transaction = {
@@ -306,14 +306,15 @@ const nwcMethodMap = () => {
             amount: retPayment?.value_msat ? retPayment?.value_msat / 1000 : 0,
             type: "outgoing",
             invoice: invoice,
-            payment_hash: payment?.payment_hash,
+            payment_hash: payment?.payment_result?.payment_hash,
             create_at: retPayment?.creation_time_ns
               ? parseInt(retPayment?.creation_time_ns / 1000000000)
               : now,
             expire_at: null,
             status: PAYMENT_STATUS[retPayment?.status],
             link_user_id: lnlinkUser.id,
-            preimage: payment?.payment_preimage?.toString("hex"),
+            preimage:
+              payment?.payment_result?.payment_preimage?.toString("hex"),
             fees_paid: retPayment?.fee_sat,
             settled_at: retPayment?.creation_time_ns
               ? parseInt(retPayment?.creation_time_ns / 1000000000)
@@ -323,19 +324,19 @@ const nwcMethodMap = () => {
           await updateTransactionByFilter({
             type: "outgoing",
             add_index: transaction?.add_index,
-            payment_hash: payment?.payment_hash,
+            payment_hash: payment?.payment_result?.payment_hash,
             status: transaction.status,
             expire_at: transaction.expire_at,
             description_hash: transaction.description_hash,
             settled_at: transaction.settled_at,
             create_at: transaction.create_at,
           });
-          if (payment?.payment_preimage) {
+          if (payment?.payment_result?.payment_preimage) {
             return combineResult({
               result_type: "pay_taproot_invoice",
               result: {
-                preimage: payment?.payment_preimage,
-                payment_hash: payment?.payment_hash,
+                preimage: payment?.payment_result?.payment_preimage,
+                payment_hash: payment?.payment_result?.payment_hash,
               },
             });
           }
