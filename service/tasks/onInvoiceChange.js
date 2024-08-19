@@ -14,7 +14,7 @@ const listenerInvoice = async () => {
     const invoiceStream = lightningService.subscribeInvoices({});
     console.log("✅ listenerInvoice start");
     invoiceStream.on("data", async (invoice) => {
-      console.log("listener new invoice--->:", invoice.add_index, invoice);
+      console.log("listener new invoice--->:", invoice.add_index);
       const updateParams = {
         add_index: invoice.add_index,
         create_at: Number(invoice.creation_date),

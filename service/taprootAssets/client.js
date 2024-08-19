@@ -9,6 +9,7 @@ const protoTaprootAssets = path.join(
 );
 const protoUniverse = path.join(__dirname, "../../proto/universe.proto");
 const protoTapchannel = path.join(__dirname, "../../proto/tapchannel.proto");
+const protoPriceOracle = path.join(__dirname, "../../proto/price_oracle.proto");
 const { CLIENT_TYPE } = require("../../constants/index.js");
 const loaderOptions = {
   keepCase: true,
@@ -82,6 +83,20 @@ const getClient = (
         tapchannelPackageDefinition
       ).tapchannelrpc;
       client = new tapchannelrpc.TaprootAssetChannels(host, creds);
+      break;
+    case CLIENT_TYPE.PRICE_ORACLE:
+      const priceOrclePackageDefinition = protoLoader.loadSync(
+        protoPriceOracle,
+        loaderOptions
+      );
+      const priceoraclerpc = grpc.loadPackageDefinition(
+        priceOrclePackageDefinition
+      ).priceoraclerpc;
+      const temCreds = grpc.credentials.combineChannelCredentials(
+        grpc.credentials.createSsl(""),
+        macaroonCreds
+      );
+      client = new priceoraclerpc.PriceOracle("oracle.ln.exchange", temCreds);
       break;
   }
   clientCache[cacheKey] = client;

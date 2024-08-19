@@ -6,11 +6,12 @@ const {
   checkTprEnabled,
   decryptNostrString,
   getUniverseService,
+  getPriceOracleService,
 } = require("../common/index.js");
 
 const { isConnectPeer } = require("./lndService.js");
 const { storeEnctryptTaprMacaroon } = require("../../utils/index.js");
-const { WALLET_STATE_CODE } = require("../../constants/index.js");
+const { WALLET_STATE_CODE, SATS_ID } = require("../../constants/index.js");
 
 const withChecks =
   (fn) =>
@@ -52,7 +53,7 @@ const bakeTaprootMacaroon = async (args) => {
     ? origin_secret
     : await decryptNostrString(secret);
 
-  console.log("password", password);
+  //console.log("password", password);
   if (checkStateRet) {
     const lightningService = getLightningService();
     const permissions = [
@@ -100,10 +101,15 @@ const bakeTaprootMacaroon = async (args) => {
         entity: "uri",
         action: "/tapchannelrpc.TaprootAssetChannels/AddInvoice",
       },
+      {
+        entity: "uri",
+        action: "/priceoraclerpc.PriceOracle/QueryRateTick",
+      },
     ];
     const bakeMacaroonRequest = {
       permissions,
       root_key_id: "18441921392371827000",
+      allow_external_permissions: true,
     };
     const bakeMacarnoonRet = await lightningService
       .bakeMacaroon(bakeMacaroonRequest)
@@ -298,6 +304,28 @@ const sendPayment = withChecks(async (args) => {
   return retSendPayment;
 });
 
+const queryRateTick = withChecks(async (args) => {
+  const priceOracleService = getPriceOracleService();
+  const {
+    transaction_type, // 0 buy 1 sell
+    subject_asset_id,
+    subject_asset_mount,
+    payment_asset_id = "0000000000000000000000000000000000000000000000000000000000000000",
+  } = args;
+  const request = {
+    transaction_type: transaction_type,
+    subject_asset: {
+      asset_id: Buffer.from(subject_asset_id, "hex"),
+    },
+    subject_asset_max_amount: subject_asset_mount,
+    payment_asset: {
+      asset_id: Buffer.from(payment_asset_id, "hex"),
+    },
+  };
+  const retQueryRateTick = await priceOracleService.queryRateTick(request);
+  return retQueryRateTick;
+});
+
 module.exports = {
   bakeTaprootMacaroon,
   newTprAddr,
@@ -310,4 +338,5 @@ module.exports = {
   fundChannel,
   addInvoice,
   sendPayment,
+  queryRateTick,
 };

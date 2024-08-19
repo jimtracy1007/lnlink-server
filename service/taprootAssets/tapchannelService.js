@@ -23,11 +23,19 @@ const tapchannelService = (client) => {
     const call = client.sendPayment(request);
     return new Promise((resolve, reject) => {
       let ret = {
-        data: null,
+        payment_result: null,
         failure_reason: null,
+        assepted_sell_order: null,
       };
       call.on("data", function (response) {
-        ret.data = convertBuffers(response);
+        if (response?.accepted_sell_order) {
+          ret.assepted_sell_order = convertBuffers(
+            response.accepted_sell_order
+          );
+        }
+        if (response?.payment_result) {
+          ret.payment_result = convertBuffers(response?.payment_result);
+        }
       });
       call.on("status", function (status) {
         if (status == 6) {
@@ -35,20 +43,12 @@ const tapchannelService = (client) => {
         }
       });
       call.on("error", function (err) {
-        console.log("err", err?.details);
         if (err?.details.indexOf("EOF") === -1) {
-          reject(new Error(err?.details));
+          ret.failure_reason = err?.details;
         }
       });
       call.on("end", function () {
-        console.log("🚀 ~ end:", ret.data);
-        if (ret.data?.payment_result?.status === "SUCCEEDED") {
-          resolve(ret.data);
-        }
-        if (ret.data?.payment_result?.status === "FAILED") {
-          reject(new Error(ret?.data?.payment_result?.failure_reason));
-        }
-        reject(new Error(ret?.failure_reason));
+        resolve(ret);
       });
     });
   };

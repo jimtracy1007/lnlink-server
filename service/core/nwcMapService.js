@@ -230,6 +230,7 @@ const nwcMethodMap = () => {
     },
     pay_taproot_invoice: async (params = {}) => {
       const { invoice, eventId, lnlinkUser } = params;
+      let tempPaymentHash = "";
       try {
         if (!invoice) {
           return combineResult({
@@ -242,24 +243,9 @@ const nwcMethodMap = () => {
         const decodeInvoice = await lightningService.decodePayReq({
           pay_req: invoice,
         });
-        const txnRet = await getTransactionsByFilter({
-          paymentHash: decodeInvoice.payment_hash,
-        });
-        const txn = txnRet.list[0];
-
-        if (txn) {
-          const user = await getLnlinkUser({ id: txn?.link_user_id });
-          if (user) {
-            throw new Error(
-              `Invoice has been paid by ${user.pubkey}, payment_hash: ${decodeInvoice.payment_hash}`
-            );
-          }
-          throw new Error(
-            `Invoice has been paid by other node users, payment_hash: ${decodeInvoice.payment_hash}`
-          );
-        }
-
+        console.log("decodeInvoice-->", decodeInvoice);
         const now = dayjs().unix();
+        const invoiceAmount = decodeInvoice.num_satoshis;
 
         const addTransaction = {
           event_id: eventId,
@@ -269,7 +255,7 @@ const nwcMethodMap = () => {
           payment_hash: decodeInvoice.payment_hash,
           create_at: now,
           expire_at: null,
-          status: PAYMENT_STATUS.OPEN,
+          status: PAYMENT_STATUS.IN_FLIGHT,
           link_user_id: lnlinkUser.id,
           preimage: null,
           fees_paid: 0,
@@ -283,14 +269,24 @@ const nwcMethodMap = () => {
           asset_id: lnlinkUser.asset_id,
           payment_request: invoice,
         });
-        console.log("payment", payment);
+
+        const paymentmSatsAmount =
+          payment?.payment_result?.num_msat || decodeInvoice.num_msat;
+
+        const bidPrice = payment?.assepted_sell_order?.bid_price;
+
+        const assetsAmount = new Decimal(paymentmSatsAmount)
+          .div(bidPrice)
+          .toNumber();
+
         if (payment?.payment_result?.status !== "SUCCEEDED") {
           await updateTransactionByFilter({
             type: "outgoing",
-            payment_hash: payment?.payment_result?.payment_hash,
+            payment_hash: decodeInvoice.payment_hash,
             status: PAYMENT_STATUS.FAILED,
+            amount: assetsAmount,
           });
-          throw new Error(payment?.payment_error);
+          throw new Error(payment?.failure_reason);
         }
         if (payment?.payment_result?.payment_hash) {
           const paymentList = await lightningService.listPayments({
@@ -303,7 +299,7 @@ const nwcMethodMap = () => {
 
           const transaction = {
             event_id: eventId,
-            amount: retPayment?.value_msat ? retPayment?.value_msat / 1000 : 0,
+            amount: assetsAmount,
             type: "outgoing",
             invoice: invoice,
             payment_hash: payment?.payment_result?.payment_hash,
@@ -410,22 +406,6 @@ const nwcMethodMap = () => {
         const decodeInvoice = await lightningService.decodePayReq({
           pay_req: invoice,
         });
-        const txnRet = await getTransactionsByFilter({
-          paymentHash: decodeInvoice.payment_hash,
-        });
-        const txn = txnRet.list[0];
-
-        if (txn) {
-          const user = await getLnlinkUser({ id: txn?.link_user_id });
-          if (user) {
-            throw new Error(
-              `Invoice has been paid by ${user.pubkey}, payment_hash: ${decodeInvoice.payment_hash}`
-            );
-          }
-          throw new Error(
-            `Invoice has been paid by other node users, payment_hash: ${decodeInvoice.payment_hash}`
-          );
-        }
 
         const invoiceAmount = decodeInvoice.num_satoshis;
         if (satsBalance < invoiceAmount) {
@@ -448,7 +428,7 @@ const nwcMethodMap = () => {
           payment_hash: decodeInvoice.payment_hash,
           create_at: now,
           expire_at: null,
-          status: PAYMENT_STATUS.OPEN,
+          status: PAYMENT_STATUS.IN_FLIGHT,
           link_user_id: lnlinkUser.id,
           preimage: null,
           fees_paid: 0,

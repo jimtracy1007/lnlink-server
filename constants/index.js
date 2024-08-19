@@ -14,6 +14,7 @@ const CLIENT_TYPE = {
   TAPRPC: 7,
   UNIVERSE: 8,
   TAPCHANNEL: 9,
+  PRICE_ORACLE: 10,
 };
 const WALLET_STATE = {
   0: {

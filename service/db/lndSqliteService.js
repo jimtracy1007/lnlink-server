@@ -13,8 +13,10 @@ function buildUpdateQuery(tableName, updateFields, whereFields) {
 
   for (let key in updateFields) {
     if (updateFields.hasOwnProperty(key)) {
-      setClauses.push(`${key} = ?`);
-      values.push(updateFields[key]);
+      if (updateFields[key] !== undefined) {
+        setClauses.push(`${key} = ?`);
+        values.push(updateFields[key]);
+      }
     }
   }
 
@@ -202,6 +204,7 @@ const updateTransactionByFilter = async ({
   preimage,
   payment_hash,
   settled_at,
+  amount,
 }) => {
   if (type === "incoming") {
     const { sql, values } = buildUpdateQuery(
@@ -224,9 +227,11 @@ const updateTransactionByFilter = async ({
         preimage,
         add_index,
         settled_at,
+        amount,
       },
       { payment_hash }
     );
+    console.log("sql", sql);
     const ret = await db.update(sql, values);
     return ret?.changes || 0;
   }

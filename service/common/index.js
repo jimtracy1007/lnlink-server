@@ -71,6 +71,9 @@ const getUniverseService = () => {
 const getTapchannelService = () => {
   return TaprootAssetsInstance.getTapchannelService();
 };
+const getPriceOracleService = () => {
+  return TaprootAssetsInstance.getPriceOracleService();
+};
 const checkWalletState = async (
   expectState = WALLET_STATE_CODE.SERVER_ACTIVE
 ) => {
@@ -117,4 +120,5 @@ module.exports = {
   decryptNostrString,
   getUniverseService,
   getTapchannelService,
+  getPriceOracleService,
 };

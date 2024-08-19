@@ -3,7 +3,7 @@ const universeService = require("./universeService.js");
 const { getClient } = require("./client.js");
 const { CLIENT_TYPE } = require("../../constants/index.js");
 const tapchannelService = require("./tapchannelService.js");
-
+const priceOracleService = require("./priceOracleService.js");
 class TaprootAsset {
   constructor({ host, macaroonFilePath, macaroonStr, certFilePath }) {
     this.host = host;
@@ -34,6 +34,10 @@ class TaprootAsset {
   getTapchannelService() {
     const client = this.getCurrentClient(CLIENT_TYPE.TAPCHANNEL);
     return tapchannelService(client);
+  }
+  getPriceOracleService() {
+    const client = this.getCurrentClient(CLIENT_TYPE.PRICE_ORACLE);
+    return priceOracleService(client);
   }
 }
 

@@ -23,10 +23,7 @@ class TaprootAssetsInstance {
         `start new TaprootAssets instance... ${host} ${certFilePath}`
       );
     }
-    console.log(
-      "🚀 ~ TaprootAssetsInstance ~ getInstance ~ macaroonStr:",
-      macaroonStr?.length
-    );
+
     return TaprootAssetsInstance.instance;
   }
 
@@ -56,6 +53,15 @@ class TaprootAssetsInstance {
       throw new Error("Tapchannel Service not available");
     }
     return tapchannelService;
+  }
+  static getPriceOracleService() {
+    const priceOracleService =
+      TaprootAssetsInstance.getInstance().getPriceOracleService();
+
+    if (!priceOracleService) {
+      throw new Error("Price Oracle Service not available");
+    }
+    return priceOracleService;
   }
 }
 

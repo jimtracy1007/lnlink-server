@@ -6,6 +6,7 @@
 const { getLightningService, getWalletService } = require("../common/index.js");
 //const { WALLET_STATE } = require('../../constants/index.js');
 // /const { getConfigFilePath } = require('../../utils/index.js')
+// lnd
 const {
   send,
   receive,
@@ -34,7 +35,7 @@ const {
   nstVerifyMessage,
   bakeLoopMacaroon,
 } = require("./lndService.js");
-
+// taprootassets
 const {
   listAssets,
   newTprAddr,
@@ -47,6 +48,7 @@ const {
   fundChannel,
   addInvoice: addTprInvoice,
   sendPayment: sendTprPayment,
+  queryRateTick,
 } = require("./tprService.js");
 
 const {
@@ -471,6 +473,7 @@ const lndMethodMap = () => {
         readonly: true,
       };
     },
+
     nsttprsyncuniverse: async () => {
       return {
         method: syncUniverse,
@@ -524,6 +527,17 @@ const lndMethodMap = () => {
         method: sendTprPayment,
         argNames: ["asset_amount", "asset_id", "payment_request"],
         readonly: false,
+      };
+    },
+    nstqueryratetick: async () => {
+      return {
+        method: queryRateTick,
+        argNames: [
+          "transaction_type",
+          "subject_asset_id",
+          "subject_asset_mount",
+        ],
+        readonly: true,
       };
     },
     nstgetlnlinkinfo: async () => {
