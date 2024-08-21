@@ -44,6 +44,7 @@ const tapchannelService = (client) => {
         }
       });
       call.on("error", function (err) {
+        console.log("err", err);
         if (err?.details.indexOf("EOF") === -1) {
           ret.failure_reason = err?.details;
         }

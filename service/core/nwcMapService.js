@@ -214,8 +214,13 @@ const nwcMethodMap = () => {
           });
         }
         const decimal = await getAssetDecimal(asset_id);
+        const decimalAmount = new Decimal(amount).mul(10 ** decimal).toNumber();
+        console.log(
+          "🚀 ~ make_taproot_invoice: ~ decimalAmount:",
+          decimalAmount
+        );
         const invoice = await addInvoice({
-          asset_amount: Number(amount),
+          asset_amount: decimalAmount,
           asset_id: asset_id,
           description: description,
           description_hash: description_hash,
@@ -226,7 +231,7 @@ const nwcMethodMap = () => {
           const now = dayjs().unix();
           const transaction = {
             event_id: eventId,
-            amount: new Decimal(amount).mul(10 ** decimal).toNumber(),
+            amount: decimalAmount,
             type: "incoming",
             invoice: invoice?.invoice_result?.payment_request,
             payment_hash: null,

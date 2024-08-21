@@ -161,13 +161,24 @@ const bakeTaprootMacaroon = async (args) => {
     enabled: enabled,
   };
 };
+const getAssetDecimal = withChecks(async (assetId) => {
+  const tprService = getTprService();
+  const ret = await tprService.listAssets({});
+  const allAssets = ret?.assets || [];
+  const assetItem = allAssets.find(
+    (item) => item?.asset_genesis?.asset_id === assetId
+  );
+  return assetItem?.decimal_display?.decimal_display;
+});
 
 const newTprAddr = withChecks(async (args) => {
   const tprService = getTprService();
   const { asset_id, amt } = args;
+  const decimal = await getAssetDecimal(asset_id);
+  const decimalAmount = new Decimal(amt).mul(10 ** decimal).toNumber();
   const retNewAddr = await tprService.newAddr({
     asset_id: Buffer.from(asset_id, "hex"),
-    amt: Number(amt),
+    amt: decimalAmount,
   });
   return retNewAddr;
 });
@@ -192,7 +203,7 @@ const listTprBalances = withChecks(async (args) => {
 
 const sendTprAsset = withChecks(async (args) => {
   const tprService = getTprService();
-  console.log("🚀 ~ sendTprAsset ~ args:", args);
+  //console.log("🚀 ~ sendTprAsset ~ args:", args);
   const { tap_addrs, fee_rate } = args;
   const retSendAsset = await tprService.sendAsset({
     tap_addrs: tap_addrs,
@@ -319,15 +330,7 @@ const queryRateTick = withChecks(async (args) => {
   const retQueryRateTick = await priceOracleService.queryRateTick(request);
   return retQueryRateTick;
 });
-const getAssetDecimal = withChecks(async (assetId) => {
-  const tprService = getTprService();
-  const ret = await tprService.listAssets({});
-  const allAssets = ret?.assets || [];
-  const assetItem = allAssets.find(
-    (item) => item?.asset_genesis?.asset_id === assetId
-  );
-  return assetItem?.decimal_display?.decimal_display;
-});
+
 const listAssets = withChecks(async (args = {}) => {
   const universeService = getUniverseService();
   const tprService = getTprService();
@@ -335,6 +338,7 @@ const listAssets = withChecks(async (args = {}) => {
     offset: 0,
     limit: 10,
   });
+
   const ret = await tprService.listAssets({});
   const allAssets = ret?.assets || [];
   const retAssetsList = retListAsset?.asset_stats?.map((item) => {
