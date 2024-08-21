@@ -1,18 +1,15 @@
-
-const { convertBuffers } = require('../../utils/index')
+const { convertBuffers } = require("../../utils/index");
 const taprootAssetService = (client) => {
   const getInfo = (request) => {
     return new Promise((resolve, reject) => {
       client.getInfo(request, function (err, response) {
         if (err) {
-          reject(err)
-
+          reject(err);
         }
-        resolve(convertBuffers(response))
+        resolve(convertBuffers(response));
       });
-    })
-  }
-
+    });
+  };
 
   /**
    * Retrieves the list of balances.
@@ -27,37 +24,36 @@ const taprootAssetService = (client) => {
     return new Promise((resolve, reject) => {
       client.listBalances(request, function (err, response) {
         if (err) {
-          reject(err)
+          reject(err);
         }
-        resolve(convertBuffers(response))
+        resolve(convertBuffers(response));
       });
-    })
-  }
+    });
+  };
 
   /**
-    * Generates a new address.
-    * @param {Object} request - The request object.
-    * @param {Buffer} request.asset_id - The asset ID.
-    * @param {number} request.amt - The amount.
-    * @param {ScriptKey} request.script_key - The script key.
-    * @param {KeyDescriptor} request.internal_key - The internal key.
-    * @param {Buffer} request.tapscript_sibling - The tapscript sibling.
-    * @param {string} request.proof_courier_addr - The proof courier address.
-    * @param {AssetVersion} request.asset_version - The asset version.
-    * @param {AddrVersion} request.address_version - The address version.
-    * @returns {Promise<Object>} The response object.
-    */
+   * Generates a new address.
+   * @param {Object} request - The request object.
+   * @param {Buffer} request.asset_id - The asset ID.
+   * @param {number} request.amt - The amount.
+   * @param {ScriptKey} request.script_key - The script key.
+   * @param {KeyDescriptor} request.internal_key - The internal key.
+   * @param {Buffer} request.tapscript_sibling - The tapscript sibling.
+   * @param {string} request.proof_courier_addr - The proof courier address.
+   * @param {AssetVersion} request.asset_version - The asset version.
+   * @param {AddrVersion} request.address_version - The address version.
+   * @returns {Promise<Object>} The response object.
+   */
   const newAddr = (request) => {
     return new Promise((resolve, reject) => {
       client.newAddr(request, function (err, response) {
         if (err) {
-          reject(err)
+          reject(err);
         }
-        resolve(convertBuffers(response))
+        resolve(convertBuffers(response));
       });
-    })
-  }
-
+    });
+  };
 
   /**
    * Sends an asset.
@@ -70,32 +66,30 @@ const taprootAssetService = (client) => {
     return new Promise((resolve, reject) => {
       client.sendAsset(request, function (err, response) {
         if (err) {
-          reject(err)
+          reject(err);
         }
-        resolve(convertBuffers(response))
+        resolve(convertBuffers(response));
       });
-    })
-  }
+    });
+  };
 
   const listAssets = (request) => {
     return new Promise((resolve, reject) => {
       client.listAssets(request, function (err, response) {
         if (err) {
-          reject(err)
+          reject(err);
         }
-        resolve(convertBuffers(response))
+        resolve(convertBuffers(response));
       });
-    })
-  }
+    });
+  };
 
   return {
     getInfo,
     listBalances,
     newAddr,
     sendAsset,
-    listAssets
-  }
-
-
-}
-module.exports = taprootAssetService
+    listAssets,
+  };
+};
+module.exports = taprootAssetService;

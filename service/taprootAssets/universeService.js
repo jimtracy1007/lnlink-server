@@ -52,12 +52,25 @@ const universeService = (client) => {
       });
     });
   };
+
+  const assetLeaves = (request) => {
+    return new Promise((resolve, reject) => {
+      client.assetLeaves(request, function (err, response) {
+        if (err) {
+          reject(err);
+        }
+        resolve(response);
+      });
+    });
+  };
+
   return {
     syncUniverse,
     info,
     addFederationServer,
     listFederationServers,
     queryAssetStats,
+    assetLeaves,
   };
 };
 module.exports = universeService;

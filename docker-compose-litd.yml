@@ -126,6 +126,7 @@ services:
       OFFICAL_RELAY_URI: ${OFFICAL_RELAY_URI:-wss://relay.lnfi.network}
       LNFI_NODE_API_BASE_URL: ${LNFI_NODE_API_BASE_URL}
       UNISERVE_SERVER_HOST: ${UNISERVE_SERVER_HOST}
+      ORACLE_SERVER_HOST: ${ORACLE_SERVER_HOST}
     stop_grace_period: 2m
     build:
       dockerfile: ./docker/Dockerfile-wrapper

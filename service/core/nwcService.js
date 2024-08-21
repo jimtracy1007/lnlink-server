@@ -14,6 +14,8 @@ const {
   statLnLinkUserData,
 } = require("../db/lndSqliteService.js");
 const { stringToFixedBytes } = require("../../utils/lnlink.js");
+
+const { getAssetDecimal } = require("./tprService.js");
 const {
   nip19,
   generateSecretKey,
@@ -22,6 +24,7 @@ const {
 } = require("nostr-tools");
 const Logger = require("../../log4js.js");
 const dayjs = require("dayjs");
+const { default: Decimal } = require("decimal.js");
 const logger = new Logger("default");
 
 const getLnlinkInfo = async (args) => {
@@ -67,6 +70,14 @@ const generateLnlink = async (args) => {
       ? generatePrivateKey()
       : Buffer.from(skBuffer).toString("hex");
   const pubkey = getPublicKey(sk);
+
+  // get asset dicimal
+  const decimal = asset_id === SATS_ID ? 0 : await getAssetDecimal(asset_id);
+  const format_auth_limit = new Decimal(auth_limit)
+    .mul(Math.pow(10, decimal))
+    .toString();
+
+  //console.log("format_auth_limit", format_auth_limit);
   const generateParams = {
     name,
     pubkey,
@@ -76,11 +87,11 @@ const generateLnlink = async (args) => {
     account_type: Number(account_type),
     asset_id: !asset_id ? SATS_ID : asset_id,
     social_id,
-    auth_limit: Number(auth_limit),
+    auth_limit: format_auth_limit,
     permissions: JSON.stringify(permissions),
     expire_time: EXPIRE_TIME_MAP[expire_time],
   };
-  console.log("generateParams", generateParams);
+
   const retInsert = await insertLnlinkUser(generateParams).catch((e) => {
     logger.info(e.message);
     throw new Error(`Get nwc error ${e.message}`);

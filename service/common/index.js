@@ -91,7 +91,7 @@ const checkTprEnabled = async () => {
   // check universe server
   const universeService = getUniverseService();
   const universeServerList = await universeService.listFederationServers();
-  console.log("🚀 ~ checkTprEnabled ~ universeServerList:", universeServerList);
+  //console.log("🚀 ~ checkTprEnabled ~ universeServerList:", universeServerList);
   const isAddLnfiServer = universeServerList?.servers.find(
     (item) => item.host === process.env.UNISERVE_SERVER_HOST
   );
@@ -108,6 +108,16 @@ const decryptNostrString = async (enctryptStr) => {
   const decodeStr = await nip04.decrypt(sk, from, enctryptStr);
   return "" + decodeStr;
 };
+const isConnectPeer = async ({ node_pubkey }) => {
+  const NODE_PUBKEY = node_pubkey
+    ? node_pubkey
+    : process.env.NOSTR_NODE_NPUBKEY;
+  const lightningService = getLightningService();
+  const retListpeers = await lightningService.listPeers({});
+  return (
+    retListpeers?.peers?.findIndex((peer) => peer.pub_key === NODE_PUBKEY) > -1
+  );
+};
 module.exports = {
   writeLNDConfig,
   getLNDConfigJson,
@@ -121,4 +131,5 @@ module.exports = {
   getUniverseService,
   getTapchannelService,
   getPriceOracleService,
+  isConnectPeer,
 };

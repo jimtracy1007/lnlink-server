@@ -39,6 +39,10 @@ const packageJSON = require("../../package.json");
 const { insertNWC, getPendingChannel } = require("../db/lndSqliteService.js");
 const wrapperEvent = require("../../utils/wrapperEvent.js");
 const wrapperCache = require("../../utils/nodeCache.js");
+const {
+  listAssets: listTprAssets,
+  listTprBalances,
+} = require("./tprService.js");
 const exec = require("child_process").exec;
 const Logger = require("../../log4js.js");
 const logger = new Logger("default");
@@ -155,34 +159,13 @@ const getNSTChannelList = async () => {
   };
 };
 
-const listTprBalances = async (args) => {
-  try {
-    const tprService = getTprService();
-    const request = {
-      asset_id: true,
-    };
-    const retListBalances = await tprService.listBalances(request);
-    return retListBalances?.asset_balances;
-  } catch (e) {
-    return {};
-  }
-};
-const listTprAssets = async (args) => {
-  try {
-    const universeService = getUniverseService();
-    const retListAsset = await universeService.queryAssetStats({});
-    return retListAsset;
-  } catch (e) {
-    return [];
-  }
-};
 const getNSTNodeInfo = async () => {
   const lndconfig = getLNDConfigJson();
   const combineInfo = await combineNodeInfoAsync();
   const version = packageJSON.version;
   const taprootAssetsEnabled = await checkTprEnabled().catch((e) => false);
   const taproot_asset_balance = taprootAssetsEnabled
-    ? await listTprBalances()
+    ? await listTprBalances({ asset_id: true })
     : {};
   const taproot_asset_list = taprootAssetsEnabled ? await listTprAssets() : [];
   const data = {
@@ -970,4 +953,5 @@ module.exports = {
   nstSignMessage,
   nstVerifyMessage,
   getCacheNodeInfo,
+  listTprAssets,
 };

@@ -245,7 +245,7 @@ const parseEvent = async (event, sk) => {
             }
           }
           ret = await nwcMethodList[tempMethod](combinParams);
-          console.log(`🚀 ~ exec ${tempMethod}:`, "success");
+          //console.log(`🚀 ~ exec ${tempMethod}:`, "success");
         }
       }
 

@@ -7,9 +7,9 @@ const {
   decryptNostrString,
   getUniverseService,
   getPriceOracleService,
+  isConnectPeer,
 } = require("../common/index.js");
 
-const { isConnectPeer } = require("./lndService.js");
 const { storeEnctryptTaprMacaroon } = require("../../utils/index.js");
 const { WALLET_STATE_CODE, SATS_ID } = require("../../constants/index.js");
 
@@ -138,7 +138,7 @@ const bakeTaprootMacaroon = async (args) => {
             console.log("addFederationServerRet err", err.message);
             enabled = false;
           });
-        //console.log("addFederationServerRet", addFederationServerRet);
+        console.log("addFederationServerRet", addFederationServerRet);
 
         const retSycnUniverse = await syncUniverse({
           universe_host: process.env.UNISERVE_SERVER_HOST,
@@ -175,7 +175,7 @@ const newTprAddr = withChecks(async (args) => {
 const listTprBalances = withChecks(async (args) => {
   const tprService = getTprService();
   const { asset_id } = args;
-  console.log("🚀 ~ listTprBalances ~ asset_id:", asset_id);
+
   const request =
     typeof asset_id === "boolean"
       ? {
@@ -199,12 +199,6 @@ const sendTprAsset = withChecks(async (args) => {
     fee_rate,
   });
   return retSendAsset;
-});
-const listAssets = withChecks(async (args) => {
-  const universeService = getUniverseService();
-
-  const retListAsset = await universeService.queryAssetStats({});
-  return retListAsset;
 });
 
 const getTprInfo = withChecks(async () => {
@@ -325,18 +319,51 @@ const queryRateTick = withChecks(async (args) => {
   const retQueryRateTick = await priceOracleService.queryRateTick(request);
   return retQueryRateTick;
 });
+const getAssetDecimal = withChecks(async (assetId) => {
+  const tprService = getTprService();
+  const ret = await tprService.listAssets({});
+  const allAssets = ret?.assets || [];
+  const assetItem = allAssets.find(
+    (item) => item?.asset_genesis?.asset_id === assetId
+  );
+  return assetItem?.decimal_display?.decimal_display;
+});
+const listAssets = withChecks(async (args = {}) => {
+  const universeService = getUniverseService();
+  const tprService = getTprService();
+  const retListAsset = await universeService.queryAssetStats({
+    offset: 0,
+    limit: 10,
+  });
+  const ret = await tprService.listAssets({});
+  const allAssets = ret?.assets || [];
+  const retAssetsList = retListAsset?.asset_stats?.map((item) => {
+    const assetId = item?.asset?.asset_id;
+    const assetItem = allAssets.find(
+      (item) => item?.asset_genesis?.asset_id === assetId
+    );
+    return {
+      ...item,
+      decimal_display: assetItem?.decimal_display?.decimal_display,
+    };
+  });
+  return {
+    asset_stats: retAssetsList,
+  };
+});
 
 module.exports = {
   bakeTaprootMacaroon,
   newTprAddr,
   listTprBalances,
+  listAssets,
   sendTprAsset,
   getTprInfo,
-  listAssets,
   syncUniverse,
   getUniverseInfo,
   fundChannel,
   addInvoice,
   sendPayment,
   queryRateTick,
+  getAssetDecimal,
 };

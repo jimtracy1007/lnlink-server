@@ -13,7 +13,13 @@ const {
   updateTransactionByFilter,
 } = require("../db/lndSqliteService.js");
 const { getCacheNodeInfo } = require("./lndService.js");
-const { addInvoice, sendPayment, listTprBalances } = require("./tprService.js");
+const {
+  addInvoice,
+  sendPayment,
+  listTprBalances,
+  queryRateTick,
+  getAssetDecimal,
+} = require("./tprService.js");
 const Decimal = require("decimal.js");
 const dayjs = require("dayjs");
 const combineResult = ({ result_type, result = {}, error }) => {
@@ -43,15 +49,17 @@ const getBalance = async (lnlinkUser) => {
     });
 
     const incomingBalance = incomingTxns.reduce(
-      (acc, item) => acc + item.amount,
+      (acc, item) => new Decimal(acc).plus(item.amount).toString(),
       0
     );
     const outgoingBalance = outgoingTxns.reduce(
-      (acc, item) => acc + item.amount,
+      (acc, item) => new Decimal(acc).plus(item.amount).toString(),
       0
     );
     let assetName = "";
-    const balance = lnlinkUser.auth_limit + incomingBalance - outgoingBalance;
+    const balance = new Decimal(lnlinkUser.auth_limit)
+      .plus(incomingBalance)
+      .minus(outgoingBalance);
 
     if (lnlinkUser?.asset_id !== SATS_ID) {
       const rpcListBalances = await listTprBalances({
@@ -63,7 +71,7 @@ const getBalance = async (lnlinkUser) => {
       assetName = "sats";
     }
     return {
-      balance: balance <= 0 ? 0 : balance,
+      balance: balance <= 0 ? 0 : balance.toString(),
       incomingBalance: incomingBalance,
       outgoingBalance: outgoingBalance,
       assetName,
@@ -82,6 +90,22 @@ const nwcMethodMap = () => {
         const { outgoingBalance, balance, incomingBalance, assetName } =
           await getBalance(lnlinkUser);
         if (nodeInfo) {
+          const rateRet =
+            lnlinkUser.asset_id === SATS_ID
+              ? 1
+              : await queryRateTick({
+                  transaction_type: 1,
+                  subject_asset_id: lnlinkUser.asset_id,
+                  subject_asset_mount: 1,
+                }).catch((e) => {
+                  console.log("❌~ queryRateTick: ~ e", e.message);
+                });
+
+          const decimal =
+            lnlinkUser.asset_id === SATS_ID
+              ? 0
+              : await getAssetDecimal(lnlinkUser.asset_id);
+
           const result = {
             alias: nodeInfo.alias,
             color: nodeInfo.color,
@@ -105,6 +129,8 @@ const nwcMethodMap = () => {
               status: lnlinkUser.status,
               asset_name: assetName,
               asset_id: lnlinkUser.asset_id,
+              rate: rateRet?.success?.rate_tick?.rate,
+              decimal: decimal,
             },
           };
 
@@ -146,7 +172,6 @@ const nwcMethodMap = () => {
       try {
         const { lnlinkUser, asset_id } = params;
         const authLimit = lnlinkUser.auth_limit;
-
         const { balance } = await getBalance(lnlinkUser);
 
         return combineResult({
@@ -175,6 +200,7 @@ const nwcMethodMap = () => {
           lnlinkUser,
         } = params;
         const asset_id = lnlinkUser.asset_id;
+
         if (!amount) {
           return combineResult({
             result_type: "make_taproot_invoice",
@@ -187,20 +213,20 @@ const nwcMethodMap = () => {
             error: { code: "OTHER", message: "asset_id is required" },
           });
         }
-
+        const decimal = await getAssetDecimal(asset_id);
         const invoice = await addInvoice({
-          asset_amount: amount,
+          asset_amount: Number(amount),
           asset_id: asset_id,
           description: description,
           description_hash: description_hash,
           expiry: expiry,
         });
-        //console.log("invoice", invoice);
+
         if (invoice) {
           const now = dayjs().unix();
           const transaction = {
             event_id: eventId,
-            amount: new Decimal(amount).toNumber(),
+            amount: new Decimal(amount).mul(10 ** decimal).toNumber(),
             type: "incoming",
             invoice: invoice?.invoice_result?.payment_request,
             payment_hash: null,
@@ -240,6 +266,7 @@ const nwcMethodMap = () => {
         }
         const lightningService = getLightningService();
         const { balance } = await getBalance(lnlinkUser);
+
         const decodeInvoice = await lightningService.decodePayReq({
           pay_req: invoice,
         });
@@ -269,7 +296,15 @@ const nwcMethodMap = () => {
           asset_id: lnlinkUser.asset_id,
           payment_request: invoice,
         });
-
+        if (!payment?.payment_result) {
+          await updateTransactionByFilter({
+            type: "outgoing",
+            payment_hash: decodeInvoice.payment_hash,
+            status: PAYMENT_STATUS.FAILED,
+            amount: 0,
+          });
+          throw new Error(payment?.failure_reason);
+        }
         const paymentmSatsAmount =
           payment?.payment_result?.num_msat || decodeInvoice.num_msat;
 
@@ -279,6 +314,7 @@ const nwcMethodMap = () => {
           .div(bidPrice)
           .toNumber();
 
+        console.log("assetsAmount", assetsAmount);
         if (payment?.payment_result?.status !== "SUCCEEDED") {
           await updateTransactionByFilter({
             type: "outgoing",

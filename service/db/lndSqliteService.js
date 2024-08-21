@@ -216,7 +216,6 @@ const updateTransactionByFilter = async ({
     return ret?.changes || 0;
   }
   if (type === "outgoing") {
-    console.log("update create_at", create_at);
     const { sql, values } = buildUpdateQuery(
       "lnlink_transactions",
       {
@@ -231,7 +230,7 @@ const updateTransactionByFilter = async ({
       },
       { payment_hash }
     );
-    console.log("sql", sql);
+    //console.log("sql", sql);
     const ret = await db.update(sql, values);
     return ret?.changes || 0;
   }
