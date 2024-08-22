@@ -926,6 +926,7 @@ module.exports = {
   receive,
   getNSTNodeInfo,
   getNSTChannelList,
+  getOpenedChannelList,
   getNSTPendingChannelList,
   getNSTClosedChannelList,
   nstOpenChannel,

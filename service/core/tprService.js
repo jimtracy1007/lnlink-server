@@ -12,7 +12,7 @@ const {
 
 const { storeEnctryptTaprMacaroon } = require("../../utils/index.js");
 const { WALLET_STATE_CODE, SATS_ID } = require("../../constants/index.js");
-
+const Decimal = require("decimal.js");
 const withChecks =
   (fn) =>
   async (...args) => {
@@ -234,6 +234,8 @@ const fundChannel = withChecks(async (args) => {
   if (!NODE_PUBKEY) {
     throw new Error("NODE_PUBKEY is not set");
   }
+  const decimal = await getAssetDecimal(asset_id);
+  const decimalAmount = new Decimal(asset_amount).mul(10 ** decimal).toNumber();
   const retIsConnectPeer = await isConnectPeer({ node_pubkey: NODE_PUBKEY });
   if (!retIsConnectPeer) {
     throw new Error("Peer not connected");
@@ -241,7 +243,7 @@ const fundChannel = withChecks(async (args) => {
   const peerPubkey = Buffer.from(NODE_PUBKEY, "hex");
 
   const retFundChannel = await tapChannelService.fundChannel({
-    asset_amount,
+    asset_amount: decimalAmount,
     asset_id: Buffer.from(asset_id, "hex"),
     fee_rate_sat_per_vbyte,
     peer_pubkey: peerPubkey,
@@ -267,9 +269,11 @@ const addInvoice = withChecks(async (args) => {
   if (!retIsConnectPeer) {
     throw new Error("Peer not connected");
   }
+  const decimal = await getAssetDecimal(asset_id);
+  const decimalAmount = new Decimal(asset_amount).mul(10 ** decimal).toNumber();
   const peerPubkey = Buffer.from(NODE_PUBKEY, "hex");
   const retAddInvoice = await tapChannelService.addInvoice({
-    asset_amount,
+    asset_amount: decimalAmount,
     asset_id: Buffer.from(asset_id, "hex"),
     peer_pubkey: peerPubkey,
     invoice_request: {
@@ -287,6 +291,10 @@ const sendPayment = withChecks(async (args) => {
   const tapChannelService = getTapchannelService();
   const lightningService = getLightningService();
   const { asset_amount, asset_id, payment_request } = args;
+  const decimal = await getAssetDecimal(asset_id);
+  const decimalAmount = asset_amount
+    ? new Decimal(asset_amount).mul(10 ** decimal).toNumber()
+    : 0;
   const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY;
   if (!NODE_PUBKEY) {
     throw new Error("NODE_PUBKEY is not set");
@@ -297,13 +305,13 @@ const sendPayment = withChecks(async (args) => {
   }
   const peerPubkey = Buffer.from(NODE_PUBKEY, "hex");
   const retSendPayment = await tapChannelService.sendPayment({
-    asset_amount,
+    asset_amount: decimalAmount,
     asset_id: Buffer.from(asset_id, "hex"),
     peer_pubkey: peerPubkey,
     payment_request: {
       payment_request: payment_request,
       timeout_seconds: 60,
-      fee_limit_sat: 100,
+      fee_limit_sat: 10000,
     },
   });
   return retSendPayment;

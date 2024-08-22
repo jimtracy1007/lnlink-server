@@ -12,9 +12,10 @@ const {
   getLnLinkUserListByPage,
   updateLnlinkUser,
   statLnLinkUserData,
+  getAvailableUserSumAuthLimit,
 } = require("../db/lndSqliteService.js");
 const { stringToFixedBytes } = require("../../utils/lnlink.js");
-
+const { getOpenedChannelList } = require("./lndService.js");
 const { getAssetDecimal } = require("./tprService.js");
 const {
   nip19,
@@ -46,6 +47,54 @@ const getLnlinkInfo = async (args) => {
     budget_spent,
   };
 };
+
+const isEnoughBalance = async (assetId, formatAuthLimit) => {
+  let channelsBalance = 0;
+  const listChannels = await getOpenedChannelList();
+  const usedBalance = await getAvailableUserSumAuthLimit(assetId);
+  if (assetId === SATS_ID) {
+    const satsChannels = listChannels.filter(
+      (item) =>
+        item.active === true && item.commitmentType?.indexOf("TAPROOT") === -1
+    );
+    channelsBalance = satsChannels.reduce((total, item) => {
+      total = new Decimal(total)
+        .plus(item.localBalance)
+        .minus(item.localChanReserveSat)
+        .toNumber();
+      return total;
+    }, 0);
+  }
+  if (assetId !== SATS_ID) {
+    const tprChannels = listChannels.map((item) => {
+      if (item.active) {
+        if (
+          item?.customChannelData?.assets?.[0]?.asset_utxo?.asset_genesis
+            ?.asset_id === assetId
+        ) {
+          const customChannel = item?.customChannelData?.assets?.[0];
+          return {
+            ...customChannel,
+          };
+        }
+      }
+      return {
+        local_balance: 0,
+      };
+    });
+    channelsBalance = tprChannels.reduce((total, item) => {
+      total = new Decimal(total).plus(item.local_balance).toNumber();
+      return total;
+    }, 0);
+  }
+  const n = new Decimal(usedBalance).plus(formatAuthLimit).toNumber();
+  console.log("channelsBalance-->", channelsBalance, "n-->", n);
+  if (channelsBalance > n) {
+    return true;
+  }
+  return false;
+};
+
 const generateLnlink = async (args) => {
   const {
     permissions = [],
@@ -61,6 +110,17 @@ const generateLnlink = async (args) => {
   }
   const lndConfig = getLNDConfigJson();
   const { nodeAddr } = lndConfig;
+
+  // get asset dicimal
+  const decimal = asset_id === SATS_ID ? 0 : await getAssetDecimal(asset_id);
+  const format_auth_limit = new Decimal(auth_limit)
+    .mul(Math.pow(10, decimal))
+    .toString();
+
+  const isEnough = await isEnoughBalance(asset_id, format_auth_limit);
+  if (!isEnough) {
+    throw new Error("Not enough balance");
+  }
   const p = nip19.decode(nodeAddr).data;
   const relay = process.env.OFFICAL_RELAY_URI;
   const skSalt = `${social_id}${name}${nodeAddr}${dayjs().unix()}`;
@@ -71,13 +131,6 @@ const generateLnlink = async (args) => {
       : Buffer.from(skBuffer).toString("hex");
   const pubkey = getPublicKey(sk);
 
-  // get asset dicimal
-  const decimal = asset_id === SATS_ID ? 0 : await getAssetDecimal(asset_id);
-  const format_auth_limit = new Decimal(auth_limit)
-    .mul(Math.pow(10, decimal))
-    .toString();
-
-  //console.log("format_auth_limit", format_auth_limit);
   const generateParams = {
     name,
     pubkey,

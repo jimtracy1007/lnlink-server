@@ -215,12 +215,9 @@ const nwcMethodMap = () => {
         }
         const decimal = await getAssetDecimal(asset_id);
         const decimalAmount = new Decimal(amount).mul(10 ** decimal).toNumber();
-        console.log(
-          "🚀 ~ make_taproot_invoice: ~ decimalAmount:",
-          decimalAmount
-        );
+
         const invoice = await addInvoice({
-          asset_amount: decimalAmount,
+          asset_amount: amount,
           asset_id: asset_id,
           description: description,
           description_hash: description_hash,
@@ -279,6 +276,29 @@ const nwcMethodMap = () => {
         const now = dayjs().unix();
         const invoiceAmount = decodeInvoice.num_satoshis;
 
+        const rateRet = await queryRateTick({
+          transaction_type: 1,
+          subject_asset_id: lnlinkUser.asset_id,
+          subject_asset_mount: 1,
+        });
+        const feeRate = rateRet?.success?.rate_tick?.rate;
+        const decimal = await getAssetDecimal(lnlinkUser.asset_id);
+        const estimateAssetAmount = new Decimal(decodeInvoice.num_msat)
+          .div(feeRate)
+          .toNumber()
+          .toFixed(decimal);
+
+        console.log("estimateAssetAmount", estimateAssetAmount, balance);
+
+        if (new Decimal(balance).lt(new Decimal(estimateAssetAmount))) {
+          await updateTransactionByFilter({
+            type: "outgoing",
+            payment_hash: decodeInvoice.payment_hash,
+            status: PAYMENT_STATUS.FAILED,
+            amount: estimateAssetAmount,
+          });
+          throw new Error("Insufficient balance.");
+        }
         const addTransaction = {
           event_id: eventId,
           amount: Number(invoiceAmount),
@@ -319,7 +339,6 @@ const nwcMethodMap = () => {
           .div(bidPrice)
           .toNumber();
 
-        console.log("assetsAmount", assetsAmount);
         if (payment?.payment_result?.status !== "SUCCEEDED") {
           await updateTransactionByFilter({
             type: "outgoing",
@@ -327,7 +346,9 @@ const nwcMethodMap = () => {
             status: PAYMENT_STATUS.FAILED,
             amount: assetsAmount,
           });
-          throw new Error(payment?.failure_reason);
+          throw new Error(
+            payment?.failure_reason || payment?.payment_result?.failure_reason
+          );
         }
         if (payment?.payment_result?.payment_hash) {
           const paymentList = await lightningService.listPayments({
@@ -443,13 +464,13 @@ const nwcMethodMap = () => {
           });
         }
         const lightningService = getLightningService();
-        const { satsBalance } = await getBalance(lnlinkUser);
+        const { balance } = await getBalance(lnlinkUser);
         const decodeInvoice = await lightningService.decodePayReq({
           pay_req: invoice,
         });
 
         const invoiceAmount = decodeInvoice.num_satoshis;
-        if (satsBalance < invoiceAmount) {
+        if (balance < invoiceAmount) {
           return combineResult({
             result_type: "pay_invoice",
             error: {
