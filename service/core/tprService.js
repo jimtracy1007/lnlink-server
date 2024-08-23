@@ -163,12 +163,13 @@ const bakeTaprootMacaroon = async (args) => {
 };
 const getAssetDecimal = withChecks(async (assetId) => {
   const tprService = getTprService();
-  const ret = await tprService.listAssets({});
-  const allAssets = ret?.assets || [];
-  const assetItem = allAssets.find(
-    (item) => item?.asset_genesis?.asset_id === assetId
-  );
-  return assetItem?.decimal_display?.decimal_display;
+  const ret = await tprService.fetchAssetMeta({
+    asset_id: Buffer.from(assetId, "hex"),
+  });
+  const metaData = ret.data;
+  const decodeMetaData = Buffer.from(metaData, "hex").toString();
+  const assetItem = JSON.parse(decodeMetaData);
+  return assetItem?.decimal || assetItem?.decimal_display;
 });
 
 const newTprAddr = withChecks(async (args) => {

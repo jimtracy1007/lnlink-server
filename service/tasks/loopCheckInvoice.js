@@ -19,7 +19,7 @@ const checkInvoice = async () => {
     }
     const { isMacaroonDecrypted } = isInit();
     if (!isMacaroonDecrypted) {
-      console.log("loopCheckInvoice macaroon not reay");
+      console.log("loopCheckInvoice macaroon not ready");
       return;
     }
     const lightningService = getLightningService();

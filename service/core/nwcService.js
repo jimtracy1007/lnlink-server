@@ -13,6 +13,7 @@ const {
   updateLnlinkUser,
   statLnLinkUserData,
   getAvailableUserSumAuthLimit,
+  getTotalAuthLimitByParent,
 } = require("../db/lndSqliteService.js");
 const { stringToFixedBytes } = require("../../utils/lnlink.js");
 const { getOpenedChannelList } = require("./lndService.js");
@@ -48,51 +49,73 @@ const getLnlinkInfo = async (args) => {
   };
 };
 
-const isEnoughBalance = async (assetId, formatAuthLimit) => {
-  let channelsBalance = 0;
-  const listChannels = await getOpenedChannelList();
-  const usedBalance = await getAvailableUserSumAuthLimit(assetId);
-  if (assetId === SATS_ID) {
-    const satsChannels = listChannels.filter(
-      (item) =>
-        item.active === true && item.commitmentType?.indexOf("TAPROOT") === -1
-    );
-    channelsBalance = satsChannels.reduce((total, item) => {
-      total = new Decimal(total)
-        .plus(item.localBalance)
-        .minus(item.localChanReserveSat)
-        .toNumber();
-      return total;
-    }, 0);
-  }
-  if (assetId !== SATS_ID) {
-    const tprChannels = listChannels.map((item) => {
-      if (item.active) {
-        if (
-          item?.customChannelData?.assets?.[0]?.asset_utxo?.asset_genesis
-            ?.asset_id === assetId
-        ) {
-          const customChannel = item?.customChannelData?.assets?.[0];
-          return {
-            ...customChannel,
-          };
+const isEnoughBalance = async (assetId, formatAuthLimit, parent_pubkey) => {
+  if (!parent_pubkey) {
+    let channelsBalance = 0;
+    const listChannels = await getOpenedChannelList();
+    const usedAmount = await getAvailableUserSumAuthLimit(assetId);
+    if (assetId === SATS_ID) {
+      const satsChannels = listChannels.filter(
+        (item) =>
+          item.active === true && item.commitmentType?.indexOf("TAPROOT") === -1
+      );
+      channelsBalance = satsChannels.reduce((total, item) => {
+        total = new Decimal(total)
+          .plus(item.localBalance)
+          .minus(item.localChanReserveSat)
+          .toNumber();
+        return total;
+      }, 0);
+    }
+    if (assetId !== SATS_ID) {
+      const tprChannels = listChannels.map((item) => {
+        if (item.active) {
+          if (
+            item?.customChannelData?.assets?.[0]?.asset_utxo?.asset_genesis
+              ?.asset_id === assetId
+          ) {
+            const customChannel = item?.customChannelData?.assets?.[0];
+            return {
+              ...customChannel,
+            };
+          }
         }
-      }
-      return {
-        local_balance: 0,
-      };
-    });
-    channelsBalance = tprChannels.reduce((total, item) => {
-      total = new Decimal(total).plus(item.local_balance).toNumber();
-      return total;
-    }, 0);
+        return {
+          local_balance: 0,
+        };
+      });
+      console.log("tprChannels", tprChannels);
+      channelsBalance = tprChannels.reduce((total, item) => {
+        total = new Decimal(total).plus(item.local_balance).toNumber();
+        return total;
+      }, 0);
+    }
+    const n = new Decimal(usedAmount).plus(formatAuthLimit).toNumber();
+    console.log(
+      "🚀 ~ isEnoughBalance ~channelsBalance n---:",
+      channelsBalance,
+      n
+    );
+    if (new Decimal(channelsBalance).gt(n)) {
+      return true;
+    }
+    return false;
+  } else {
+    const parentAuthLimit =
+      (await getLnlinkUser({ pubkey: parent_pubkey, asset_id: assetId })
+        ?.auth_limit) || 0;
+
+    const usedAmount =
+      (await getTotalAuthLimitByParent({ parent_pubkey, asset_id: assetId })
+        ?.total) || 0;
+
+    const n = new Decimal(usedAmount).plus(formatAuthLimit).toNumber();
+    console.log("🚀 ~ isEnoughBalance ~parent n---:", parentAuthLimit, n);
+    if (new Decimal(parentAuthLimit).gt(n)) {
+      return true;
+    }
+    return false;
   }
-  const n = new Decimal(usedBalance).plus(formatAuthLimit).toNumber();
-  console.log("channelsBalance-->", channelsBalance, "n-->", n);
-  if (channelsBalance > n) {
-    return true;
-  }
-  return false;
 };
 
 const generateLnlink = async (args) => {
@@ -104,6 +127,7 @@ const generateLnlink = async (args) => {
     expire_time,
     name,
     asset_id,
+    parent_pubkey,
   } = args;
   if (account_type == NWC_ACCOUNT_TYPE.FLASH && !social_id) {
     throw new Error("SocialId is required for flash account");
@@ -117,9 +141,13 @@ const generateLnlink = async (args) => {
     .mul(Math.pow(10, decimal))
     .toString();
 
-  const isEnough = await isEnoughBalance(asset_id, format_auth_limit);
+  const isEnough = await isEnoughBalance(
+    asset_id,
+    format_auth_limit,
+    parent_pubkey
+  );
   if (!isEnough) {
-    throw new Error("Not enough balance");
+    throw new Error("Available balance is not enough");
   }
   const p = nip19.decode(nodeAddr).data;
   const relay = process.env.OFFICAL_RELAY_URI;
@@ -143,6 +171,7 @@ const generateLnlink = async (args) => {
     auth_limit: format_auth_limit,
     permissions: JSON.stringify(permissions),
     expire_time: EXPIRE_TIME_MAP[expire_time],
+    parent_pubkey,
   };
 
   const retInsert = await insertLnlinkUser(generateParams).catch((e) => {
@@ -160,12 +189,19 @@ const generateLnlink = async (args) => {
   }
 };
 const getLnlinkUserList = async (args) => {
-  const { page = 1, pageSize = 20, type, only_runing = false } = args;
+  const {
+    page = 1,
+    pageSize = 20,
+    type,
+    only_runing = false,
+    parent_pubkey,
+  } = args;
   const ret = await getLnLinkUserListByPage({
     page: page,
     pageSize,
     type,
     onlyRuning: only_runing,
+    parent_pubkey,
   });
   const { total_auth_budget, budget_spent } = await statLnLinkUserData();
   return { ...ret, total_auth_budget, budget_spent };

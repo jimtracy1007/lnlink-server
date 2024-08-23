@@ -85,6 +85,7 @@ const getLnlinkUser = async ({
   pubkey,
   id,
   name,
+  asset_id,
   include_expired = false,
 }) => {
   const now = dayjs().unix();
@@ -101,6 +102,9 @@ const getLnlinkUser = async ({
   if (pubkey) {
     filter += ` and pubkey = '${pubkey}'`;
   }
+  if (asset_id) {
+    filter += ` and asset_id = '${asset_id}'`;
+  }
   if (name) {
     filter += ` and name = '${name}'`;
   }
@@ -115,6 +119,14 @@ const getLnlinkUser = async ({
   );
   return ret;
 };
+
+const getTotalAuthLimitByParent = async ({ parent_pubkey, asset_id }) => {
+  const sql = `select sum(auth_limit) as total from "lnlink_users" where parent_pubkey = ? and asset_id = ?`;
+  const params = [parent_pubkey, asset_id];
+  const ret = await db.get(sql, params);
+  return ret?.total || 0;
+};
+
 const insertLnlinkUser = async ({
   name,
   pubkey,
@@ -127,9 +139,10 @@ const insertLnlinkUser = async ({
   auth_limit,
   permissions,
   expire_time,
+  parent_pubkey = null,
 }) => {
   const ret = await db.insert(
-    'insert into "lnlink_users" (name,pubkey, sk,node_pubkey,relay,account_type,social_id,auth_limit,permissions,expire_time,asset_id) values (?,?,?,?,?,?,?,?,?,?,?)',
+    'insert into "lnlink_users" (name,pubkey, sk,node_pubkey,relay,account_type,social_id,auth_limit,permissions,expire_time,asset_id,parent_pubkey) values (?,?,?,?,?,?,?,?,?,?,?,?)',
     [
       name,
       pubkey,
@@ -142,6 +155,7 @@ const insertLnlinkUser = async ({
       permissions,
       expire_time,
       asset_id,
+      parent_pubkey,
     ]
   );
   return ret?.changes || 0;
@@ -329,6 +343,7 @@ const getLnLinkUserListByPage = async ({
   pageSize = 20,
   type,
   onlyRuning,
+  parent_pubkey,
 }) => {
   let filter = "where 1=1";
   if (type) {
@@ -336,6 +351,9 @@ const getLnLinkUserListByPage = async ({
   }
   if (onlyRuning) {
     filter += ` and expire_time > ${dayjs().unix()} and status = 1`;
+  }
+  if (parent_pubkey) {
+    filter += ` and parent_pubkey = '${parent_pubkey}'`;
   }
   const count = await db.get(
     `select count(*) as total from "lnlink_users" ${filter}`
@@ -375,11 +393,13 @@ const getLnLinkUserListByPage = async ({
 };
 
 const getAvailableUserSumAuthLimit = async (assetId, parentPubkey) => {
-  let sql = `select sum(auth_limit) as total from "lnlink_users" where asset_id = '${assetId}' and expire_time > ${dayjs().unix()}`;
+  let sql = `select sum(auth_limit) as total from "lnlink_users" where asset_id = ? and expire_time > ?`;
+  const params = [assetId, dayjs().unix()];
   if (parentPubkey) {
-    sql += ` and parent_pubkey = '${parentPubkey}'`;
+    sql += ` and parent_pubkey = ?`;
+    params.push(parentPubkey);
   }
-  const ret = await db.get(sql);
+  const ret = await db.get(sql, params);
   return ret?.total || 0;
 };
 
@@ -464,4 +484,5 @@ module.exports = {
   getTransactionsByFilter,
   getMinOpendInvoiveIndex,
   getAvailableUserSumAuthLimit,
+  getTotalAuthLimitByParent,
 };

@@ -20,6 +20,12 @@ const {
   queryRateTick,
   getAssetDecimal,
 } = require("./tprService.js");
+
+const {
+  generateLnlink,
+  getLnlinkUserList,
+  updateLnlinkUserStatus,
+} = require("./nwcService.js");
 const Decimal = require("decimal.js");
 const dayjs = require("dayjs");
 const combineResult = ({ result_type, result = {}, error }) => {
@@ -699,6 +705,112 @@ const nwcMethodMap = () => {
       } catch (e) {
         return combineResult({
           result_type: "verify_message",
+          error: { code: "INTERNAL", message: e.message },
+        });
+      }
+    },
+    create_flash_account: async (params = {}) => {
+      try {
+        const {
+          permissions = [],
+          account_type,
+          social_id,
+          auth_limit,
+          expire_time,
+          name,
+          lnlinkUser,
+        } = params;
+
+        const ret = await generateLnlink({
+          permissions,
+          account_type,
+          social_id,
+          auth_limit,
+          expire_time,
+          name,
+          asset_id: lnlinkUser.asset_id,
+          parent_pubkey: lnlinkUser.pubkey,
+        });
+        const { connectStr } = ret;
+        return combineResult({
+          result_type: "create_flash_account",
+          result: {
+            connect_str: connectStr,
+          },
+        });
+      } catch (e) {
+        return combineResult({
+          result_type: "create_flash_account",
+          error: { code: "INTERNAL", message: e.message },
+        });
+      }
+    },
+    list_flash_accounts: async (params = {}) => {
+      try {
+        const {
+          page = 1,
+          pageSize = 20,
+          type,
+          only_runing = false,
+          lnlinkUser,
+        } = params;
+        const retSubAccounts = await getLnlinkUserList({
+          page: page,
+          pageSize,
+          type,
+          only_runing: only_runing,
+          parent_pubkey: lnlinkUser.pubkey,
+        });
+        return combineResult({
+          result_type: "list_flash_accounts",
+          result: {
+            sub_accounts: retSubAccounts,
+          },
+        });
+      } catch (e) {
+        return combineResult({
+          result_type: "list_flash_accounts",
+          error: { code: "INTERNAL", message: e.message },
+        });
+      }
+    },
+    toggle_enable_flash_account: async (params = {}) => {
+      try {
+        const {
+          id,
+          status,
+          page = 1,
+          pageSize = 20,
+          type,
+          only_runing = false,
+          lnlinkUser,
+        } = params;
+        const retSubAccount = await updateLnlinkUserStatus({
+          id,
+          status,
+          page,
+          pageSize,
+          type,
+          only_runing,
+        });
+        const ret = { success: updateRet == 1 };
+        const list = await getLnlinkUserList({
+          page: page,
+          pageSize,
+          type,
+          only_runing: only_runing,
+          parent_pubkey: lnlinkUser.pubkey,
+        });
+        return combineResult({
+          result_type: "toggle_enable_sub_account",
+          result: {
+            ...ret,
+            list,
+          },
+        });
+      } catch (e) {
+        return combineResult({
+          result_type: "toggle_enable_sub_account",
           error: { code: "INTERNAL", message: e.message },
         });
       }

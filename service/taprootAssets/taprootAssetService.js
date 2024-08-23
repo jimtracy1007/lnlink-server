@@ -84,12 +84,24 @@ const taprootAssetService = (client) => {
     });
   };
 
+  const fetchAssetMeta = (request) => {
+    return new Promise((resolve, reject) => {
+      client.fetchAssetMeta(request, function (err, response) {
+        if (err) {
+          reject(err);
+        }
+        resolve(convertBuffers(response));
+      });
+    });
+  };
+
   return {
     getInfo,
     listBalances,
     newAddr,
     sendAsset,
     listAssets,
+    fetchAssetMeta,
   };
 };
 module.exports = taprootAssetService;
