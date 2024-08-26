@@ -96,7 +96,10 @@ const getClient = (
         grpc.credentials.createSsl(""),
         macaroonCreds
       );
-      client = new priceoraclerpc.PriceOracle("oracle.ln.exchange", temCreds);
+      client = new priceoraclerpc.PriceOracle(
+        process.env.ORACLE_SERVER_HOST,
+        temCreds
+      );
       break;
   }
   clientCache[cacheKey] = client;

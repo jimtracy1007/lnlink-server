@@ -80,7 +80,7 @@ services:
       - "--taproot-assets.universe.sync-all-assets"
       - "--taproot-assets.allow-public-uni-proof-courier"
       - "--taproot-assets.allow-public-stats"
-      - "--taproot-assets.experimental.rfq.priceoracleaddress=rfqrpc://oracle.ln.exchange:443"
+      - "--taproot-assets.experimental.rfq.priceoracleaddress=rfqrpc://${ORACLE_SERVER_HOST}"
       # - "--taproot-assets.experimental.rfq.skipacceptquotepricecheck"
       # - "--taproot-assets.experimental.rfq.mockoraclesatsperasset=10"
       # - "--taproot-assets.tapddir=/root/.lit/tapd"
