@@ -332,7 +332,7 @@ const nwcMethodMap = () => {
             type: "outgoing",
             payment_hash: decodeInvoice.payment_hash,
             status: PAYMENT_STATUS.FAILED,
-            amount: 0,
+            amount: estimateAssetAmount,
           });
           throw new Error(payment?.failure_reason);
         }
@@ -350,7 +350,7 @@ const nwcMethodMap = () => {
             type: "outgoing",
             payment_hash: decodeInvoice.payment_hash,
             status: PAYMENT_STATUS.FAILED,
-            amount: assetsAmount,
+            amount: assetsAmount || estimateAssetAmount,
           });
           throw new Error(
             payment?.failure_reason || payment?.payment_result?.failure_reason
@@ -508,6 +508,7 @@ const nwcMethodMap = () => {
 
         const payment = await lightningService.sendPaymentSync({
           payment_request: invoice,
+          allow_self_payment: true,
         });
 
         if (payment?.payment_error) {
@@ -721,6 +722,16 @@ const nwcMethodMap = () => {
           lnlinkUser,
         } = params;
 
+        if (auth_limit > lnlinkUser.authLimit) {
+          throw new Error(
+            `auth_limit cannot greater than ${lnlinkUser.authLimit}`
+          );
+        }
+        if (expire_time > lnlinkUser.expireTime) {
+          throw new Error(
+            `expire_time cannot greater than ${lnlinkUser.expireTime}`
+          );
+        }
         const ret = await generateLnlink({
           permissions,
           account_type,
@@ -792,20 +803,13 @@ const nwcMethodMap = () => {
           pageSize,
           type,
           only_runing,
-        });
-        const ret = { success: updateRet == 1 };
-        const list = await getLnlinkUserList({
-          page: page,
-          pageSize,
-          type,
-          only_runing: only_runing,
           parent_pubkey: lnlinkUser.pubkey,
         });
+
         return combineResult({
           result_type: "toggle_enable_sub_account",
           result: {
-            ...ret,
-            list,
+            ...retSubAccount,
           },
         });
       } catch (e) {

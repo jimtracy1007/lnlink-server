@@ -375,7 +375,6 @@ const listenerEvent = async () => {
     return;
   }
   const lndConfig = getLNDConfigJson();
-
   await sendInfo(lndConfig.wrappersk).catch((e) => {
     console.log("❌sendInfo error", e.message);
   });

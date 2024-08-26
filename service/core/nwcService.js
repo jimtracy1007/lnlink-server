@@ -53,7 +53,7 @@ const isEnoughBalance = async (assetId, formatAuthLimit, parent_pubkey) => {
   if (!parent_pubkey) {
     let channelsBalance = 0;
     const listChannels = await getOpenedChannelList();
-    const usedAmount = await getAvailableUserSumAuthLimit(assetId);
+    let usedAmount = await getAvailableUserSumAuthLimit(assetId);
     if (assetId === SATS_ID) {
       const satsChannels = listChannels.filter(
         (item) =>
@@ -84,7 +84,7 @@ const isEnoughBalance = async (assetId, formatAuthLimit, parent_pubkey) => {
           local_balance: 0,
         };
       });
-      console.log("tprChannels", tprChannels);
+
       channelsBalance = tprChannels.reduce((total, item) => {
         total = new Decimal(total).plus(item.local_balance).toNumber();
         return total;
@@ -101,16 +101,22 @@ const isEnoughBalance = async (assetId, formatAuthLimit, parent_pubkey) => {
     }
     return false;
   } else {
-    const parentAuthLimit =
-      (await getLnlinkUser({ pubkey: parent_pubkey, asset_id: assetId })
-        ?.auth_limit) || 0;
-
+    const parent = await getLnlinkUser({
+      pubkey: parent_pubkey,
+      asset_id: assetId,
+    });
+    const parentAuthLimit = parent?.auth_limit || 0;
     const usedAmount =
       (await getTotalAuthLimitByParent({ parent_pubkey, asset_id: assetId })
         ?.total) || 0;
 
     const n = new Decimal(usedAmount).plus(formatAuthLimit).toNumber();
-    console.log("🚀 ~ isEnoughBalance ~parent n---:", parentAuthLimit, n);
+    console.log(
+      "🚀 ~ isEnoughBalance ~parent n---:",
+      parent_pubkey,
+      parentAuthLimit,
+      n
+    );
     if (new Decimal(parentAuthLimit).gt(n)) {
       return true;
     }
@@ -141,6 +147,7 @@ const generateLnlink = async (args) => {
     .mul(Math.pow(10, decimal))
     .toString();
 
+  console.log("assetId---->", asset_id);
   const isEnough = await isEnoughBalance(
     asset_id,
     format_auth_limit,
@@ -214,6 +221,7 @@ const updateLnlinkUserStatus = async (args) => {
     pageSize = 20,
     type,
     only_runing = false,
+    parent_pubkey,
   } = args;
   const updateRet = await updateLnlinkUser({ id, status });
   let ret = { success: updateRet == 1 };
@@ -222,6 +230,7 @@ const updateLnlinkUserStatus = async (args) => {
     pageSize,
     type,
     onlyRuning: only_runing,
+    parent_pubkey,
   });
   return {
     ...ret,

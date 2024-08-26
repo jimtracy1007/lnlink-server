@@ -35,12 +35,14 @@ const checkInvoice = async () => {
         reversed: false,
       });
 
-      //console.log(`🚀 ~ checkInvoice ~ listPendingInvoices:",${listPendingInvoices?.invoices?.length}`)
-
       if (listPendingInvoices?.invoices) {
         for (let i = 0; i < listPendingInvoices?.invoices.length; i++) {
           const invoice = listPendingInvoices?.invoices[i];
           const stateUpper = invoice?.state?.toUpperCase();
+          /* console.log(
+            Number(invoice.creation_date) + Number(invoice.expiry) >
+              dayjs().unix()
+          ); */
           const updateParams = {
             add_index: invoice.add_index,
             create_at: Number(invoice.creation_date),
@@ -50,6 +52,7 @@ const checkInvoice = async () => {
             preimage: invoice.r_preimage?.toString("hex"),
             type: "incoming",
           };
+
           if (invoice.state === "SETTLED") {
             updateParams.settled_at = Number(invoice.settle_date);
           }

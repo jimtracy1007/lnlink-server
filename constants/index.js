@@ -72,8 +72,8 @@ const NWC_PERMISSIONS = [
   "create_flash_account",
   "list_flash_accounts",
   "toggle_enable_flash_account",
-  "sign_message",
-  "verify_message",
+  // "sign_message",
+  // "verify_message",
 ];
 
 const FUNDING_CHANNEL_STATUS = {

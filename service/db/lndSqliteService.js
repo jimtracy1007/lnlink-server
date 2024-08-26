@@ -114,9 +114,9 @@ const getLnlinkUser = async ({
   if (!include_expired) {
     filter += ` and expire_time > ${now} `;
   }
-  const ret = await db.get(
-    `select id,name,pubkey,sk,node_pubkey,relay,account_type, social_id, auth_limit, permissions, expire_time,create_time,status,asset_id,parent_pubkey from "lnlink_users" where ${filter}`
-  );
+
+  const sql = `select id,name,pubkey,sk,node_pubkey,relay,account_type, social_id, auth_limit, permissions, expire_time,create_time,status,asset_id,parent_pubkey from "lnlink_users" where ${filter}`;
+  const ret = await db.get(sql);
   return ret;
 };
 
@@ -374,12 +374,15 @@ const getLnLinkUserListByPage = async ({
             u.create_time,
             u.status,
             u.asset_id,
-            COALESCE((SELECT SUM(amount) AS totalOutgoing
-                    FROM lnlink_transactions
-                    WHERE type = 'outgoing' AND status < 3 AND link_user_id = u.id), 0) -
-            COALESCE((SELECT SUM(amount) AS totalIncoming
-                    FROM lnlink_transactions
-                    WHERE type = 'incoming' AND status < 2 AND link_user_id = u.id), 0) AS budget_spent
+            IFNULL(
+                0, 
+                COALESCE((SELECT SUM(amount) AS totalOutgoing
+                          FROM lnlink_transactions
+                          WHERE type = 'outgoing' AND status < 3 AND link_user_id = u.id), 0) -
+                COALESCE((SELECT SUM(amount) AS totalIncoming
+                          FROM lnlink_transactions
+                          WHERE type = 'incoming' AND status < 2 AND link_user_id = u.id), 0)
+            ) AS budget_spent
         FROM 
             lnlink_users u ${filter} limit ${pageSize} offset ${
     (page - 1) * pageSize
