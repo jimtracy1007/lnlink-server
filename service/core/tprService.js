@@ -350,6 +350,7 @@ const listAssets = withChecks(async (args = {}) => {
   });
 
   const ret = await tprService.listAssets({});
+
   const allAssets = ret?.assets || [];
   const retAssetsList = retListAsset?.asset_stats?.map((item) => {
     const assetId = item?.asset?.asset_id;

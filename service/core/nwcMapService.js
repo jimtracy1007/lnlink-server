@@ -11,6 +11,7 @@ const {
   getTransactionsByFilter,
   getLnlinkUser,
   updateTransactionByFilter,
+  getAvailableUserSumAuthLimit,
 } = require("../db/lndSqliteService.js");
 const { getCacheNodeInfo } = require("./lndService.js");
 const {
@@ -58,12 +59,17 @@ const getBalance = async (lnlinkUser) => {
       (acc, item) => new Decimal(acc).plus(item.amount).toString(),
       0
     );
-    const outgoingBalance = outgoingTxns.reduce(
-      (acc, item) => new Decimal(acc).plus(item.amount).toString(),
-      0
-    );
+    const outgoingBalance = outgoingTxns.reduce((acc, item) => {
+      const feesPaid = item.fees_paid || 0;
+      return new Decimal(acc).plus(item.amount).plus(feesPaid).toString();
+    }, 0);
     let assetName = "";
+    const sumChildAuthLimit = await getAvailableUserSumAuthLimit(
+      lnlinkUser.asset_id,
+      lnlinkUser.pubkey
+    );
     const balance = new Decimal(lnlinkUser.auth_limit)
+      .minus(sumChildAuthLimit)
       .plus(incomingBalance)
       .minus(outgoingBalance);
 
@@ -273,12 +279,11 @@ const nwcMethodMap = () => {
           });
         }
         const lightningService = getLightningService();
-        const { balance } = await getBalance(lnlinkUser);
 
         const decodeInvoice = await lightningService.decodePayReq({
           pay_req: invoice,
         });
-        console.log("decodeInvoice-->", decodeInvoice);
+        // console.log("decodeInvoice-->", decodeInvoice);
         const now = dayjs().unix();
         const invoiceAmount = decodeInvoice.num_satoshis;
 
@@ -294,8 +299,7 @@ const nwcMethodMap = () => {
           .toNumber()
           .toFixed(decimal);
 
-        console.log("estimateAssetAmount", estimateAssetAmount, balance);
-
+        const { balance } = await getBalance(lnlinkUser);
         if (new Decimal(balance).lt(new Decimal(estimateAssetAmount))) {
           await updateTransactionByFilter({
             type: "outgoing",
@@ -364,7 +368,10 @@ const nwcMethodMap = () => {
           const retPayment = paymentList.payments.find(
             (item) => item.payment_hash === payment?.payment_result.payment_hash
           );
-
+          const feeSatAmount = retPayment?.fee_sat || 0;
+          const feeAssetAmount = new Decimal(feeSatAmount)
+            .div(bidPrice)
+            .toNumber();
           const transaction = {
             event_id: eventId,
             amount: assetsAmount,
@@ -379,7 +386,7 @@ const nwcMethodMap = () => {
             link_user_id: lnlinkUser.id,
             preimage:
               payment?.payment_result?.payment_preimage?.toString("hex"),
-            fees_paid: retPayment?.fee_sat,
+            fees_paid: feeAssetAmount,
             settled_at: retPayment?.creation_time_ns
               ? parseInt(retPayment?.creation_time_ns / 1000000000)
               : now,
@@ -394,6 +401,7 @@ const nwcMethodMap = () => {
             description_hash: transaction.description_hash,
             settled_at: transaction.settled_at,
             create_at: transaction.create_at,
+            fees_paid: transaction.fees_paid,
           });
           if (payment?.payment_result?.payment_preimage) {
             return combineResult({

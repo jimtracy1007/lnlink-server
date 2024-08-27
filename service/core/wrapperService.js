@@ -58,7 +58,7 @@ const getReplyByMessage = async (message) => {
       }
       if (value === "true") {
         value = true;
-      } else if (!isNaN(Number(value))) {
+      } else if (!Number.isNaN(Number(value)) && value !== SATS_ID) {
         value = Number(value);
       } else if (value.includes("[") && value.includes("]")) {
         try {

@@ -139,15 +139,15 @@ const generateLnlink = async (args) => {
     throw new Error("SocialId is required for flash account");
   }
   const lndConfig = getLNDConfigJson();
+
   const { nodeAddr } = lndConfig;
 
-  // get asset dicimal
   const decimal = asset_id === SATS_ID ? 0 : await getAssetDecimal(asset_id);
+
   const format_auth_limit = new Decimal(auth_limit)
     .mul(Math.pow(10, decimal))
     .toString();
 
-  console.log("assetId---->", asset_id);
   const isEnough = await isEnoughBalance(
     asset_id,
     format_auth_limit,

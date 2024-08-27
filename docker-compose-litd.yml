@@ -11,6 +11,7 @@ services:
       - ${LIT_DATA_PATH}/${LIT_NAME}/tapd:/root/.tapd
       - ${TOR_PATH}:/root/.tor
     expose:
+      - "9735"
       - "8443"
       - "8442"
       - "10009"
@@ -53,6 +54,7 @@ services:
       - "--lnd.protocol.simple-taproot-chans"
       - "--lnd.protocol.simple-taproot-overlay-chans"
       - "--lnd.protocol.custom-message=17"
+      - "--lnd.allow-circular-route"
       - "--lnd.accept-keysend"
 
       - "--lnd.bitcoind.rpchost=${BITCOIND_RPCHOST}"

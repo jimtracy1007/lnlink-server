@@ -209,9 +209,14 @@ const isConnectPeer = async ({ node_pubkey }) => {
 
 const send = async (args) => {
   const { invoice, withinfo } = args;
+  //console.log("sendinvoice:", invoice);
   const lightningService = getLightningService();
   const ret = await lightningService.sendPaymentSync({
     payment_request: invoice,
+    allow_self_payment: true,
+    fee_limit: {
+      fixed: 1000,
+    },
   });
   if (withinfo) {
     const nodeinfo = await getNSTNodeInfo();

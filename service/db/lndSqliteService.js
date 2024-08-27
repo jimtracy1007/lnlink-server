@@ -219,6 +219,7 @@ const updateTransactionByFilter = async ({
   payment_hash,
   settled_at,
   amount,
+  fees_paid,
 }) => {
   if (type === "incoming") {
     const { sql, values } = buildUpdateQuery(
@@ -241,6 +242,7 @@ const updateTransactionByFilter = async ({
         add_index,
         settled_at,
         amount,
+        fees_paid,
       },
       { payment_hash }
     );
