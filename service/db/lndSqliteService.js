@@ -167,7 +167,7 @@ const statLnLinkUserData = async () => {
   const sql = `
     SELECT 
     COALESCE(SUM(CASE WHEN t.type = 'outgoing' AND t.status < 3 THEN t.amount ELSE 0 END), 0) -
-    COALESCE(SUM(CASE WHEN t.type = 'incoming' AND t.status < 2 THEN t.amount ELSE 0 END), 0) AS totalSpentLimit
+    COALESCE(SUM(CASE WHEN t.type = 'incoming' AND t.status = 1 THEN t.amount ELSE 0 END), 0) AS totalSpentLimit
     FROM 
         lnlink_transactions t
     WHERE 

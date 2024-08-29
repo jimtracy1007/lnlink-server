@@ -232,7 +232,7 @@ const nwcMethodMap = () => {
         const decimalAmount = new Decimal(amount).mul(10 ** decimal).toNumber();
 
         const invoice = await addInvoice({
-          asset_amount: decimalAmount,
+          asset_amount: amount,
           asset_id: asset_id,
           description: description,
           description_hash: description_hash,

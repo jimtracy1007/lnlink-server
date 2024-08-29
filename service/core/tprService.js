@@ -288,7 +288,7 @@ const sendPayment = withChecks(async (args) => {
     payment_request: {
       payment_request: payment_request,
       timeout_seconds: 60,
-      fee_limit_sat: 1000,
+      fee_limit_sat: 1000000,
       allow_self_payment: true,
     },
   };
