@@ -375,15 +375,14 @@ const getLnLinkUserListByPage = async ({
             u.create_time,
             u.status,
             u.asset_id,
-            IFNULL(
-                0, 
-                COALESCE((SELECT SUM(amount) AS totalOutgoing
+          
+               (SELECT IFNULL(SUM(amount), 0) AS totalOutgoing
                           FROM lnlink_transactions
-                          WHERE type = 'outgoing' AND status < 3 AND link_user_id = u.id), 0) -
-                COALESCE((SELECT SUM(amount) AS totalIncoming
+                          WHERE type = 'outgoing' AND status < 3 AND link_user_id = u.id) -
+               (SELECT IFNULL(SUM(amount), 0) AS totalIncoming
                           FROM lnlink_transactions
-                          WHERE type = 'incoming' AND status < 2 AND link_user_id = u.id), 0)
-            ) AS budget_spent
+                          WHERE type = 'incoming' AND status = 1 AND link_user_id = u.id)
+             AS budget_spent
         FROM 
             lnlink_users u ${filter} limit ${pageSize} offset ${
     (page - 1) * pageSize
