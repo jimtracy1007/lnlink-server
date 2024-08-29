@@ -11,15 +11,18 @@ const logger = new Logger("default");
 const addFederationServer = async () => {
   try {
     const { taprootMacaroon } = isInit();
-    logger.info(
-      `-> Start loop loopAddFederationServer at ${dayjs().format(
-        "YYYY-MM-DD HH:mm:ss"
-      )} `
-    );
-    if (!taprootMacaroon) {
+    const { originTaprootMacaroonPath } = getConfigFilePath();
+    const isTaprootEnable = fs.existsSync(originTaprootMacaroonPath);
+    console.log("🚀 ~ addFederationServer ~ isTaprootEnable:", isTaprootEnable);
+    if (!taprootMacaroon || !isTaprootEnable) {
       logger.warn("Taproot macaroon is not initialized yet.");
       throw new Error("Taproot macaroon is not initialized yet");
     } else {
+      logger.info(
+        `-> Start loop loopAddFederationServer at ${dayjs().format(
+          "YYYY-MM-DD HH:mm:ss"
+        )} `
+      );
       const walletState = await getWalletState();
       if (walletState === 4) {
         const universeService = getUniverseService();

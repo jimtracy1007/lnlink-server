@@ -139,6 +139,7 @@ services:
     restart: always
     volumes:
       - ${LIT_DATA_PATH}/${LIT_NAME}/lnd:/lnd
+      - ${LIT_DATA_PATH}/${LIT_NAME}/tapd:/tapd
       - ${LIT_DATA_PATH}/${LIT_NAME}/wrapper:/wrapper
     expose:
       - "${PORT}"
