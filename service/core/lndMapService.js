@@ -1,12 +1,5 @@
-// const lndInstance = require('../lnd/instance.js');
-
-// const path = require('path')
-// const fs = require('fs');
-//const getWalletInstance = require('../walletUnlocker/instance.js')
 const { getLightningService, getWalletService } = require("../common/index.js");
-//const { WALLET_STATE } = require('../../constants/index.js');
-// /const { getConfigFilePath } = require('../../utils/index.js')
-// lnd
+
 const {
   send,
   receive,
@@ -65,6 +58,7 @@ const checkWallet = async () => {
     throw new Error("You need to initwallet first.");
   }
 };
+
 const withCheckWallet = (method) => {
   return async (...args) => {
     await checkWallet();
@@ -166,7 +160,7 @@ const lndMethodMap = () => {
       return {
         method: getLightningService().addInvoice,
         argNames: ["invoice"],
-        readonly: true,
+        readonly: false,
       };
     }),
     decodepayreq: withCheckWallet(() => {
@@ -485,6 +479,7 @@ const lndMethodMap = () => {
       return {
         method: listAssets,
         argNames: [],
+        readonly: true,
       };
     },
     nsttprbalances: async () => {

@@ -60,7 +60,7 @@ const getBalance = async (lnlinkUser) => {
       0
     );
     const outgoingBalance = outgoingTxns.reduce((acc, item) => {
-      const feesPaid = item.fees_paid || 0;
+      const feesPaid = 0; // TODO
       return new Decimal(acc).plus(item.amount).plus(feesPaid).toString();
     }, 0);
     let assetName = "";
@@ -519,6 +519,7 @@ const nwcMethodMap = () => {
           allow_self_payment: true,
         });
 
+        // console.log("payment---->", payment);
         if (payment?.payment_error) {
           await updateTransactionByFilter({
             type: "outgoing",
@@ -535,7 +536,7 @@ const nwcMethodMap = () => {
           const retPayment = paymentList.payments.find(
             (item) => item.payment_hash === payment.payment_hash
           );
-
+          //console.log("retPayment", retPayment);
           const transaction = {
             event_id: eventId,
             amount: retPayment?.value_msat ? retPayment?.value_msat / 1000 : 0,
@@ -564,6 +565,7 @@ const nwcMethodMap = () => {
             description_hash: transaction.description_hash,
             settled_at: transaction.settled_at,
             create_at: transaction.create_at,
+            fees_paid: transaction.fees_paid,
           });
           if (payment?.payment_preimage) {
             return combineResult({

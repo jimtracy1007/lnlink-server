@@ -44,7 +44,6 @@ const syncUniverse = withChecks(async (args) => {
 const bakeTaprootMacaroon = async (args) => {
   const checkStateRet = await checkWalletState(WALLET_STATE_CODE.SERVER_ACTIVE);
   const { secret, origin_secret } = args;
-  console.log("🚀 ~ bakeTaprootMacaroon ~ secret:", secret);
   let enabled = true;
   if (!secret && !origin_secret) {
     throw new Error("secret is required.");
@@ -125,30 +124,7 @@ const bakeTaprootMacaroon = async (args) => {
       );
       storeEnctryptTaprMacaroon(bufferBakeMacaroon, "" + password);
       if (bufferBakeMacaroon.length) {
-        const universeService = getUniverseService();
-        const addFederationServerRet = await universeService
-          .addFederationServer({
-            servers: [
-              {
-                host: process.env.UNISERVE_SERVER_HOST,
-              },
-            ],
-          })
-          .catch((err) => {
-            console.log("addFederationServerRet err", err.message);
-            enabled = false;
-          });
-        console.log("addFederationServerRet", addFederationServerRet);
-
-        const retSycnUniverse = await syncUniverse({
-          universe_host: process.env.UNISERVE_SERVER_HOST,
-        }).catch((e) => {
-          enabled = false;
-        });
-        console.log("retSycnUniverse", retSycnUniverse);
-        if (retSycnUniverse) {
-          enabled = true;
-        }
+        enabled = true;
       }
       return {
         enabled: enabled,
@@ -305,17 +281,20 @@ const sendPayment = withChecks(async (args) => {
     throw new Error("Peer not connected");
   }
   const peerPubkey = Buffer.from(NODE_PUBKEY, "hex");
-  const retSendPayment = await tapChannelService.sendPayment({
+  const sendParams = {
     asset_amount: decimalAmount,
     asset_id: Buffer.from(asset_id, "hex"),
     peer_pubkey: peerPubkey,
     payment_request: {
       payment_request: payment_request,
       timeout_seconds: 60,
-      fee_limit_sat: 100000,
+      fee_limit_sat: 1000,
       allow_self_payment: true,
     },
-  });
+  };
+
+  console.log("------->sendParams-------:", sendParams);
+  const retSendPayment = await tapChannelService.sendPayment(sendParams);
   return retSendPayment;
 });
 

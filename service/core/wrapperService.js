@@ -4,7 +4,7 @@ const {
   sleep,
   decyptWrapperSK,
 } = require("../../utils/index.js");
-const { nip19, nip04 } = require("nostr-tools");
+const { nip19, nip04, getPublicKey } = require("nostr-tools");
 const {
   relays,
   execSendMessage,
@@ -34,8 +34,9 @@ const { executeWithRetry } = require("../../utils/executeWithRetry.js");
 const Logger = require("../../log4js.js");
 const { authValid } = require("../api/nwcService.js");
 const logger = new Logger("default");
+const { getReadOnlyAccountSk } = require("./lndService.js");
 // const pool = new SimplePool({ getTimeout: 20 * 1000 })
-const getReplyByMessage = async (message) => {
+const getReplyByMessage = async (message, subFrom) => {
   const methodMap = lndMethodMap();
   if (message === "show command list") {
     const allCommandList = Object.keys(methodMap).map((item) => `lnd ${item}`);
@@ -46,10 +47,12 @@ const getReplyByMessage = async (message) => {
     return "command format error, Example: lnd getinfo or lnd getinfo --parmasA paramsAalue";
   }
   const messageArr = message.replace(/\s+/g, " ").split(" ");
-  const command = messageArr[1];
-  if (!methodMap[command]) {
+  const methodName = messageArr[1];
+  if (!methodMap[methodName]) {
     return "no command";
   }
+  const readOnlyAccount = getPublicKey(getReadOnlyAccountSk());
+
   const paramsObj = messageArr.slice(2).reduce((acc, cur, index, arr) => {
     if (index % 2 === 0) {
       let value = arr[index + 1];
@@ -62,7 +65,6 @@ const getReplyByMessage = async (message) => {
         value = Number(value);
       } else if (value.includes("[") && value.includes("]")) {
         try {
-          console.log("value", value);
           value = JSON.parse(value);
         } catch (e) {
           logger.warn(`Params ${value} error: ${e.message}`);
@@ -73,26 +75,31 @@ const getReplyByMessage = async (message) => {
     return acc;
   }, {});
 
-  let willExecCommand = null;
+  let willExecMethod = null;
   try {
-    willExecCommand = await methodMap[command]();
+    willExecMethod = await methodMap[methodName]();
   } catch (e) {
     return e.message;
   }
 
-  if (!willExecCommand) {
+  if (!willExecMethod) {
     return "no command";
   }
-  if (willExecCommand.argNames.length > 0 && !Object.keys(paramsObj).length) {
-    const argNames = willExecCommand.argNames;
+  if (subFrom === readOnlyAccount) {
+    if (!willExecMethod.readonly) {
+      return "no permission";
+    }
+  }
+  if (willExecMethod.argNames.length > 0 && !Object.keys(paramsObj).length) {
+    const argNames = willExecMethod.argNames;
     const argStr = argNames.reduce((acc, cur) => {
       return `${acc} --${cur} ${cur}Value`;
     }, "");
-    return `Missing parameters, Example: ${command} ${argStr}`;
+    return `Missing parameters, Example: ${methodName} ${argStr}`;
   }
   let error = null;
 
-  const callRet = await willExecCommand.method(paramsObj).catch((e) => {
+  const callRet = await willExecMethod.method(paramsObj).catch((e) => {
     console.error("❌ ~ getGRPCMessage ~ e.message:", e.message);
     error = e.message;
   });
@@ -133,12 +140,13 @@ const preCallAuth = async (methodName, code, subFrom) => {
   let ret = null;
   const lnlinkUser = await getLnlinkUser({
     pubkey: subFrom,
-    include_expired: false,
+    include_expired: true,
   });
   if (!lnlinkUser) {
     authValid = false;
-    ret = combinNWCErr(methodName, "RESTRICTED", "Account not found");
+    ret = combinNWCErr(methodName, "RESTRICTED", "Account not available");
   }
+
   const { account_type, social_id, permissions } = lnlinkUser;
   console.log(`User ${subFrom} accountType ${account_type} call ${methodName}`);
   const jsonPermissions = JSON.parse(permissions);
@@ -272,10 +280,8 @@ const parseEvent = async (event, sk) => {
         throw new Error("You are not allowed to use this service.");
       }
       const replayTo = replayProxyAddr ? replayProxyAddr : subFrom;
-      const content = decryptContent.includes("password")
-        ? decryptContent
-        : decryptContent?.toLowerCase();
-      const retMsg = await getReplyByMessage(content);
+      const content = decryptContent;
+      const retMsg = await getReplyByMessage(content, subFrom);
       if (retMsg) {
         const replayEvent = await execSendMessage({
           message: retMsg,
@@ -336,14 +342,16 @@ const intervalParseEvent = async () => {
   }
 };
 
-const getSubList = async (owner) => {
+const getWhitelistAddrs = async (owner) => {
   const nwcList = await getNWCList().catch((e) => {
     console.log("❌getNWCList error", e.message);
     return [];
   });
   const decodeOwner = nip19.decode(owner).data;
   const nwcPubkey = nwcList.map((item) => item.pubkey);
-  return [...nwcPubkey, decodeOwner];
+  const readOnlyAccountSk = getReadOnlyAccountSk();
+  const readOnlyAccount = getPublicKey(readOnlyAccountSk);
+  return [...nwcPubkey, decodeOwner, readOnlyAccount];
 };
 
 const intervalPing = async () => {
@@ -391,7 +399,7 @@ const listenerEvent = async () => {
   const relayConnect = async () => {
     const eventHandler = async (event) => {
       if (event.kind === 4 || event.kind === 23194) {
-        let subFromArr = await getSubList(lndConfig.owner);
+        let subFromArr = await getWhitelistAddrs(lndConfig.owner);
         if (subFromArr.includes(event.pubkey)) {
           const ret = await insertEvent(event).catch((e) => {
             console.error(`❌insertEvent ${event.id} error`, e.message);

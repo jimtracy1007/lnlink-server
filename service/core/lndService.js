@@ -109,9 +109,9 @@ const getNSTChannelList = async () => {
   let nodeState = walletState?.state;
   if (nodeState !== 4 || !isMacaroonDecrypted) {
     return {
-      openChannelList: [],
-      pendingChannelList: [],
-      closedChannelList: [],
+      open_channel_list: [],
+      pending_channel_list: [],
+      closed_channel_list: [],
     };
   }
   const lightningService = getLightningService();
@@ -153,10 +153,20 @@ const getNSTChannelList = async () => {
   }
 
   return {
-    openChannelList: channelList,
-    pendingChannelList: channelPendingListRet,
-    closedChannelList,
+    open_channel_list: channelList,
+    pending_channel_list: channelPendingListRet,
+    closed_channel_list: closedChannelList,
   };
+};
+
+const getReadOnlyAccountSk = () => {
+  const cacheReadOnlyAccountSk = wrapperCache.get("readOnlyAccountSk");
+  if (cacheReadOnlyAccountSk) {
+    return cacheReadOnlyAccount;
+  }
+  const readOnlyAccountSk = generatePrivateKey();
+  wrapperCache.set("readOnlyAccount", readOnlyAccountSk);
+  return readOnlyAccountSk;
 };
 
 const getNSTNodeInfo = async () => {
@@ -175,17 +185,18 @@ const getNSTNodeInfo = async () => {
     name: lndconfig?.username,
     status: { state: combineInfo?.state },
     owner: lndconfig?.owner,
-    nodeAddr: lndconfig.nodeAddr,
+    node_addr: lndconfig.nodeAddr,
     balance: combineInfo?.balance,
-    channelList: combineInfo?.channelList,
+    channel_list: combineInfo?.channelList,
     version,
     uri: combineInfo?.uris?.[0],
     peers: combineInfo?.peers,
-    nodeType: lndconfig.nodeType,
-    miningRate: lndconfig.miningRate,
+    node_type: lndconfig.nodeType,
+    mining_rate: lndconfig.miningRate,
     taproot_assets_enabled: taprootAssetsEnabled,
     taproot_asset_balance: taproot_asset_balance,
     taproot_asset_list: taproot_asset_list,
+    read_only_account_sk: getReadOnlyAccountSk(),
   };
   return data;
 };
@@ -684,7 +695,7 @@ const nstConnectPeer = async (args) => {
       .catch((e) => {
         logger.info("❌connectPeer err--->", e.message);
       });
-    logger.info("res", res);
+    // logger.info("res", res);
     let cur = 0;
     while (true) {
       cur++;
@@ -960,4 +971,5 @@ module.exports = {
   nstVerifyMessage,
   getCacheNodeInfo,
   listTprAssets,
+  getReadOnlyAccountSk,
 };
