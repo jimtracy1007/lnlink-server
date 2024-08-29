@@ -225,7 +225,7 @@ const updateTransactionByFilter = async ({
     const { sql, values } = buildUpdateQuery(
       "lnlink_transactions",
       { create_at, status, expire_at, description_hash, settled_at, preimage },
-      { add_index }
+      { add_index, type }
     );
     const ret = await db.update(sql, values);
     return ret?.changes || 0;
@@ -244,9 +244,8 @@ const updateTransactionByFilter = async ({
         amount,
         fees_paid,
       },
-      { payment_hash }
+      { payment_hash, type }
     );
-    //console.log("sql", sql);
     const ret = await db.update(sql, values);
     return ret?.changes || 0;
   }

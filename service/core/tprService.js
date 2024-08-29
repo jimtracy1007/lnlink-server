@@ -145,7 +145,7 @@ const getAssetDecimal = withChecks(async (assetId) => {
   const metaData = ret.data;
   const decodeMetaData = Buffer.from(metaData, "hex").toString();
   const assetItem = JSON.parse(decodeMetaData);
-  return assetItem?.decimal || assetItem?.decimal_display;
+  return assetItem?.decimal || assetItem?.decimal_display || 0;
 });
 
 const newTprAddr = withChecks(async (args) => {
