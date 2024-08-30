@@ -28,7 +28,7 @@ const tapchannelService = (client) => {
         assepted_sell_order: null,
       };
       call.on("data", function (response) {
-        console.log("response", convertBuffers(response));
+        //console.log("response", convertBuffers(response));
         if (response?.accepted_sell_order) {
           ret.assepted_sell_order = convertBuffers(
             response.accepted_sell_order

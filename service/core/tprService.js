@@ -236,7 +236,7 @@ const addInvoice = withChecks(async (args) => {
     asset_id,
     description = "",
     description_hash = "",
-    expiry = 86400, //24h
+    expiry = 60 * 5, //24h
   } = args;
   const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY;
   if (!NODE_PUBKEY) {
@@ -249,6 +249,31 @@ const addInvoice = withChecks(async (args) => {
   const decimal = await getAssetDecimal(asset_id);
   const decimalAmount = new Decimal(asset_amount).mul(10 ** decimal).toNumber();
   const peerPubkey = Buffer.from(NODE_PUBKEY, "hex");
+  const addInvoiceParams = {
+    asset_amount: decimalAmount,
+    asset_id: Buffer.from(asset_id, "hex"),
+    peer_pubkey: peerPubkey,
+    invoice_request: {
+      memo: description,
+      expiry: expiry,
+      description_hash: description_hash
+        ? Buffer.from(description_hash, "hex")
+        : undefined,
+    },
+  };
+  console.log("addInvoiceParams------->", {
+    asset_amount: decimalAmount,
+    asset_id: asset_id,
+    peer_pubkey: NODE_PUBKEY,
+    invoice_request: {
+      memo: description,
+      expiry: expiry,
+      description_hash: description_hash
+        ? Buffer.from(description_hash, "hex")
+        : undefined,
+    },
+  });
+
   const retAddInvoice = await tapChannelService.addInvoice({
     asset_amount: decimalAmount,
     asset_id: Buffer.from(asset_id, "hex"),
@@ -288,12 +313,12 @@ const sendPayment = withChecks(async (args) => {
     payment_request: {
       payment_request: payment_request,
       timeout_seconds: 60 * 2,
-      fee_limit_sat: 1000000,
+      fee_limit_sat: 0,
       allow_self_payment: true,
+      // amp: true,
+      // outgoing_chan_ids: ["88618438175555584"],
     },
   };
-
-  console.log("------->sendParams-------:", sendParams);
   const retSendPayment = await tapChannelService.sendPayment(sendParams);
   return retSendPayment;
 });
