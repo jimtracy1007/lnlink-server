@@ -132,6 +132,7 @@ services:
     stop_grace_period: 2m
     build:
       dockerfile: ./docker/Dockerfile-wrapper
+    image: ${LIT_NAME}-wrapper
     container_name: ${LIT_NAME}-wrapper
     networks:
       - lnfi_network

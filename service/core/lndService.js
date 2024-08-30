@@ -22,7 +22,7 @@ const {
 const {
   getConfigFilePath,
   sleep,
-  isInit,
+  getCacheMacaroon,
   storeEnctryptAdminMacaroon,
   filterParams,
   setCacheMacaroon,
@@ -105,7 +105,7 @@ const getOpenedChannelList = async () => {
 };
 const getNSTChannelList = async () => {
   const walletState = await getWalletService().walletStateService.getState();
-  const { isMacaroonDecrypted } = isInit();
+  const { isMacaroonDecrypted } = getCacheMacaroon();
   let nodeState = walletState?.state;
   if (nodeState !== 4 || !isMacaroonDecrypted) {
     return {
@@ -175,9 +175,11 @@ const getNSTNodeInfo = async () => {
   const version = packageJSON.version;
   const taprootAssetsEnabled = await checkTprEnabled().catch((e) => false);
   const taproot_asset_balance = taprootAssetsEnabled
-    ? await listTprBalances({ asset_id: true })
+    ? await listTprBalances({ asset_id: true }).catch((e) => {})
     : {};
-  const taproot_asset_list = taprootAssetsEnabled ? await listTprAssets() : [];
+  const taproot_asset_list = taprootAssetsEnabled
+    ? await listTprAssets().catch((e) => [])
+    : [];
   const data = {
     pubkey: combineInfo?.identity_pubkey || lndconfig?.pubkey,
     block_height: combineInfo?.block_height || 0,
@@ -297,7 +299,7 @@ const combineNodeInfoAsync = async () => {
   try {
     const walletService = getWalletService();
     const walletState = await walletService.walletStateService.getState();
-    const { isMacaroonDecrypted } = isInit();
+    const { isMacaroonDecrypted } = getCacheMacaroon();
     let state = walletState?.state;
     logger.info(`combineNodeInfoAsync ~ state:${state}`);
     if (state > WALLET_STATE_CODE.UNLOCKED) {
@@ -408,7 +410,7 @@ const getCacheNodeInfo = async (refresh = true) => {
 };
 
 const callRegiste = async () => {
-  const { isMacaroonDecrypted } = isInit();
+  const { isMacaroonDecrypted } = getCacheMacaroon();
   if (!isMacaroonDecrypted) {
     throw new Error("Macaroon is not init.");
   }
@@ -562,7 +564,7 @@ const wrapperInitWallet = async (args) => {
     storeEnctryptAdminMacaroon(ret?.admin_macaroon, wallet_password);
     //if (process.env.NETWORK === 'mainnet') {
     //wrapperEvent.emit('bakeLoopMacaroon', wallet_password)
-    wrapperEvent.emit("bakeTaprMacaroon", wallet_password);
+    //wrapperEvent.emit("bakeTaprMacaroon", wallet_password);
     // }
   }
   return ret;
@@ -605,7 +607,7 @@ const nstInitWallet = async (args) => {
   if (passwordToStr && passwordToStr.length < 8) {
     throw new Error("Password length must be at least 8 characters.");
   }
-  const { isInitOwner, isMacaroonDecrypted } = isInit();
+  const { isInitOwner, isMacaroonDecrypted } = getCacheMacaroon();
   if (!isInitOwner) {
     throw new Error("Please call initOwner first.");
   }

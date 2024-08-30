@@ -132,6 +132,8 @@ const bakeTaprootMacaroon = async (args) => {
     } else {
       enabled = false;
     }
+  } else {
+    enabled = false;
   }
   return {
     enabled: enabled,

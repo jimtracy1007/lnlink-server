@@ -1,5 +1,5 @@
 const fs = require("fs");
-const { getConfigFilePath, isInit } = require("../../utils/index.js");
+const { getConfigFilePath, getCacheMacaroon } = require("../../utils/index.js");
 const getWalletInstance = require("../walletUnlocker/instance");
 const { getLightningService } = require("../common/index");
 const { isConnectPeer } = require("../core/lndService.js");
@@ -9,7 +9,7 @@ const Logger = require("../../log4js.js");
 const logger = new Logger("connectPeer");
 const connectPeer = async () => {
   const { lndConfigFilePath } = getConfigFilePath();
-  const { isMacaroonDecrypted } = isInit();
+  const { isMacaroonDecrypted } = getCacheMacaroon();
   const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY;
   const HOST = process.env.NOSTR_NODE_HOST;
 

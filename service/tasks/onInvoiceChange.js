@@ -1,12 +1,13 @@
 const { getLightningService, getWalletState } = require("../common/index");
 const { WALLET_STATE_CODE, INVOICE_STATUS } = require("../../constants/index");
-const { sleep } = require("../../utils");
+const { sleep, getCacheMacaroon } = require("../../utils");
 const { updateTransactionByFilter } = require("../db/lndSqliteService");
 
 const listenerInvoice = async () => {
   try {
     const state = await getWalletState();
-    if (state !== WALLET_STATE_CODE.SERVER_ACTIVE) {
+    const { isMacaroonDecrypted } = getCacheMacaroon();
+    if (state !== WALLET_STATE_CODE.SERVER_ACTIVE || !isMacaroonDecrypted) {
       await sleep(5000);
       return await listenerInvoice();
     }

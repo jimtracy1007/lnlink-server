@@ -1,23 +1,23 @@
 const TaprootAsset = require("./index.js");
-const { getConfigFilePath, isInit } = require("../../utils/index.js");
+const { getConfigFilePath, getCacheMacaroon } = require("../../utils/index.js");
 const host = process.env.GRPC_HOST;
-const { certFilePath } = getConfigFilePath();
+const { certFilePath, originTaprootMacaroonPath } = getConfigFilePath();
 
 class TaprootAssetsInstance {
   static instance = null;
   static getInstance() {
-    const { taprootMacaroon } = isInit();
+    /* const { taprootMacaroon } = getCacheMacaroon();
     const macaroonStr = taprootMacaroon?.toString("hex");
 
     if (!macaroonStr) {
       throw new Error("TaprootAssets not available");
-    }
+    } */
     if (!TaprootAssetsInstance.instance) {
       TaprootAssetsInstance.instance = new TaprootAsset({
         host: host,
         certFilePath: certFilePath,
-        macaroonStr: macaroonStr,
-        //macaroonFilePath: '/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/docker/volumes/jim/tapd/data/regtest/admin.macaroon'
+        //macaroonStr: macaroonStr,
+        macaroonFilePath: originTaprootMacaroonPath,
       });
       console.log(
         `start new TaprootAssets instance... ${host} ${certFilePath}`

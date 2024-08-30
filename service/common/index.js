@@ -3,6 +3,7 @@ const {
   decyptWrapperSK,
   isHex,
   encryptWrapperSK,
+  getCacheMacaroon,
 } = require("../../utils/index");
 const getWalletInstance = require("../walletUnlocker/instance.js");
 const LndInstance = require("../lnd/instance.js");
@@ -87,8 +88,9 @@ const checkTprEnabled = async () => {
   const { taprootMacaroonPath, originTaprootMacaroonPath } =
     getConfigFilePath();
   const state = await getWalletState();
+  const { taprootMacaroon } = getCacheMacaroon();
   if (
-    !fs.existsSync(taprootMacaroonPath) ||
+    !taprootMacaroon ||
     !fs.existsSync(originTaprootMacaroonPath) ||
     state != WALLET_STATE_CODE.SERVER_ACTIVE
   ) {

@@ -1,5 +1,9 @@
 const fs = require("fs");
-const { getConfigFilePath, isInit, sleep } = require("../../utils/index.js");
+const {
+  getConfigFilePath,
+  getCacheMacaroon,
+  sleep,
+} = require("../../utils/index.js");
 const {
   getLightningService,
   getWalletState,
@@ -10,7 +14,7 @@ const Logger = require("../../log4js.js");
 const logger = new Logger("default");
 const addFederationServer = async () => {
   try {
-    const { taprootMacaroon } = isInit();
+    const { taprootMacaroon } = getCacheMacaroon();
     const { originTaprootMacaroonPath } = getConfigFilePath();
     const isTaprootEnable = fs.existsSync(originTaprootMacaroonPath);
     console.log("🚀 ~ addFederationServer ~ isTaprootEnable:", isTaprootEnable);

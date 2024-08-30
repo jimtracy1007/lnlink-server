@@ -1,6 +1,6 @@
 const { getLightningService, getWalletState } = require("../common/index");
 const { WALLET_STATE_CODE, INVOICE_STATUS } = require("../../constants/index");
-const { sleep, isInit } = require("../../utils");
+const { sleep, getCacheMacaroon } = require("../../utils");
 const {
   updateTransactionByFilter,
   getMinOpendInvoiveIndex,
@@ -17,9 +17,9 @@ const checkInvoice = async () => {
       console.log(`loopCheckInvoice state ${state} is not SERVER_ACTIVE`);
       return;
     }
-    const { isMacaroonDecrypted } = isInit();
+    const { isMacaroonDecrypted } = getCacheMacaroon();
     if (!isMacaroonDecrypted) {
-      console.log("loopCheckInvoice macaroon not ready");
+      logger.warn("LND macaroon not ready");
       return;
     }
     const lightningService = getLightningService();

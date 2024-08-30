@@ -5,7 +5,7 @@ const { nip19, getPublicKey, generatePrivateKey } = require("nostr-tools");
 const {
   sendResponse,
   getConfigFilePath,
-  isInit,
+  getCacheMacaroon,
   encryptWrapperSK,
 } = require("../utils/index");
 const { listenerEvent } = require("../service/core/wrapperService");
@@ -31,7 +31,7 @@ const init = async function (username, password, owner, officialAddr) {
     if (!/^npub[a-z0-9]{59,}$/.test(owner)) {
       throw new Error("owner format error");
     }
-    const { isInitOwner, isMacaroonDecrypted } = isInit();
+    const { isInitOwner, isMacaroonDecrypted } = getCacheMacaroon();
 
     if (isInitOwner && isMacaroonDecrypted) {
       throw new Error("You have already initialized");
@@ -169,7 +169,7 @@ router.post("/initWallet", async function (req, res) {
 // api get info
 router.get("/info", async function (req, res) {
   const { lndConfigFilePath } = getConfigFilePath();
-  const { isInitOwner } = isInit();
+  const { isInitOwner } = getCacheMacaroon();
   if (!isInitOwner) {
     sendResponse(res, 500, "Please init the wallet or init owner first", null);
     return;
@@ -197,7 +197,7 @@ router.get("/info", async function (req, res) {
 });
 router.post("/register", async (req, res) => {
   try {
-    const { isInitOwner, isMacaroonDecrypted } = isInit();
+    const { isInitOwner, isMacaroonDecrypted } = getCacheMacaroon();
     const hasInit = isInitOwner && isMacaroonDecrypted;
     if (!hasInit) {
       throw new Error("Please initialize the wallet first");

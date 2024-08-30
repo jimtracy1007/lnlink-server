@@ -250,7 +250,7 @@ const getDbPath = () => {
   const dbPath = process.env.WRAPPER_DB_PATH || relativeConfigPath;
   return dbPath;
 };
-const isInit = () => {
+const getCacheMacaroon = () => {
   const { lndConfigFilePath } = getConfigFilePath();
   const isInitOwner = fs.existsSync(lndConfigFilePath);
   const adminMacaroon = wrapperCache.get("adminMacaroon");
@@ -336,9 +336,7 @@ const getLoopMacaroon = (secret) => {
 };
 const setCacheMacaroon = (secret) => {
   const macaroon = getMacaroon(secret);
-
   const loopMacaroon = getLoopMacaroon(secret);
-
   const taprootMacaroon = getTaprMacaroon(secret);
 
   wrapperCache.set("adminMacaroon", macaroon);
@@ -381,7 +379,7 @@ module.exports = {
   getConfigFilePath,
   getDbPath,
   getMempoolBaseUrl,
-  isInit,
+  getCacheMacaroon,
   aesEncrypt,
   aesDecrypt,
   storeEnctryptAdminMacaroon,
