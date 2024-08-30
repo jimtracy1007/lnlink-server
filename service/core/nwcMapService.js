@@ -324,6 +324,7 @@ const nwcMethodMap = () => {
 
         await insertTransaction(addTransaction);
 
+        console.log("lnlinkUser.asset_id", lnlinkUser.asset_id);
         const payment = await sendPayment({
           asset_id: lnlinkUser.asset_id,
           payment_request: invoice,

@@ -287,7 +287,7 @@ const sendPayment = withChecks(async (args) => {
     peer_pubkey: peerPubkey,
     payment_request: {
       payment_request: payment_request,
-      timeout_seconds: 60,
+      timeout_seconds: 60 * 2,
       fee_limit_sat: 1000000,
       allow_self_payment: true,
     },

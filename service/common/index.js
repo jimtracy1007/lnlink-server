@@ -84,20 +84,24 @@ const checkWalletState = async (
   return true;
 };
 const checkTprEnabled = async () => {
-  const { taprootMacaroonPath } = getConfigFilePath();
-  if (!fs.existsSync(taprootMacaroonPath)) {
-    throw new Error("Taproot is not enabled yet.");
+  const { taprootMacaroonPath, originTaprootMacaroonPath } =
+    getConfigFilePath();
+  if (
+    !fs.existsSync(taprootMacaroonPath) ||
+    !fs.existsSync(originTaprootMacaroonPath)
+  ) {
+    return false;
   }
   // check universe server
-  const universeService = getUniverseService();
+  /* const universeService = getUniverseService();
   const universeServerList = await universeService.listFederationServers();
-  //console.log("🚀 ~ checkTprEnabled ~ universeServerList:", universeServerList);
+
   const isAddLnfiServer = universeServerList?.servers.find(
     (item) => item.host === process.env.UNISERVE_SERVER_HOST
   );
   if (!isAddLnfiServer) {
     throw new Error("Universe server is not enabled yet.");
-  }
+  } */
   return true;
 };
 

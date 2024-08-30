@@ -69,11 +69,10 @@ const addFederationServer = async () => {
 };
 const loopAddFederationServer = async () => {
   while (true) {
+    await sleep(5 * 60 * 1000);
     const isAdded = await addFederationServer();
     if (isAdded) {
       break;
-    } else {
-      await sleep(60 * 1000);
     }
   }
 };
