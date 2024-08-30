@@ -86,9 +86,11 @@ const checkWalletState = async (
 const checkTprEnabled = async () => {
   const { taprootMacaroonPath, originTaprootMacaroonPath } =
     getConfigFilePath();
+  const state = await getWalletState();
   if (
     !fs.existsSync(taprootMacaroonPath) ||
-    !fs.existsSync(originTaprootMacaroonPath)
+    !fs.existsSync(originTaprootMacaroonPath) ||
+    state != WALLET_STATE_CODE.SERVER_ACTIVE
   ) {
     return false;
   }
