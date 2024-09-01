@@ -56,6 +56,7 @@ services:
       - "--lnd.protocol.custom-message=17"
       - "--lnd.allow-circular-route"
       - "--lnd.accept-keysend"
+      - "--lnd.addpeer=${NOSTR_NODE_NPUBKEY}@${NOSTR_NODE_HOST}"
 
       - "--lnd.bitcoind.rpchost=${BITCOIND_RPCHOST}"
       - "--lnd.bitcoind.rpcuser=${BITCOIND_RPCUSER}"
