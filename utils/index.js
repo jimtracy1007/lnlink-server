@@ -264,6 +264,7 @@ const getCacheMacaroon = () => {
     taprootMacaroon: taprootMacaroon?.toString("hex") ? taprootMacaroon : "",
   };
 };
+
 const aesEncrypt = (data, secret) => {
   return CryptoJS.AES.encrypt(data, secret).toString();
 };

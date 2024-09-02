@@ -410,8 +410,8 @@ const getCacheNodeInfo = async (refresh = true) => {
 };
 
 const callRegiste = async () => {
-  const { isMacaroonDecrypted } = getCacheMacaroon();
-  if (!isMacaroonDecrypted) {
+  const { adminMacaroon } = getCacheMacaroon();
+  if (!adminMacaroon) {
     throw new Error("Macaroon is not init.");
   }
   const walletState = await getWalletState();
