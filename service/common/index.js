@@ -55,10 +55,12 @@ const getWalletService = () => {
   const walletStateService = walletInstance.getStateService();
   return { walletUnlockerService, walletStateService };
 };
-const getWalletState = async () => {
-  /* const { walletStateService } = getWalletService();
-  const walletState = await walletStateService.getState();
-  return walletState?.state || 0; */
+const getWalletState = async (isFromCache = true) => {
+  if (!isFromCache) {
+    const { walletStateService } = getWalletService();
+    const walletState = await walletStateService.getState();
+    return walletState?.state || 0;
+  }
   return wrapperCache.get('walletState');
 };
 const getLightningService = () => {

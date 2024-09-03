@@ -49,7 +49,7 @@ const stopTasks = () => {
 const startTasks = async () => {
   try {
     while (true) {
-      const walletState = await getWalletState();
+      const walletState = await getWalletState(false);
       wrapperCache.set("walletState", walletState);
       logger.info(`✅------->Tasks checkAndRunTasks running--->walletState:${walletState}<------`);
       const { adminMacaroon } = getCacheMacaroon();
