@@ -10,23 +10,13 @@ const Logger = require("../../log4js.js");
 const logger = new Logger("default");
 const { executeWithRetry } = require("../../utils/executeWithRetry");
 
+const TASK_INTERVAL = 10 * 1000
 const checkInvoice = async () => {
   try {
-    const state = await getWalletState();
-    if (state !== WALLET_STATE_CODE.SERVER_ACTIVE) {
-      console.log(`loopCheckInvoice state ${state} is not SERVER_ACTIVE`);
-      return;
-    }
-    const { isMacaroonDecrypted } = getCacheMacaroon();
-    if (!isMacaroonDecrypted) {
-      logger.warn("LND macaroon not ready");
-      return;
-    }
     const lightningService = getLightningService();
     const openedMinInvoiceIndex = await getMinOpendInvoiveIndex();
     logger.info(
-      ` ~ checkInvoice ~ openedMinInvoiceIndex:, ${
-        openedMinInvoiceIndex ? openedMinInvoiceIndex : "No Data"
+      ` ~ checkInvoice ~ openedMinInvoiceIndex:, ${openedMinInvoiceIndex ? openedMinInvoiceIndex : "No Data"
       }`
     );
     if (openedMinInvoiceIndex) {
@@ -67,7 +57,24 @@ const checkInvoice = async () => {
     console.log("listenerTransactions error:", e.message);
   }
 };
-const loopCheckInvoice = () => {
-  executeWithRetry(checkInvoice, [], "checkInvoice", 1, 5 * 1000, logger);
+const loopCheckInvoice = async (taskControl) => {
+  try {
+    while (taskControl.isRunningServerActiveTasks) {
+      logger.info(
+        `->✅  Task loopCheckInvoice at ${dayjs().format("YYYY-MM-DD HH:mm:ss")} `
+      );
+      if (!taskControl.isRunningServerActiveTasks) break;
+      await checkInvoice();
+      await sleep(TASK_INTERVAL);
+    }
+  } catch (e) {
+    logger.error(
+      `-> -> Task loopCheckInvoice at ${dayjs().format("YYYY-MM-DD HH:mm:ss")},${e.message
+      } `
+    );
+    await sleep(5000)
+    loopCheckInvoice(taskControl);
+  }
+  //executeWithRetry(checkInvoice, [], "checkInvoice", 1, 5 * 1000, logger);
 };
 module.exports = loopCheckInvoice;

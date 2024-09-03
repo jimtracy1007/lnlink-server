@@ -1,19 +1,17 @@
 const { listenerEvent: listenerNostrEvent } = require("../core/wrapperService");
 const initWrapperDb = require("../db/initWrapperDb");
-const loopConnectPeer = require("./loopConnectPeer");
 const { setCacheMacaroon } = require("../../utils/index");
 const loopRegister = require("./loopRegister");
-const loopSendNodeInfoToOfficial = require("./loopSendNodeInfoToOfficial");
 const {
   listenerBakeTaprootEvent,
   listenerBakeLoopEvent,
 } = require("./initCustomEvent");
 const { getLNDConfigJson } = require("../common/index");
 const wrapperEvent = require("../../utils/wrapperEvent");
-const listenerInvoice = require("./onInvoiceChange");
-const loopCheckInvoice = require("./loopCheckInvoice");
-const loopAddFederationServer = require("./loopAddFederationServer");
+
+const { startTasks } = require("./checkStartTasks");
 const onGlobalErr = require("./onGlobalErr");
+const listenerLndState = require("./listenerLndState");
 const logConfigInfo = () => {
   let lndConfig = null;
   try {
@@ -39,14 +37,10 @@ const globalInit = () => {
   logConfigInfo();
   initWrapperDb();
   listenerNostrEvent();
-  loopConnectPeer();
-  loopSendNodeInfoToOfficial();
-  loopRegister();
+  listenerLndState();
   listenerBakeLoopEvent();
   listenerBakeTaprootEvent();
-  listenerInvoice();
-  loopCheckInvoice();
-  loopAddFederationServer();
+  startTasks();
   onGlobalErr();
 };
 module.exports = globalInit;

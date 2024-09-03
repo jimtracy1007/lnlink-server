@@ -175,7 +175,7 @@ const getNSTNodeInfo = async () => {
   const version = packageJSON.version;
   const taprootAssetsEnabled = await checkTprEnabled().catch((e) => false);
   const taproot_asset_balance = taprootAssetsEnabled
-    ? await listTprBalances({ asset_id: true }).catch((e) => {})
+    ? await listTprBalances({ asset_id: true }).catch((e) => { })
     : {};
   const taproot_asset_list = taprootAssetsEnabled
     ? await listTprAssets().catch((e) => [])
@@ -379,8 +379,6 @@ const combineNodeInfoAsync = async () => {
       ...retInfo,
       state,
     };
-    logger.info(`✅combineNodeInfoAsync success--->${retInfo.state}`);
-
     return retInfo;
   } catch (e) {
     logger.info(`❌combineNodeInfo err--->${e.message}`);
@@ -415,8 +413,6 @@ const callRegiste = async () => {
     throw new Error("Macaroon is not init.");
   }
   const walletState = await getWalletState();
-
-  logger.info(`Current Wallet State:${walletState}`);
   if (
     walletState < WALLET_STATE_CODE.RPC_ACTIVE ||
     walletState === WALLET_STATE_CODE.WAITING_TO_START

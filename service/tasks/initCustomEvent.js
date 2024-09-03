@@ -6,7 +6,7 @@ const { bakeTaprootMacaroon } = require("../core/tprService.js");
 const { bakeLoopMacaroon } = require("../core/lndService.js");
 const listenerBakeTaprootEvent = () => {
   wrapperEvent.on("bakeTaprMacaroon", async (password) => {
-    console.log("✅ Start listener BakeTaprootEvent");
+    logger.info("✅ Task Start listener BakeTaprootEvent");
     terminateableRetryExecute(
       bakeTaprootMacaroon,
       { origin_secret: password },
@@ -19,7 +19,7 @@ const listenerBakeTaprootEvent = () => {
 };
 const listenerBakeLoopEvent = () => {
   wrapperEvent.on("bakeLoopMacaroon", async (password) => {
-    console.log("✅ Start listener BakeLoopEvent");
+    logger.info("✅ Start listener BakeLoopEvent");
     terminateableRetryExecute(
       bakeLoopMacaroon,
       { origin_secret: password },

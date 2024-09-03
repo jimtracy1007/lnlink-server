@@ -6,12 +6,12 @@ const {
 } = require("../../utils/index.js");
 const {
   getLightningService,
-  getWalletState,
   getUniverseService,
 } = require("../common/index");
 const dayjs = require("dayjs");
 const Logger = require("../../log4js.js");
 const logger = new Logger("default");
+const TASK_INTERVAL = 5 * 60 * 1000
 const addFederationServer = async () => {
   try {
     const { taprootMacaroon } = getCacheMacaroon();
@@ -27,57 +27,63 @@ const addFederationServer = async () => {
           "YYYY-MM-DD HH:mm:ss"
         )} `
       );
-      const walletState = await getWalletState();
-      if (walletState === 4) {
-        const universeService = getUniverseService();
-        const listUniverses = await universeService.listFederationServers({});
-        const isAdded = listUniverses?.servers?.find(
-          (item) => item.host === process.env.UNISERVE_SERVER_HOST
+      const universeService = getUniverseService();
+      const listUniverses = await universeService.listFederationServers({});
+      const isAdded = listUniverses?.servers?.find(
+        (item) => item.host === process.env.UNISERVE_SERVER_HOST
+      );
+      if (isAdded) {
+        logger.info(
+          `✅ loopAddFederationServer~ isAddedFederationServer:${!!isAdded}`
         );
-        if (isAdded) {
-          logger.info(
-            `✅ loopAddFederationServer~ isAddedFederationServer:${!!isAdded}`
-          );
-          return true;
-        } else {
-          const addFederationServerRet = await universeService
-            .addFederationServer({
-              servers: [
-                {
-                  host: process.env.UNISERVE_SERVER_HOST,
-                },
-              ],
-            })
-            .catch((err) => {
-              logger.error(`addFederationServerRet err :${err.message}`);
-              return false;
-            });
-
-          const retSycnUniverse = await syncUniverse({
-            universe_host: process.env.UNISERVE_SERVER_HOST,
-          }).catch((e) => {
-            logger.error(`syncUniverse err : ${e.message}`);
+        return true;
+      } else {
+        const addFederationServerRet = await universeService
+          .addFederationServer({
+            servers: [
+              {
+                host: process.env.UNISERVE_SERVER_HOST,
+              },
+            ],
+          })
+          .catch((err) => {
+            logger.error(`addFederationServerRet err :${err.message}`);
             return false;
           });
-          logger.info(
-            `✅ loopAddFederationServer~ isAddedFederationServer:true`
-          );
-          return true;
-        }
+
+        logger.info(
+          `✅ loopAddFederationServer~ isAddedFederationServer:true`
+        );
+        return true;
       }
+
     }
   } catch (e) {
     logger.error(`addFederationServer err : ${e.message}`);
     return false;
   }
 };
-const loopAddFederationServer = async () => {
-  while (true) {
-    await sleep(5 * 60 * 1000);
-    const isAdded = await addFederationServer();
-    if (isAdded) {
-      break;
+const loopAddFederationServer = async (taskControl) => {
+  try {
+    while (taskControl.isRunningServerActiveTasks) {
+      logger.info(
+        `-> ✅ Task loopAddFederationServer at ${dayjs().format("YYYY-MM-DD HH:mm:ss")} `
+      );
+      if (!taskControl.isRunningServerActiveTasks) break;
+      await sleep(TASK_INTERVAL);
+      const isAdded = await addFederationServer();
+      if (isAdded) {
+        break;
+      }
     }
+
+  } catch (e) {
+    logger.error(
+      `-> -> Task loopAddFederationServer at ${dayjs().format("YYYY-MM-DD HH:mm:ss")},${e.message
+      } `
+    );
+    await sleep(5000)
+    loopAddFederationServer(taskControl);
   }
 };
 module.exports = loopAddFederationServer;

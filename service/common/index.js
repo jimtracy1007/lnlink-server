@@ -30,6 +30,7 @@ const getLNDConfigJson = () => {
   }
   return retObj;
 };
+
 const writeLNDConfig = (lndConfig) => {
   let cloneLndConfig = { ...lndConfig };
   const { lndConfigFilePath } = getConfigFilePath();
@@ -55,9 +56,10 @@ const getWalletService = () => {
   return { walletUnlockerService, walletStateService };
 };
 const getWalletState = async () => {
-  const { walletStateService } = getWalletService();
+  /* const { walletStateService } = getWalletService();
   const walletState = await walletStateService.getState();
-  return walletState?.state || 0;
+  return walletState?.state || 0; */
+  return wrapperCache.get('walletState');
 };
 const getLightningService = () => {
   return LndInstance.getLightningService();

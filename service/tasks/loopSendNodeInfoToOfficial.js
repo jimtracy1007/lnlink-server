@@ -1,31 +1,21 @@
 const { executeWithRetry } = require("../../utils/executeWithRetry");
-const { getConfigFilePath, decyptWrapperSK } = require("../../utils/index");
+const { getConfigFilePath, decyptWrapperSK, sleep } = require("../../utils/index");
 const dayjs = require("dayjs");
 const { execSendMessage } = require("../../utils/nostrPool");
 const { nip19 } = require("nostr-tools");
 const { getNSTNodeInfo, getWalletState } = require("../core/lndService.js");
+const { getLNDConfigJson } = require("../common/index");
 const fs = require("fs");
 const { WALLET_STATE_CODE } = require("../../constants/index");
 const Logger = require("../../log4js.js");
-const { getLNDConfigJson } = require("../common/index.js");
+
 const logger = new Logger("sendAtMsg");
+const TASK_INTERVAL = 5 * 60 * 1000
 const sendAtMessage = async () => {
-  const { lndConfigFilePath } = getConfigFilePath();
-  if (!fs.existsSync(lndConfigFilePath)) {
-    logger.warn("Wrapper is not initialized yet.lndConfigFilePath not exist.");
-    return;
-  }
-  const state = await getWalletState();
-  logger.info(`Current wallet state is:${state}`);
-  if (state !== WALLET_STATE_CODE.SERVER_ACTIVE) {
-    logger.warn(`LND is not server-active yet.Currnet state is:${state}`);
-    return;
-  }
   const nodeInfo = await getNSTNodeInfo();
   const lndConfig = getLNDConfigJson();
   const to = nip19.decode(lndConfig.officialAddr).data;
   const sk = lndConfig.wrappersk;
-
   const kind = 1;
   const nodepubkey = nodeInfo?.pubkey;
   const walletBalance = nodeInfo?.balance?.confirmed_balance || 0;
@@ -48,23 +38,38 @@ const sendAtMessage = async () => {
     kind,
     robotPrivatekey: sk,
   });
-  logger.info(`✅ SendAtMessageToOfficial success`);
+  logger.info(`✅ Task SendAtMessageToOfficial success`);
 
   return sendRet;
 };
-const loopSendAtMsg = () => {
-  logger.info(
-    `-> Start loop send message to official at ${dayjs().format(
-      "YYYY-MM-DD HH:mm:ss"
-    )} `
-  );
-  executeWithRetry(
-    sendAtMessage,
-    [],
-    "SendAtMessageToOfficial",
-    1,
-    5 * 60 * 1000,
-    logger
-  );
+const loopSendAtMsg = async (taskControl) => {
+  try {
+    while (taskControl.isRunningServerActiveTasks) {
+      logger.info(
+        `->✅ Task SendAtMessageToOfficial at ${dayjs().format(
+          "YYYY-MM-DD HH:mm:ss"
+        )} `
+      );
+      if (!taskControl.isRunningServerActiveTasks) break;
+      await sendAtMessage();
+      await sleep(TASK_INTERVAL);
+    }
+
+  } catch (e) {
+    logger.error(
+      `->Task SendAtMessageToOfficial error at ${dayjs().format("YYYY-MM-DD HH:mm:ss")},${e.message
+      } `
+    );
+    await sleep(5000)
+    loopSendAtMsg(taskControl);
+  }
+  /*  executeWithRetry(
+     sendAtMessage,
+     [],
+     "SendAtMessageToOfficial",
+     1,
+     5 * 60 * 1000,
+     logger
+   ); */
 };
 module.exports = loopSendAtMsg;
