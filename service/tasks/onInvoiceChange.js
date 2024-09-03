@@ -41,6 +41,7 @@ const listenerInvoice = async (taskControl) => {
       });
       invoiceStream.on("error", async (error) => {
         console.log("listenerInvoice error:", error.message);
+        await sleep(5000);
         await listenerInvoice();
       });
       return {
