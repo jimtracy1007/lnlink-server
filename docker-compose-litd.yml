@@ -117,7 +117,7 @@ services:
     environment:
       SERVICENAME: ${LIT_NAME:-lightning}
       GRPC_HOST: ${GRPC_HOST:-${LIT_NAME}-litd-${LIT_NETWORK}:10009}
-      CERT_FILE_PATH: ${CERT_FILE_PATH:-/lit/tls.cert}
+      CERT_FILE_PATH: ${CERT_FILE_PATH:-/lnd/tls.cert}
       MACAROON_FILE_PATH: ${MACAROON_FILE_PATH}
       NOSTR_RELAY_URI: ${NOSTR_RELAY_URI:-wss://relay.lnfi.network}
       NETWORK: ${LIT_NETWORK}
