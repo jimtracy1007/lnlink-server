@@ -221,16 +221,21 @@ const isConnectPeer = async ({ node_pubkey }) => {
 };
 
 const send = async (args) => {
-  const { invoice, withinfo } = args;
+  const { invoice, withinfo, outgoing_chan_id = '' } = args;
   //console.log("sendinvoice:", invoice);
   const lightningService = getLightningService();
-  const ret = await lightningService.sendPaymentSync({
+  const paymentRequest = {
     payment_request: invoice,
     allow_self_payment: true,
     fee_limit: {
       fixed: 1000,
     },
-  });
+  }
+  if (outgoing_chan_id) {
+    paymentRequest.outgoing_chan_id = Number(outgoing_chan_id) // deprecated
+    paymentRequest.outgoing_chan_ids = [Number(outgoing_chan_id)]
+  }
+  const ret = await lightningService.sendPaymentSync(paymentRequest);
   if (withinfo) {
     const nodeinfo = await getNSTNodeInfo();
     ret.nodeInfo = nodeinfo;

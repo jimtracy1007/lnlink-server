@@ -15,20 +15,20 @@ const { WALLET_STATE_CODE, SATS_ID } = require("../../constants/index.js");
 const Decimal = require("decimal.js");
 const withChecks =
   (fn) =>
-  async (...args) => {
-    const checkTprEnabledRet = await checkTprEnabled();
-    const checkStateRet = await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE);
-    if (checkTprEnabledRet && checkStateRet) {
-      return await fn(...args);
-    } else {
-      if (!checkTprEnabledRet) {
-        throw new Error("TaprootAssets not enabled");
+    async (...args) => {
+      const checkTprEnabledRet = await checkTprEnabled();
+      const checkStateRet = await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE);
+      if (checkTprEnabledRet && checkStateRet) {
+        return await fn(...args);
+      } else {
+        if (!checkTprEnabledRet) {
+          throw new Error("TaprootAssets not enabled");
+        }
+        if (!checkStateRet) {
+          throw new Error("Wallet state is not active");
+        }
       }
-      if (!checkStateRet) {
-        throw new Error("Wallet state is not active");
-      }
-    }
-  };
+    };
 
 const syncUniverse = withChecks(async (args) => {
   const { universe_host, sync_mode = 1, sync_targets } = args;
@@ -169,13 +169,13 @@ const listTprBalances = withChecks(async (args) => {
   const request =
     typeof asset_id === "boolean"
       ? {
-          asset_id: asset_id,
-          //asset_filter: Buffer.from(asset_id, "hex"),
-        }
+        asset_id: asset_id,
+        //asset_filter: Buffer.from(asset_id, "hex"),
+      }
       : {
-          asset_id: Boolean(asset_id),
-          asset_filter: Buffer.from(asset_id, "hex"),
-        };
+        asset_id: Boolean(asset_id),
+        asset_filter: Buffer.from(asset_id, "hex"),
+      };
   const retListBalances = await tprService.listBalances(request);
   return retListBalances?.asset_balances;
 });
@@ -294,7 +294,7 @@ const addInvoice = withChecks(async (args) => {
 const sendPayment = withChecks(async (args) => {
   const tapChannelService = getTapchannelService();
   const lightningService = getLightningService();
-  const { asset_amount, asset_id, payment_request } = args;
+  const { asset_amount, asset_id, payment_request, outgoing_chan_id } = args;
   const decimal = await getAssetDecimal(asset_id);
   const decimalAmount = asset_amount
     ? new Decimal(asset_amount).mul(10 ** decimal).toNumber()
@@ -308,18 +308,22 @@ const sendPayment = withChecks(async (args) => {
     throw new Error("Peer not connected");
   }
   const peerPubkey = Buffer.from(NODE_PUBKEY, "hex");
+
+  const paymentRequest = {
+    payment_request: payment_request,
+    timeout_seconds: 60 * 2,
+    fee_limit_sat: 0,
+    allow_self_payment: true,
+  }
+  if (outgoing_chan_id) {
+    //paymentRequest.outgoing_chan_ids = [Number(outgoing_chan_id)]
+    paymentRequest.outgoing_chan_id = Number(outgoing_chan_id)
+  }
   const sendParams = {
     asset_amount: decimalAmount,
     asset_id: Buffer.from(asset_id, "hex"),
     peer_pubkey: peerPubkey,
-    payment_request: {
-      payment_request: payment_request,
-      timeout_seconds: 60 * 2,
-      fee_limit_sat: 0,
-      allow_self_payment: true,
-      // amp: true,
-      // outgoing_chan_ids: ["88618438175555584"],
-    },
+    payment_request: paymentRequest,
   };
   const retSendPayment = await tapChannelService.sendPayment(sendParams);
   return retSendPayment;
