@@ -351,30 +351,33 @@ const queryRateTick = withChecks(async (args) => {
   return retQueryRateTick;
 });
 
-const listAssets = withChecks(async (args = {}) => {
+const listAssets = withChecks(async (args = { page_index: 0, page_size: 10 }) => {
+  const { page_index, page_size } = args;
+  const limit = page_size;
+  const offset = page_index * page_size;
   const universeService = getUniverseService();
   const tprService = getTprService();
-  const retListAsset = await universeService.queryAssetStats({
-    offset: 0,
-    limit: 10,
+  const retListAsset = await universeService.assetRoots({
+    offset: offset,
+    limit: limit,
   });
 
-  const ret = await tprService.listAssets({});
+  const universeRoots = retListAsset.universe_roots || [];
+  const balances = await listTprBalances({ asset_id: true });
+  const assetsList = Object.entries(universeRoots).map(async ([key, value]) => {
+    const assetId = value.id?.asset_id
+    const decimal = await getAssetDecimal(assetId)
 
-  const allAssets = ret?.assets || [];
-  const retAssetsList = retListAsset?.asset_stats?.map((item) => {
-    const assetId = item?.asset?.asset_id;
-    const assetItem = allAssets.find(
-      (item) => item?.asset_genesis?.asset_id === assetId
-    );
     return {
-      ...item,
-      decimal_display: assetItem?.decimal_display?.decimal_display,
-    };
-  });
-  return {
-    asset_stats: retAssetsList,
-  };
+      id: value.id?.asset_id,
+      asset_name: value?.asset_name,
+      // amount: value?.mssmt_root?.root_sum,
+      decimal: decimal,
+      balance: balances?.[assetId]?.balance || 0
+    }
+  })
+  const retAssetsList = await Promise.all(assetsList) || [];
+  return retAssetsList;
 });
 
 module.exports = {

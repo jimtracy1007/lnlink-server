@@ -53,6 +53,18 @@ const universeService = (client) => {
     });
   };
 
+
+  const assetRoots = (request) => {
+    return new Promise((resolve, reject) => {
+      client.assetRoots(request, function (err, response) {
+        if (err) {
+          reject(err);
+        }
+        resolve(convertBuffers(response));
+      });
+    });
+  };
+
   const assetLeaves = (request) => {
     return new Promise((resolve, reject) => {
       client.assetLeaves(request, function (err, response) {
@@ -71,6 +83,7 @@ const universeService = (client) => {
     listFederationServers,
     queryAssetStats,
     assetLeaves,
+    assetRoots
   };
 };
 module.exports = universeService;

@@ -85,24 +85,39 @@ const getOpenedChannelList = async () => {
       );
     }
     let obj = {
-      channelId: channel.chan_id,
-      remotePubkey: channel.remote_pubkey,
-      channelPoint: channel.channel_point,
+      channel_id: channel.chan_id,
+      remote_pubkey: channel.remote_pubkey,
+      channel_point: channel.channel_point,
       capacity: channel.capacity,
-      localBalance: channel.local_balance,
-      remoteBalance: channel.remote_balance,
+      local_balance: channel.local_balance,
+      remote_balance: channel.remote_balance,
       active: channel.active,
-      localChanReserveSat: channel.local_chan_reserve_sat,
-      remoteChanReserveSat: channel.remote_chan_reserve_sat,
-      commitFee: channel.commit_fee,
-      commitmentType: channel.commitment_type,
-      customChannelData: tempCustomChannelData,
+      local_chan_reserve_sat: channel.local_chan_reserve_sat,
+      remote_chan_reserve_sat: channel.remote_chan_reserve_sat,
+      commit_fee: channel.commit_fee,
+      commitment_type: channel.commitment_type,
+      custom_channel_data: tempCustomChannelData,
     };
     return obj;
   });
   const channelList = list;
   return channelList;
 };
+
+const covertChannel = ({ channel }) => {
+  let tempCustomChannelData = "";
+  if (channel.custom_channel_data) {
+    tempCustomChannelData = JSON.parse(
+      Buffer.from(channel.custom_channel_data, "hex").toString("utf-8")
+    );
+  }
+  return {
+    channel: {
+      ...channel,
+      custom_channel_data: tempCustomChannelData
+    }
+  }
+}
 const getNSTChannelList = async () => {
   const walletState = await getWalletService().walletStateService.getState();
   const { isMacaroonDecrypted } = getCacheMacaroon();
@@ -129,32 +144,22 @@ const getNSTChannelList = async () => {
   const channelList = rets[0].value;
   const channelPendingListRet = rets[1].value;
   const closedChannelList = rets[2].value;
-  const pendingOpenChannels =
-    channelPendingListRet?.pending_open_channels || [];
-  const fundingPendingOpenChannel = await getPendingChannel();
-  if (fundingPendingOpenChannel) {
-    const isInPendingOpenChanels = pendingOpenChannels?.find(
-      (item) =>
-        item.channel.channel_point === fundingPendingOpenChannel.channel_point
-    );
-    if (!isInPendingOpenChanels) {
-      pendingOpenChannels.push({
-        channel: {
-          capacity: fundingPendingOpenChannel.capacity,
-          channel_point: fundingPendingOpenChannel.channel_point,
-          channel_id: fundingPendingOpenChannel.channel_id,
-          local_balance: 0,
-          remote_balance: 0,
-          status: fundingPendingOpenChannel.status,
-          pending_channel_type: "FUNDING_SHIM_CHANNEL",
-        },
-      });
-    }
+
+  const { pending_open_channels, pending_closing_channels, waiting_close_channels } = channelPendingListRet
+
+  const mapPendingOpenChannels = pending_open_channels?.map(covertChannel);
+  const mapPendingClosingChannels = pending_closing_channels?.map(covertChannel);
+  const mapWaitingCloseChannels = waiting_close_channels?.map(covertChannel);
+
+  const channelPendingList = {
+    pending_open_channels: mapPendingOpenChannels,
+    pending_closing_channels: mapPendingClosingChannels,
+    waiting_close_channels: mapWaitingCloseChannels
   }
 
   return {
     open_channel_list: channelList,
-    pending_channel_list: channelPendingListRet,
+    pending_channel_list: channelPendingList,
     closed_channel_list: closedChannelList,
   };
 };
@@ -174,9 +179,6 @@ const getNSTNodeInfo = async () => {
   const combineInfo = await combineNodeInfoAsync();
   const version = packageJSON.version;
   const taprootAssetsEnabled = await checkTprEnabled().catch((e) => false);
-  const taproot_asset_balance = taprootAssetsEnabled
-    ? await listTprBalances({ asset_id: true }).catch((e) => { })
-    : {};
   const taproot_asset_list = taprootAssetsEnabled
     ? await listTprAssets().catch((e) => [])
     : [];
@@ -196,7 +198,6 @@ const getNSTNodeInfo = async () => {
     node_type: lndconfig.nodeType,
     mining_rate: lndconfig.miningRate,
     taproot_assets_enabled: taprootAssetsEnabled,
-    taproot_asset_balance: taproot_asset_balance,
     taproot_asset_list: taproot_asset_list,
     read_only_account_sk: getReadOnlyAccountSk(),
   };
