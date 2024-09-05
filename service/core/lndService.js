@@ -663,7 +663,12 @@ const nstSendCoins = async (args) => {
 const nstCloseChannel = async (args) => {
   const lightningService = getLightningService();
   const { withinfo, ...params } = args;
-  const closeRet = await lightningService.closeChannel(params);
+
+  const closeRequest = {
+    ...params,
+    target_conf: 1
+  }
+  const closeRet = await lightningService.closeChannel(closeRequest);
   if (withinfo) {
     const nodeinfo = await getNSTNodeInfo();
     closeRet.nodeInfo = nodeinfo;
