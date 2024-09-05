@@ -10,9 +10,10 @@ const {
   isConnectPeer,
 } = require("../common/index.js");
 
-const { storeEnctryptTaprMacaroon } = require("../../utils/index.js");
+const { storeEnctryptTaprMacaroon, sleep } = require("../../utils/index.js");
 const { WALLET_STATE_CODE, SATS_ID } = require("../../constants/index.js");
 const Decimal = require("decimal.js");
+const wrapperCache = require("../../utils/nodeCache.js");
 const withChecks =
   (fn) =>
     async (...args) => {
@@ -140,6 +141,10 @@ const bakeTaprootMacaroon = async (args) => {
   };
 };
 const getAssetDecimal = withChecks(async (assetId) => {
+  const cacheAssetMate = wrapperCache.get("assetDecimal") || {};
+  if (cacheAssetMate[assetId]) {
+    return cacheAssetMate[assetId];
+  }
   const tprService = getTprService();
   const ret = await tprService.fetchAssetMeta({
     asset_id: Buffer.from(assetId, "hex"),
@@ -147,7 +152,11 @@ const getAssetDecimal = withChecks(async (assetId) => {
   const metaData = ret.data;
   const decodeMetaData = Buffer.from(metaData, "hex").toString();
   const assetItem = JSON.parse(decodeMetaData);
-  return assetItem?.decimal || assetItem?.decimal_display || 0;
+
+  const decimal = assetItem?.decimal || assetItem?.decimal_display || 0;
+  cacheAssetMate[assetId] = decimal
+  wrapperCache.set("assetDecimal", cacheAssetMate);
+  return decimal;
 });
 
 const newTprAddr = withChecks(async (args) => {
@@ -364,10 +373,9 @@ const listAssets = withChecks(async (args = { page_index: 0, page_size: 10 }) =>
 
   const universeRoots = retListAsset.universe_roots || [];
   const balances = await listTprBalances({ asset_id: true });
-  const assetsList = Object.entries(universeRoots).map(async ([key, value]) => {
+  const assetsList = Object.entries(universeRoots).map(async ([key, value], index) => {
     const assetId = value.id?.asset_id
     const decimal = await getAssetDecimal(assetId)
-
     return {
       id: value.id?.asset_id,
       asset_name: value?.asset_name,
@@ -377,6 +385,11 @@ const listAssets = withChecks(async (args = { page_index: 0, page_size: 10 }) =>
     }
   })
   const retAssetsList = await Promise.all(assetsList) || [];
+  const cacheAssetMate = wrapperCache.get("assetDecimal") || {};
+  retAssetsList.forEach((asset) => {
+    cacheAssetMate[asset.id] = asset.decimal
+  })
+  wrapperCache.set("assetDecimal", cacheAssetMate)
   return retAssetsList;
 });
 
