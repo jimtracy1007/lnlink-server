@@ -57,12 +57,12 @@ const isEnoughBalance = async (assetId, formatAuthLimit, parent_pubkey) => {
     if (assetId === SATS_ID) {
       const satsChannels = listChannels.filter(
         (item) =>
-          item.active === true && item.commitmentType?.indexOf("TAPROOT") === -1
+          item.active === true && item.commitment_type?.indexOf("TAPROOT") === -1
       );
       channelsBalance = satsChannels.reduce((total, item) => {
         total = new Decimal(total)
-          .plus(item.localBalance)
-          .minus(item.localChanReserveSat)
+          .plus(item.local_balance)
+          .minus(item.local_chan_reserve_sat)
           .toNumber();
         return total;
       }, 0);
@@ -71,10 +71,10 @@ const isEnoughBalance = async (assetId, formatAuthLimit, parent_pubkey) => {
       const tprChannels = listChannels.map((item) => {
         if (item.active) {
           if (
-            item?.customChannelData?.assets?.[0]?.asset_utxo?.asset_genesis
+            item?.custom_channel_data?.assets?.[0]?.asset_utxo?.asset_genesis
               ?.asset_id === assetId
           ) {
-            const customChannel = item?.customChannelData?.assets?.[0];
+            const customChannel = item?.custom_channel_data?.assets?.[0];
             return {
               ...customChannel,
             };

@@ -284,7 +284,7 @@ const lightningService = (client) => {
   const closeChannel = ({ channel_point_str, force = false, no_wait = false, delivery_address, sat_per_vbyte, target_conf }) => {
     const [funding_txid_str, output_index] = channel_point_str.split(':')
     let request = { channel_point: { funding_txid_str, output_index: parseInt(output_index) }, force, no_wait }
-    if (sat_per_vbyte) {
+    if (sat_per_vbyte & !force) {
       request.sat_per_vbyte = sat_per_vbyte
     }
     if (delivery_address && delivery_address !== 'undefined') {

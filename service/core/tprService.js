@@ -145,6 +145,9 @@ const getAssetDecimal = withChecks(async (assetId) => {
   if (cacheAssetMate[assetId]) {
     return cacheAssetMate[assetId];
   }
+  if (assetId === SATS_ID) {
+    return 0;
+  }
   const tprService = getTprService();
   const ret = await tprService.fetchAssetMeta({
     asset_id: Buffer.from(assetId, "hex"),

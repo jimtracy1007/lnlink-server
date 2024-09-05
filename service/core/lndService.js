@@ -666,7 +666,6 @@ const nstCloseChannel = async (args) => {
 
   const closeRequest = {
     ...params,
-    target_conf: 1
   }
   const closeRet = await lightningService.closeChannel(closeRequest);
   if (withinfo) {

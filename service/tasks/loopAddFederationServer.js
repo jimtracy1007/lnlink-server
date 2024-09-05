@@ -52,7 +52,6 @@ const addFederationServer = async () => {
         logger.info(
           `✅ loopAddFederationServer~ isAddedFederationServer:true`
         );
-        return true;
       }
       // call syncUniverse
       console.log('------------------>call syncUniverse------------------>');
