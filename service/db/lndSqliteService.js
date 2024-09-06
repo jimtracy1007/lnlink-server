@@ -345,54 +345,64 @@ const getLnLinkUserListByPage = async ({
   type,
   onlyRuning,
   parent_pubkey,
+  search
 }) => {
   let filter = "where 1=1";
+  const params = [];
+
   if (type) {
-    filter += ` and account_type = ${type}`;
+    filter += ` and account_type = ?`;
+    params.push(type);
   }
   if (onlyRuning) {
-    filter += ` and expire_time > ${dayjs().unix()} and status = 1`;
+    filter += ` and expire_time > ? and status = 1`;
+    params.push(dayjs().unix());
   }
   if (parent_pubkey) {
-    filter += ` and parent_pubkey = '${parent_pubkey}'`;
+    filter += ` and parent_pubkey = ?`;
+    params.push(parent_pubkey);
   }
-  const count = await db.get(
-    `select count(*) as total from "lnlink_users" ${filter}`
-  );
+  if (search) {
+    filter += ` and (name like ? or social_id like ? or pubkey like ?)`;
+    const searchQuery = `%${search}%`;
+    params.push(searchQuery, searchQuery, searchQuery);
+  }
+
+  const countSql = `select count(*) as total from "lnlink_users" ${filter}`;
+  const count = await db.get(countSql, params);
+
   const sql = `
-            SELECT 
-            u.id,
-            u.name,
-            u.pubkey,
-            u.sk,
-            u.node_pubkey,
-            u.relay,
-            u.account_type,
-            u.social_id,
-            u.auth_limit,
-            u.permissions,
-            u.expire_time,
-            u.create_time,
-            u.status,
-            u.asset_id,
-          
-               (SELECT IFNULL(SUM(amount), 0) AS totalOutgoing
-                          FROM lnlink_transactions
-                          WHERE type = 'outgoing' AND status < 3 AND link_user_id = u.id) -
-               (SELECT IFNULL(SUM(amount), 0) AS totalIncoming
-                          FROM lnlink_transactions
-                          WHERE type = 'incoming' AND status = 1 AND link_user_id = u.id)
-             AS budget_spent
-        FROM 
-            lnlink_users u ${filter} limit ${pageSize} offset ${
-    (page - 1) * pageSize
-  }
-    `;
-  const list = await db.getAll(sql);
-  return {
-    total: count.total,
-    list: list,
-  };
+    SELECT 
+      u.id,
+      u.name,
+      u.pubkey,
+      u.sk,
+      u.node_pubkey,
+      u.relay,
+      u.account_type,
+      u.social_id,
+      u.auth_limit,
+      u.permissions,
+      u.expire_time,
+      u.create_time,
+      u.status,
+      u.asset_id,
+      (SELECT IFNULL(SUM(amount), 0) AS totalOutgoing
+        FROM lnlink_transactions
+        WHERE type = 'outgoing' AND status < 3 AND link_user_id = u.id) -
+      (SELECT IFNULL(SUM(amount), 0) AS totalIncoming
+        FROM lnlink_transactions
+        WHERE type = 'incoming' AND status = 1 AND link_user_id = u.id) AS budget_spent
+    FROM 
+      lnlink_users u
+    ${filter}
+    LIMIT ? OFFSET ?
+  `;
+
+  params.push(pageSize, (page - 1) * pageSize);
+  const users = await db.getAll(sql, params);
+
+  return { count: count.total, list: users };
 };
 
 const getAvailableUserSumAuthLimit = async (assetId, parentPubkey) => {

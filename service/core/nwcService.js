@@ -202,6 +202,7 @@ const getLnlinkUserList = async (args) => {
     type,
     only_runing = false,
     parent_pubkey,
+    search = "",
   } = args;
   const ret = await getLnLinkUserListByPage({
     page: page,
@@ -209,7 +210,17 @@ const getLnlinkUserList = async (args) => {
     type,
     onlyRuning: only_runing,
     parent_pubkey,
+    search
   });
+  //console.log('ret', ret)
+  const mapUserList = ret?.list?.map((item) => {
+    let temItem = { ...item }
+    if (item.account_type == NWC_ACCOUNT_TYPE.FLASH) {
+      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${process.env.OFFICAL_RELAY_URI}&secret=${item.sk}`
+    }
+    return temItem
+  });
+  ret.list = mapUserList
   const { total_auth_budget, budget_spent } = await statLnLinkUserData();
   return { ...ret, total_auth_budget, budget_spent };
 };
@@ -222,19 +233,29 @@ const updateLnlinkUserStatus = async (args) => {
     type,
     only_runing = false,
     parent_pubkey,
+    search = "",
   } = args;
   const updateRet = await updateLnlinkUser({ id, status });
   let ret = { success: updateRet == 1 };
-  const list = await getLnLinkUserListByPage({
+  const retList = await getLnLinkUserListByPage({
     page: page,
     pageSize,
     type,
     onlyRuning: only_runing,
     parent_pubkey,
+    search
   });
+  const mapUserList = retList?.list?.map((item) => {
+    let temItem = { ...item }
+    if (item.account_type == NWC_ACCOUNT_TYPE.FLASH) {
+      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${process.env.OFFICAL_RELAY_URI}&secret=${item.sk}`
+    }
+    return temItem
+  });
+  retList.list = mapUserList
   return {
     ...ret,
-    list,
+    ...retList,
   };
 };
 module.exports = {

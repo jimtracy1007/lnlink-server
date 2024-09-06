@@ -11,25 +11,24 @@ const WalletUnlocker = require('../walletUnlocker/index.js');
 
 
 const lnd = new LND({
-
-  host: '127.0.0.1:8444',
-  macaroonFilePath: '/Users/wjl/.polar/networks/3/volumes/litd/alice/lnd/data/chain/bitcoin/regtest/admin.macaroon',
-  certFilePath: '/Users/wjl/.polar/networks/3/volumes/litd/alice/lit/tls.cert'
+  host: '127.0.0.1:8443',
+  macaroonFilePath: '/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/docker/volumes/jim/lnd/data/chain/bitcoin/regtest/admin.macaroon',
+  certFilePath: '/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/docker/volumes/jim/lit/tls.cert'
 })
 
-const walletUnlocker = new WalletUnlocker({
+/* const walletUnlocker = new WalletUnlocker({
   host: '127.0.0.1:8444',
   certFilePath: '/Users/wjl/.polar/networks/3/volumes/litd/alice/lit/tls.cert'
-})
+}) */
 const lightningService = lnd.getLightningService();
-const walletStateService = walletUnlocker.getStateService()
-const walletUnlockService = walletUnlocker.getWalletUnlockerService()
+/* const walletStateService = walletUnlocker.getStateService()
+const walletUnlockService = walletUnlocker.getWalletUnlockerService() */
 const testLnd = async () => {
-  const state = await walletStateService.getState();
-  console.log("🚀 ~ testLnd ~ state:", state)
+  /*  const state = await walletStateService.getState();
+   console.log("🚀 ~ testLnd ~ state:", state) */
 
-  const listMacaroonIDsRet = await lightningService.listMacaroonIDs().catch(e => { });
-  console.log("🚀 ~ testLnd ~ listMacaroonIDsRet:", listMacaroonIDsRet)
+  /* const listMacaroonIDsRet = await lightningService.listMacaroonIDs()
+  console.log("🚀 ~ testLnd ~ listMacaroonIDsRet:", listMacaroonIDsRet) */
 
 
   /* const unlockRet = await walletUnlockService.changePassword({
@@ -190,21 +189,21 @@ const testLnd = async () => {
   })
   console.log("🚀 ~ testLnd ~ closeChannelRet:", closeChannelRet) */
 
-  /*  const retListPeers = await lightningService.listPeers({}).catch(e => {
-     console.log(e.message)
-   })
-   console.log("🚀 ~ testLnd ~ retListPeers:", retListPeers) */
+  const retListPeers = await lightningService.listPeers({}).catch(e => {
+    console.log(e.message)
+  })
+  console.log("🚀 ~ testLnd ~ retListPeers:", retListPeers)
 
-  /* const connectPeerRet = await lightningService.connectPeer({
+  const connectPeerRet = await lightningService.connectPeer({
     addr: {
-      pubkey: '0348995cc80da3e18517c7edcbef9ebe6a34c6fe6894e0c83aa79c62fd3a1881b0',
-      host: 'h6johmhafz5cdkumjjyfynvyjqa7v7reg5ifkh5c35f36or2jlf5qlyd.onion:9735'
+      pubkey: '030da9bba7e129efb448cf9ba94ee407aec06bbe7420f24bf77c84bdc8519713bf',
+      host: '54.92.19.81:9735'
     },
     perm: false
   }).catch(e => {
     console.log(e.message)
   })
-  console.log("🚀 ~ connectPeerRet ~ connectPeerRet:", connectPeerRet) */
+  console.log("🚀 ~ connectPeerRet ~ connectPeerRet:", connectPeerRet)
 
 
 

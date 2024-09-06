@@ -258,6 +258,7 @@ const nstOpenChannel = async (args) => {
     : process.env.NOSTR_NODE_NPUBKEY;
   //const HOST = host ? host : process.env.NOSTR_NODE_HOST
   const hadConnect = await isConnectPeer({ node_pubkey: NODE_PUBKEY });
+  console.log("🚀 ~ nstOpenChannel ~ hadConnect:", hadConnect)
   let ret;
   if (!hadConnect) {
     ret = {
@@ -276,7 +277,7 @@ const nstOpenChannel = async (args) => {
       request.fund_max = fund_max;
       request.local_funding_amount = "0";
     }
-    //logger.info('request', request);
+
     ret = await lightningService.openChannelSync(request);
     ret.isConnected = true;
     logger.info("openChannelSync ret--->", request, ret);
