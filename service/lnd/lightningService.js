@@ -293,6 +293,7 @@ const lightningService = (client) => {
     if (target_conf) {
       request.target_conf = target_conf
     }
+    request.force = !!force
     const call = client.closeChannel(request)
     return new Promise((resolve, reject) => {
       let ret = {
@@ -301,21 +302,30 @@ const lightningService = (client) => {
         data: null
       }
       call.on('data', function (response) {
+
         ret.data = convertBuffers(response)
+        if (response.update === 'close_instant') {
+          ret.code = 0
+          ret.message = 'success'
+          resolve(ret.data)
+        }
       })
       call.on('status', function (status) {
+        //console.log("🚀 ~ status:", status)
         if (status.code === 0) {
           ret.code = 0
           ret.message = 'success'
         }
       })
       call.on('error', function (err) {
+        //console.log("🚀 ~ err:", err.message)
         ret.code = err.code
         ret.message = err.message
         reject(err)
 
       })
       call.on('end', function () {
+        //console.log('end--->', 'close end--->')
         if (ret.code === 0) {
           resolve(ret.data)
         } else {
@@ -378,6 +388,19 @@ const lightningService = (client) => {
     //const request = convertHexObjToBase64Obj(openChannelRequest)
     return client.openChannel(openChannelRequest)
   }
+
+  const estimateFee = (estimateFeeRequest) => {
+    const request = convertHexObjToBase64Obj(estimateFeeRequest)
+    return new Promise((resolve, reject) => {
+      client.estimateFee(request, function (err, response) {
+        if (err) {
+          reject(err)
+        }
+        resolve(convertBuffers(response))
+      });
+    })
+  }
+
   /**
    * Retrieves information about pending channels.
    *
@@ -586,6 +609,7 @@ const lightningService = (client) => {
     walletBalance,
     listChannels,
     getChanInfo,
+    estimateFee,
     closeChannel,
     openChannel,
     openChannelSync,

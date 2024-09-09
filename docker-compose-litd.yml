@@ -34,6 +34,7 @@ services:
 
       - "--lnd-mode=integrated"
       - "--lnd.bitcoin.active"
+      - "--lnd.bitcoin.regtest"
       - "--lnd.bitcoin.node=bitcoind"
       - "--lnd.alias=${LND_ALIAS}"
       - "--lnd.tlsextradomain=${LIT_TLSEXTRADOMAIN}"
@@ -74,8 +75,8 @@ services:
       - "--autopilot.disable"
 
       - "--taproot-assets-mode=integrated"
-      - "--taproot-assets.rpclisten=0.0.0.0:10029"
-      - "--taproot-assets.restlisten=0.0.0.0:8089"
+      # - "--taproot-assets.rpclisten=0.0.0.0:10029"
+      # - "--taproot-assets.restlisten=0.0.0.0:8089"
       - "--taproot-assets.tlsextradomain=${TAPD_TLSEXTRADOMAIN}"
       - "--taproot-assets.tlsextraip=${TAPD_TLSEXTRAIP}"
       - "--taproot-assets.tlsextraip=127.0.0.1"
