@@ -177,7 +177,7 @@ const generateLnlink = async (args) => {
     social_id,
     auth_limit: format_auth_limit,
     permissions: JSON.stringify(permissions),
-    expire_time: EXPIRE_TIME_MAP[expire_time] || expire_time,
+    expire_time: expire_time,
     parent_pubkey,
   };
 
