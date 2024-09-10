@@ -97,7 +97,12 @@ const getOpenedChannelList = async () => {
       commit_fee: channel.commit_fee,
       commitment_type: channel.commitment_type,
       custom_channel_data: tempCustomChannelData,
+      zero_conf: channel.zero_conf,
+      zero_conf_confirmed_scid: channel.zero_conf_confirmed_scid,
     };
+    if (obj.zero_conf) {
+      obj.channel_id = channel.zero_conf_confirmed_scid
+    }
     return obj;
   });
   const channelList = list;
@@ -145,16 +150,18 @@ const getNSTChannelList = async () => {
   const channelPendingListRet = rets[1].value;
   const closedChannelList = rets[2].value;
 
-  const { pending_open_channels, pending_closing_channels, waiting_close_channels } = channelPendingListRet
+  const { pending_open_channels, pending_closing_channels, waiting_close_channels, pending_force_closing_channels } = channelPendingListRet
+  //console.log("🚀 ~ getNSTChannelList ~ waiting_close_channels:", waiting_close_channels)
 
   const mapPendingOpenChannels = pending_open_channels?.map(covertChannel);
   const mapPendingClosingChannels = pending_closing_channels?.map(covertChannel);
   const mapWaitingCloseChannels = waiting_close_channels?.map(covertChannel);
-
+  const mapPendingForceClosingChannels = pending_force_closing_channels?.map(covertChannel);
   const channelPendingList = {
     pending_open_channels: mapPendingOpenChannels,
     pending_closing_channels: mapPendingClosingChannels,
-    waiting_close_channels: mapWaitingCloseChannels
+    waiting_close_channels: mapWaitingCloseChannels,
+    pending_force_closing_channels: mapPendingForceClosingChannels
   }
 
   return {
@@ -251,13 +258,14 @@ const receive = async (args) => {
 };
 
 const nstOpenChannel = async (args) => {
-  const { node_pubkey, host, amount, sat_per_vbyte, fund_max, withinfo } = args;
+  const { node_pubkey, host, amount, sat_per_vbyte, fund_max, zero_conf_enable = true, withinfo } = args;
   const lightningService = getLightningService();
   const NODE_PUBKEY = node_pubkey
     ? node_pubkey
     : process.env.NOSTR_NODE_NPUBKEY;
   //const HOST = host ? host : process.env.NOSTR_NODE_HOST
   const hadConnect = await isConnectPeer({ node_pubkey: NODE_PUBKEY });
+  console.log("🚀 ~ nstOpenChannel ~ hadConnect:", hadConnect)
   let ret;
   if (!hadConnect) {
     ret = {
@@ -269,6 +277,12 @@ const nstOpenChannel = async (args) => {
       local_funding_amount: amount,
       min_confs: 1,
     };
+    if (zero_conf_enable) {
+      request.target_conf = 0
+      request.zero_conf = true
+      request.commitment_type = 3
+      request.push_sat = 100000
+    }
     if (sat_per_vbyte) {
       request.sat_per_vbyte = sat_per_vbyte;
     }
@@ -276,7 +290,7 @@ const nstOpenChannel = async (args) => {
       request.fund_max = fund_max;
       request.local_funding_amount = "0";
     }
-    //logger.info('request', request);
+    console.log('request--->', request)
     ret = await lightningService.openChannelSync(request);
     ret.isConnected = true;
     logger.info("openChannelSync ret--->", request, ret);
@@ -663,7 +677,24 @@ const nstSendCoins = async (args) => {
 const nstCloseChannel = async (args) => {
   const lightningService = getLightningService();
   const { withinfo, ...params } = args;
-  const closeRet = await lightningService.closeChannel(params);
+
+  const closeRequest = {
+    ...params,
+  }
+
+  /* const { address } = await lightningService.newAddress({ type: 4 })
+
+  const retEstimateFee = await lightningService.estimateFee({
+    AddrToAmount: {
+      [address]: 10000000
+    },
+    target_conf: 1
+  });
+
+  if (Number(closeRequest.sat_per_vbyte) < Number(retEstimateFee?.sat_per_vbyte)) {
+    closeRequest.sat_per_vbyte = retEstimateFee?.sat_per_vbyte
+  } */
+  const closeRet = await lightningService.closeChannel(closeRequest);
   if (withinfo) {
     const nodeinfo = await getNSTNodeInfo();
     closeRet.nodeInfo = nodeinfo;

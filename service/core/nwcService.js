@@ -57,12 +57,12 @@ const isEnoughBalance = async (assetId, formatAuthLimit, parent_pubkey) => {
     if (assetId === SATS_ID) {
       const satsChannels = listChannels.filter(
         (item) =>
-          item.active === true && item.commitmentType?.indexOf("TAPROOT") === -1
+          item.active === true && item.commitment_type?.indexOf("TAPROOT") === -1
       );
       channelsBalance = satsChannels.reduce((total, item) => {
         total = new Decimal(total)
-          .plus(item.localBalance)
-          .minus(item.localChanReserveSat)
+          .plus(item.local_balance)
+          .minus(item.local_chan_reserve_sat)
           .toNumber();
         return total;
       }, 0);
@@ -71,10 +71,10 @@ const isEnoughBalance = async (assetId, formatAuthLimit, parent_pubkey) => {
       const tprChannels = listChannels.map((item) => {
         if (item.active) {
           if (
-            item?.customChannelData?.assets?.[0]?.asset_utxo?.asset_genesis
+            item?.custom_channel_data?.assets?.[0]?.asset_utxo?.asset_genesis
               ?.asset_id === assetId
           ) {
-            const customChannel = item?.customChannelData?.assets?.[0];
+            const customChannel = item?.custom_channel_data?.assets?.[0];
             return {
               ...customChannel,
             };
@@ -177,7 +177,7 @@ const generateLnlink = async (args) => {
     social_id,
     auth_limit: format_auth_limit,
     permissions: JSON.stringify(permissions),
-    expire_time: EXPIRE_TIME_MAP[expire_time] || expire_time,
+    expire_time: expire_time,
     parent_pubkey,
   };
 
@@ -202,6 +202,7 @@ const getLnlinkUserList = async (args) => {
     type,
     only_runing = false,
     parent_pubkey,
+    search = "",
   } = args;
   const ret = await getLnLinkUserListByPage({
     page: page,
@@ -209,7 +210,17 @@ const getLnlinkUserList = async (args) => {
     type,
     onlyRuning: only_runing,
     parent_pubkey,
+    search
   });
+  //console.log('ret', ret)
+  const mapUserList = ret?.list?.map((item) => {
+    let temItem = { ...item }
+    if (item.account_type == NWC_ACCOUNT_TYPE.FLASH) {
+      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${process.env.OFFICAL_RELAY_URI}&secret=${item.sk}`
+    }
+    return temItem
+  });
+  ret.list = mapUserList
   const { total_auth_budget, budget_spent } = await statLnLinkUserData();
   return { ...ret, total_auth_budget, budget_spent };
 };
@@ -222,19 +233,29 @@ const updateLnlinkUserStatus = async (args) => {
     type,
     only_runing = false,
     parent_pubkey,
+    search = "",
   } = args;
   const updateRet = await updateLnlinkUser({ id, status });
   let ret = { success: updateRet == 1 };
-  const list = await getLnLinkUserListByPage({
+  const retList = await getLnLinkUserListByPage({
     page: page,
     pageSize,
     type,
     onlyRuning: only_runing,
     parent_pubkey,
+    search
   });
+  const mapUserList = retList?.list?.map((item) => {
+    let temItem = { ...item }
+    if (item.account_type == NWC_ACCOUNT_TYPE.FLASH) {
+      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${process.env.OFFICAL_RELAY_URI}&secret=${item.sk}`
+    }
+    return temItem
+  });
+  retList.list = mapUserList
   return {
     ...ret,
-    list,
+    ...retList,
   };
 };
 module.exports = {

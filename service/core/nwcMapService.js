@@ -13,7 +13,8 @@ const {
   updateTransactionByFilter,
   getAvailableUserSumAuthLimit,
 } = require("../db/lndSqliteService.js");
-const { getCacheNodeInfo } = require("./lndService.js");
+
+const { getCacheNodeInfo, getOpenedChannelList } = require("./lndService.js");
 const {
   addInvoice,
   sendPayment,
@@ -29,6 +30,7 @@ const {
 } = require("./nwcService.js");
 const Decimal = require("decimal.js");
 const dayjs = require("dayjs");
+const wrapperCache = require("../../utils/nodeCache.js");
 const combineResult = ({ result_type, result = {}, error }) => {
   const ret = {
     result_type,
@@ -69,12 +71,14 @@ const getBalance = async (lnlinkUser) => {
       lnlinkUser.pubkey
     );
     const tokenDecimal = await getAssetDecimal(lnlinkUser.asset_id);
+
     const balance = new Decimal(lnlinkUser.auth_limit)
       .minus(sumChildAuthLimit)
       .plus(incomingBalance)
       .minus(outgoingBalance)
       .toDecimalPlaces(tokenDecimal, Decimal.ROUND_DOWN)
       .toNumber();
+
 
     if (lnlinkUser?.asset_id !== SATS_ID) {
       const rpcListBalances = await listTprBalances({
@@ -96,25 +100,58 @@ const getBalance = async (lnlinkUser) => {
     throw new Error(e.message);
   }
 };
+
+
+const getBestOutgoingChainId = async (assetId) => {
+  console.log('assetId----->', assetId)
+  const channelList = await getOpenedChannelList();
+  if (assetId === SATS_ID) {
+    const filterChannelList = channelList.filter((item) => {
+      return item.commitment_type.indexOf('TAPROOT') === -1 && item.active === true
+    });
+    if (filterChannelList.length > 0) {
+      return filterChannelList.sort((a, b) => {
+        return Number(b.local_balance) - Number(a.local_balance)
+      })[0].channel_id
+    }
+  } else {
+
+    const filterChannelList = channelList.filter((item) => {
+      const itemAsset = item?.custom_channel_data?.assets?.[0];
+      //console.log('itemAsset--->', itemAsset)
+      return item.commitment_type.indexOf('TAPROOT') > -1 && item.active === true && itemAsset?.asset_utxo?.asset_genesis?.asset_id === assetId
+    });
+    console.log('filterChannelList--->', filterChannelList)
+    if (filterChannelList.length > 0) {
+      return filterChannelList.sort((a, b) => {
+        return Number(b.local_balance) - Number(a.local_balance)
+      })[0].channel_id
+    }
+  }
+}
+
+
 const nwcMethodMap = () => {
   return {
     get_info: async (params = {}) => {
       try {
         const { lnlinkUser } = params;
         const nodeInfo = await getCacheNodeInfo(false);
+
         const { outgoingBalance, balance, incomingBalance, assetName } =
           await getBalance(lnlinkUser);
+
         if (nodeInfo) {
           const rateRet =
             lnlinkUser.asset_id === SATS_ID
               ? 1
               : await queryRateTick({
-                  transaction_type: 1,
-                  subject_asset_id: lnlinkUser.asset_id,
-                  subject_asset_mount: 1,
-                }).catch((e) => {
-                  console.log("❌~ queryRateTick: ~ e", e.message);
-                });
+                transaction_type: 1,
+                subject_asset_id: lnlinkUser.asset_id,
+                subject_asset_mount: 1,
+              }).catch((e) => {
+                console.log("❌~ queryRateTick: ~ e", e.message);
+              });
 
           const decimal =
             lnlinkUser.asset_id === SATS_ID
@@ -146,6 +183,7 @@ const nwcMethodMap = () => {
               asset_id: lnlinkUser.asset_id,
               rate: rateRet?.success?.rate_tick?.rate,
               decimal: decimal,
+              node_state: wrapperCache.get('walletState')
             },
           };
 
@@ -283,6 +321,14 @@ const nwcMethodMap = () => {
         }
         const lightningService = getLightningService();
 
+        const outgoing_chan_id = await getBestOutgoingChainId(lnlinkUser?.asset_id).catch(e => {
+          console.log("❌~ getBestOutgoingChainId: ~ e", e.message);
+          return false
+        });
+        if (!outgoing_chan_id) {
+          throw new Error("There is no suitable channel available");
+        }
+
         const decodeInvoice = await lightningService.decodePayReq({
           pay_req: invoice,
         });
@@ -328,6 +374,7 @@ const nwcMethodMap = () => {
         const payment = await sendPayment({
           asset_id: lnlinkUser.asset_id,
           payment_request: invoice,
+          outgoing_chan_id: outgoing_chan_id,
         });
         if (!payment?.payment_result) {
           await updateTransactionByFilter({
@@ -495,7 +542,13 @@ const nwcMethodMap = () => {
             },
           });
         }
-
+        const outgoing_chan_id = await getBestOutgoingChainId(lnlinkUser?.asset_id).catch(e => {
+          console.log("❌~ getBestOutgoingChainId: ~ e", e.message);
+          return false
+        });
+        if (!outgoing_chan_id) {
+          throw new Error("There is no suitable channel available");
+        }
         const now = dayjs().unix();
 
         const addTransaction = {
@@ -516,9 +569,11 @@ const nwcMethodMap = () => {
 
         await insertTransaction(addTransaction);
 
+
         const payment = await lightningService.sendPaymentSync({
           payment_request: invoice,
           allow_self_payment: true,
+          outgoing_chan_id: Number(outgoing_chan_id),
         });
 
         // console.log("payment---->", payment);

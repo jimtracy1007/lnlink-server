@@ -17,7 +17,7 @@ const addFederationServer = async () => {
     const { taprootMacaroon } = getCacheMacaroon();
     const { originTaprootMacaroonPath } = getConfigFilePath();
     const isTaprootEnable = fs.existsSync(originTaprootMacaroonPath);
-    console.log("🚀 ~ addFederationServer ~ isTaprootEnable:", isTaprootEnable);
+    console.log("🚀 ~ addFederationServer ~ isTaprootEnable:", isTaprootEnable, !!taprootMacaroon);
     if (!taprootMacaroon || !isTaprootEnable) {
       logger.warn("Taproot macaroon is not initialized yet.");
       throw new Error("Taproot macaroon is not initialized yet");
@@ -36,7 +36,6 @@ const addFederationServer = async () => {
         logger.info(
           `✅ loopAddFederationServer~ isAddedFederationServer:${!!isAdded}`
         );
-        return true;
       } else {
         const addFederationServerRet = await universeService
           .addFederationServer({
@@ -48,19 +47,29 @@ const addFederationServer = async () => {
           })
           .catch((err) => {
             logger.error(`addFederationServerRet err :${err.message}`);
-            return false;
           });
 
         logger.info(
           `✅ loopAddFederationServer~ isAddedFederationServer:true`
         );
-        return true;
       }
+      // call syncUniverse
+      console.log('------------------>call syncUniverse------------------>');
+      const syncUniverseRet = await universeService
+        .syncUniverse({
+          universe_host: process.env.UNISERVE_SERVER_HOST,
+          sync_mode: 1
+        })
+        .catch((err) => {
+          logger.error(`syncUniverse err :${err.message}`);
+        });
+      logger.info(
+        `✅ loopAddFederationServer~ syncUniverseRet:${syncUniverseRet?.synced_universes?.length}`
+      );
 
     }
   } catch (e) {
     logger.error(`addFederationServer err : ${e.message}`);
-    return false;
   }
 };
 const loopAddFederationServer = async (taskControl) => {
@@ -70,11 +79,9 @@ const loopAddFederationServer = async (taskControl) => {
         `-> ✅ Task loopAddFederationServer at ${dayjs().format("YYYY-MM-DD HH:mm:ss")} `
       );
       if (!taskControl.isRunningServerActiveTasks) break;
+
+      await addFederationServer();
       await sleep(TASK_INTERVAL);
-      const isAdded = await addFederationServer();
-      if (isAdded) {
-        break;
-      }
     }
 
   } catch (e) {

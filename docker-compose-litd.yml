@@ -34,6 +34,7 @@ services:
 
       - "--lnd-mode=integrated"
       - "--lnd.bitcoin.active"
+      - "--lnd.bitcoin.regtest"
       - "--lnd.bitcoin.node=bitcoind"
       - "--lnd.bitcoin.regtest"
       - "--lnd.alias=${LND_ALIAS}"
