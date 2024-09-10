@@ -328,7 +328,7 @@ const nwcMethodMap = () => {
         if (!outgoing_chan_id) {
           throw new Error("There is no suitable channel available");
         }
-
+        console.log('outgoind_chan_id----->', outgoing_chan_id);
         const decodeInvoice = await lightningService.decodePayReq({
           pay_req: invoice,
         });
@@ -568,7 +568,6 @@ const nwcMethodMap = () => {
         };
 
         await insertTransaction(addTransaction);
-
 
         const payment = await lightningService.sendPaymentSync({
           payment_request: invoice,
@@ -831,6 +830,7 @@ const nwcMethodMap = () => {
           type,
           only_runing = false,
           lnlinkUser,
+          search = ""
         } = params;
         const retSubAccounts = await getLnlinkUserList({
           page: page,
@@ -838,6 +838,7 @@ const nwcMethodMap = () => {
           type,
           only_runing: only_runing,
           parent_pubkey: lnlinkUser.pubkey,
+          search
         });
         return combineResult({
           result_type: "list_flash_accounts",
@@ -862,6 +863,7 @@ const nwcMethodMap = () => {
           type,
           only_runing = false,
           lnlinkUser,
+          search = ""
         } = params;
         const retSubAccount = await updateLnlinkUserStatus({
           id,
@@ -871,6 +873,7 @@ const nwcMethodMap = () => {
           type,
           only_runing,
           parent_pubkey: lnlinkUser.pubkey,
+          search
         });
 
         return combineResult({
