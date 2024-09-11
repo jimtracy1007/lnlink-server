@@ -26,7 +26,7 @@ const {
 } = require("nostr-tools");
 const Logger = require("../../log4js.js");
 const dayjs = require("dayjs");
-const { default: Decimal } = require("decimal.js");
+const Decimal = require("decimal.js");
 const logger = new Logger("default");
 
 const getLnlinkInfo = async (args) => {
@@ -135,20 +135,21 @@ const isEnoughBalance = async (assetId, formatAuthLimit, parent_pubkey) => {
       });
 
       channelsBalance = tprChannels.reduce((total, item) => {
-        total = new Decimal(total).plus(item.local_balance).toNumber();
-        return total;
+        const sum_total = new Decimal(total).plus(item.local_balance).toNumber();
+        return sum_total;
       }, 0);
     }
     const n = new Decimal(usedAmount).plus(formatAuthLimit).toNumber();
     console.log(
       "🚀 ~ isEnoughBalance ~channelsBalance n---:",
       channelsBalance,
-      n
+      n,
+      new Decimal(channelsBalance).gt(n)
     );
-    if (new Decimal(channelsBalance).gt(n)) {
-      return true;
-    }
-    return false;
+    channelsBalance = channelsBalance * 0.95
+    //left 5% use to fee
+    return new Decimal(channelsBalance).gt(n)
+
   } else {
     const parent = await getLnlinkUser({
       pubkey: parent_pubkey,
@@ -164,12 +165,11 @@ const isEnoughBalance = async (assetId, formatAuthLimit, parent_pubkey) => {
       "🚀 ~ isEnoughBalance ~parent n---:",
       parent_pubkey,
       parentAuthLimit,
-      n
+      n,
+      new Decimal(parentAuthLimit).gt(n)
     );
-    if (new Decimal(parentAuthLimit).gt(n)) {
-      return true;
-    }
-    return false;
+    return new Decimal(parentAuthLimit).gt(n);
+
   }
 };
 
