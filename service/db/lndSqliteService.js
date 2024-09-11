@@ -277,6 +277,7 @@ const getTransactionsByFilter = async ({
   unpaid,
   addIndex,
   paymentHash,
+  invoice,
 }) => {
   let filter = "where 1=1";
   if (link_user_id) {
@@ -320,6 +321,9 @@ const getTransactionsByFilter = async ({
   }
   if (paymentHash) {
     filter += ` and payment_hash = '${paymentHash}'`;
+  }
+  if (invoice) {
+    filter += ` and invoice = '${invoice}'`;
   }
   filter += " ORDER BY create_at DESC ";
   const count = await db.get(

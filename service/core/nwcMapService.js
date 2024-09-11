@@ -319,6 +319,20 @@ const nwcMethodMap = () => {
             error: { code: "OTHER", message: "Invoice is required" },
           });
         }
+
+        // get transaction by payment_hash
+        const transaction = await getTransactionsByFilter({
+          invoice: invoice
+        });
+        if (transaction.list.length > 0) {
+          return combineResult({
+            result_type: "pay_taproot_invoice",
+            error: {
+              code: "PAYMENT_FAILED",
+              message: "Payment already exists.",
+            },
+          });
+        }
         const lightningService = getLightningService();
 
         const outgoing_chan_id = await getBestOutgoingChainId(lnlinkUser?.asset_id).catch(e => {
@@ -531,6 +545,22 @@ const nwcMethodMap = () => {
         const decodeInvoice = await lightningService.decodePayReq({
           pay_req: invoice,
         });
+
+        const invoicePaymentHash = decodeInvoice.payment_hash;
+        // get transaction by payment_hash
+        const transaction = await getTransactionsByFilter({
+          paymentHash: invoicePaymentHash,
+        });
+        console.log('transaction', transaction)
+        if (transaction.list.length > 0) {
+          return combineResult({
+            result_type: "pay_invoice",
+            error: {
+              code: "PAYMENT_FAILED",
+              message: "Payment already exists.",
+            },
+          });
+        }
 
         const invoiceAmount = decodeInvoice.num_satoshis;
         if (new Decimal(balance).lt(invoiceAmount)) {
