@@ -372,6 +372,7 @@ const getLnLinkUserListByPage = async ({
     params.push(searchQuery, searchQuery, searchQuery);
   }
 
+  filter += ' order by create_time desc';
   const countSql = `select count(*) as total from "lnlink_users" ${filter}`;
   const count = await db.get(countSql, params);
 
