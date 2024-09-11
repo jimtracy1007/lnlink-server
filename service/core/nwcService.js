@@ -144,11 +144,11 @@ const isEnoughBalance = async (assetId, formatAuthLimit, parent_pubkey) => {
       "🚀 ~ isEnoughBalance ~channelsBalance n---:",
       channelsBalance,
       n,
-      new Decimal(channelsBalance).gt(n)
+      new Decimal(channelsBalance).gte(n)
     );
-    channelsBalance = channelsBalance * 0.95
+    //channelsBalance = channelsBalance * 0.95
     //left 5% use to fee
-    return new Decimal(channelsBalance).gt(n)
+    return new Decimal(channelsBalance).gte(n)
 
   } else {
     const parent = await getLnlinkUser({
