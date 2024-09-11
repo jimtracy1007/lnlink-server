@@ -49,6 +49,55 @@ const getLnlinkInfo = async (args) => {
   };
 };
 
+const getNodeOwnerBalanceByAssetId = async (assetId) => {
+  const sumAuthLimit = await getAvailableUserSumAuthLimit(assetId);
+  const listChannels = await getOpenedChannelList();
+  if (assetId === SATS_ID) {
+    const satsChannels = listChannels.filter(
+      (item) =>
+        item.active === true && item.commitment_type?.indexOf("TAPROOT") === -1
+    );
+    const satsBalance = satsChannels.reduce((total, item) => {
+      const totalBalance = new Decimal(total)
+        .plus(item.local_balance)
+        .minus(item.local_chan_reserve_sat)
+        .toNumber();
+      return totalBalance;
+    }, 0);
+
+    return {
+      ownerBalance: new Decimal(sumAuthLimit).minus(satsBalance).toNumber(),
+    }
+  }
+
+  if (assetId !== SATS_ID) {
+    const tprChannels = listChannels.map((item) => {
+      if (item.active) {
+        if (
+          item?.custom_channel_data?.assets?.[0]?.asset_utxo?.asset_genesis
+            ?.asset_id === assetId
+        ) {
+          const customChannel = item?.custom_channel_data?.assets?.[0];
+          return {
+            ...customChannel,
+          };
+        }
+      }
+      return {
+        local_balance: 0,
+      };
+    });
+    const assetBalance = tprChannels.reduce((total, item) => {
+      total = new Decimal(total).plus(item.local_balance).toNumber();
+      return total;
+    }, 0);
+    return {
+      ownerBalance: new Decimal(sumAuthLimit).minus(assetBalance).toNumber(),
+    }
+  }
+
+}
+
 const isEnoughBalance = async (assetId, formatAuthLimit, parent_pubkey) => {
   if (!parent_pubkey) {
     let channelsBalance = 0;
@@ -60,11 +109,11 @@ const isEnoughBalance = async (assetId, formatAuthLimit, parent_pubkey) => {
           item.active === true && item.commitment_type?.indexOf("TAPROOT") === -1
       );
       channelsBalance = satsChannels.reduce((total, item) => {
-        total = new Decimal(total)
+        const totalBalance = new Decimal(total)
           .plus(item.local_balance)
           .minus(item.local_chan_reserve_sat)
           .toNumber();
-        return total;
+        return totalBalance;
       }, 0);
     }
     if (assetId !== SATS_ID) {

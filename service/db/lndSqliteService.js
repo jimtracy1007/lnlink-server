@@ -161,8 +161,8 @@ const insertLnlinkUser = async ({
   return ret?.changes || 0;
 };
 const statLnLinkUserData = async () => {
-  const totalAuthBudget = await db.get(
-    `select sum(auth_limit) as total from "lnlink_users" `
+  const totalAuthBudget = await db.getAll(
+    `select asset_id, sum(auth_limit) as total from "lnlink_users" group by asset_id`
   );
   const sql = `
     SELECT 
@@ -175,7 +175,7 @@ const statLnLinkUserData = async () => {
     `;
   const budgetSpendRet = await db.get(sql);
   return {
-    total_auth_budget: totalAuthBudget.total,
+    total_auth_budget: totalAuthBudget,
     budget_spent: budgetSpendRet?.totalSpentLimit,
   };
 };
@@ -411,8 +411,8 @@ const getLnLinkUserListByPage = async ({
 };
 
 const getAvailableUserSumAuthLimit = async (assetId, parentPubkey) => {
-  let sql = `select sum(auth_limit) as total from "lnlink_users" where asset_id = ? and expire_time > ?`;
-  const params = [assetId, dayjs().unix()];
+  let sql = `select sum(auth_limit) as total from "lnlink_users" where asset_id = ?`;
+  const params = [assetId];
   if (parentPubkey) {
     sql += ` and parent_pubkey = ?`;
     params.push(parentPubkey);
