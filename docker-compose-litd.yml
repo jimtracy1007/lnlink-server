@@ -80,7 +80,7 @@ services:
       - "--taproot-assets.tlsextradomain=${TAPD_TLSEXTRADOMAIN}"
       - "--taproot-assets.tlsextraip=${TAPD_TLSEXTRAIP}"
       - "--taproot-assets.tlsextraip=127.0.0.1"
-      - "--taproot-assets.universe.public-access=rw"
+      - "--taproot-assets.universe.public-access=r"
       - "--taproot-assets.universe.sync-all-assets"
       - "--taproot-assets.allow-public-uni-proof-courier"
       - "--taproot-assets.allow-public-stats"
