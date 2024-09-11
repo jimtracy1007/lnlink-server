@@ -13,10 +13,10 @@ services:
     expose:
       - "9735"
       - "8443"
-      - "8442"
+      # - "8442"
       - "10009"
-      - "10010"
-      - "10029"
+      # - "10010"
+      # - "10029"
     ports:
       - "${LIT_PORT_HTTPS}:8443"
       - "${LIT_PORT_LND}:10009"
@@ -34,7 +34,7 @@ services:
 
       - "--lnd-mode=integrated"
       - "--lnd.bitcoin.active"
-      - "--lnd.bitcoin.regtest"
+      - "--lnd.bitcoin.${LIT_NETWORK}"
       - "--lnd.bitcoin.node=bitcoind"
       - "--lnd.alias=${LND_ALIAS}"
       - "--lnd.tlsextradomain=${LIT_TLSEXTRADOMAIN}"
