@@ -130,6 +130,18 @@ const isConnectPeer = async ({ node_pubkey }) => {
     retListpeers?.peers?.findIndex((peer) => peer.pub_key === NODE_PUBKEY) > -1
   );
 };
+const getPayFeeLimit = async ({ invoice, fixedLimit = 100 }) => {
+  const lightningService = getLightningService();
+  const decodeInvoice = await lightningService.decodePayReq({
+    pay_req: invoice,
+  });
+  const invoiceAmount = decodeInvoice.num_satoshis;
+  const computedFee = parseInt(invoiceAmount * 0.01);
+  if (computedFee < fixedLimit) {
+    return fixedLimit
+  }
+  return computedFee
+}
 module.exports = {
   writeLNDConfig,
   getLNDConfigJson,
@@ -144,4 +156,5 @@ module.exports = {
   getTapchannelService,
   getPriceOracleService,
   isConnectPeer,
+  getPayFeeLimit,
 };
