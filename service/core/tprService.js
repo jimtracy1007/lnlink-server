@@ -372,8 +372,9 @@ const listAssets = withChecks(async (args = { page_index: 0, page_size: 10 }) =>
   const retListAsset = await universeService.assetRoots({
     offset: offset,
     limit: limit,
+    with_amounts_by_id: true
   });
-
+  //console.log('retListAsset', retListAsset)
   const universeRoots = retListAsset.universe_roots || [];
   const balances = await listTprBalances({ asset_id: true });
   const assetsList = Object.entries(universeRoots).map(async ([key, value], index) => {
