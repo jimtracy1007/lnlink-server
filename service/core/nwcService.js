@@ -268,6 +268,7 @@ const getLnlinkUserList = async (args) => {
     let temItem = { ...item }
     if (item.account_type == NWC_ACCOUNT_TYPE.FLASH) {
       temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${process.env.OFFICAL_RELAY_URI}&secret=${item.sk}`
+      temItem.flash_account_url = `${process.env.FLASH_SITE_BASE_URI}?lnlink=${temItem.connect_str}`
     }
     return temItem
   });
@@ -300,6 +301,7 @@ const updateLnlinkUserStatus = async (args) => {
     let temItem = { ...item }
     if (item.account_type == NWC_ACCOUNT_TYPE.FLASH) {
       temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${process.env.OFFICAL_RELAY_URI}&secret=${item.sk}`
+      temItem.flash_account_url = `${process.env.FLASH_SITE_BASE_URI}?lnlink=${temItem.connect_str}`
     }
     return temItem
   });
