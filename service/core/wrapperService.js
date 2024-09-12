@@ -121,7 +121,7 @@ const sendSocailCodeToOfficial = async (code) => {
   const npubAddress = lndConfig?.nodeAddr;
   const action = "follow1,follow2";
   const ret = await authValid({ npubAddress, code, action });
-  console.log("🚀 ~ sendSocailCodeToOfficial ~ ret:", ret?.data);
+  console.log("🚀 -------> sendSocailCodeToOfficial ~ ret:", ret?.data);
   return ret?.data;
 };
 const combinNWCErr = (method, code, msg) => {

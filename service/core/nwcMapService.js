@@ -76,10 +76,10 @@ const getBalance = async (lnlinkUser) => {
       .minus(sumChildAuthLimit)
       .plus(incomingBalance)
       .minus(outgoingBalance)
-      .toDecimalPlaces(tokenDecimal, Decimal.ROUND_DOWN)
+      .toDecimalPlaces(0, Decimal.ROUND_DOWN)
       .toNumber();
 
-
+    //console.log('--->balance-------', balance, lnlinkUser.auth_limit, sumChildAuthLimit, incomingBalance, outgoingBalance)
     if (lnlinkUser?.asset_id !== SATS_ID) {
       const rpcListBalances = await listTprBalances({
         asset_id: lnlinkUser.asset_id,
@@ -359,7 +359,7 @@ const nwcMethodMap = () => {
         const decimal = await getAssetDecimal(lnlinkUser.asset_id);
         const estimateAssetAmount = new Decimal(decodeInvoice.num_msat)
           .div(feeRate)
-          .toDecimalPlaces(decimal, Decimal.ROUND_DOWN)
+          .toDecimalPlaces(0, Decimal.ROUND_UP)
           .toNumber();
 
         const { balance } = await getBalance(lnlinkUser);
@@ -406,7 +406,7 @@ const nwcMethodMap = () => {
 
         const assetsAmount = new Decimal(paymentmSatsAmount)
           .div(bidPrice)
-          .toDecimalPlaces(decimal, Decimal.ROUND_DOWN)
+          .toDecimalPlaces(0, Decimal.ROUND_UP)
           .toNumber();
 
         if (payment?.payment_result?.status !== "SUCCEEDED") {
@@ -551,7 +551,7 @@ const nwcMethodMap = () => {
         const transaction = await getTransactionsByFilter({
           paymentHash: invoicePaymentHash,
         });
-        console.log('transaction', transaction)
+        //console.log('transaction', transaction)
         if (transaction.list.length > 0) {
           return combineResult({
             result_type: "pay_invoice",
@@ -736,7 +736,6 @@ const nwcMethodMap = () => {
           total = allTotal;
           return allList.map((item) => ({
             ...item,
-            amount: item.amount * 1000,
             amount_sats: item.amount,
             user_pubkey: lnlinkUser.pubkey,
           }));
