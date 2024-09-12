@@ -8,6 +8,7 @@ const {
   getUniverseService,
   getPriceOracleService,
   isConnectPeer,
+  getPayFeeLimit,
 } = require("../common/index.js");
 
 const { storeEnctryptTaprMacaroon, sleep } = require("../../utils/index.js");
@@ -320,23 +321,26 @@ const sendPayment = withChecks(async (args) => {
     throw new Error("Peer not connected");
   }
   const peerPubkey = Buffer.from(NODE_PUBKEY, "hex");
-
+  const fee_limit_sat = await getPayFeeLimit({ invoice: payment_request })
   const paymentRequest = {
     payment_request: payment_request,
     timeout_seconds: 60 * 2,
-    fee_limit_sat: 0,
+    fee_limit_sat: fee_limit_sat,
     allow_self_payment: true,
   }
+
   if (outgoing_chan_id) {
     //paymentRequest.outgoing_chan_ids = [Number(outgoing_chan_id)]
     paymentRequest.outgoing_chan_id = Number(outgoing_chan_id)
   }
+
   const sendParams = {
     asset_amount: decimalAmount,
     asset_id: Buffer.from(asset_id, "hex"),
     peer_pubkey: peerPubkey,
     payment_request: paymentRequest,
   };
+  console.log('paymentRequest------->>', sendParams)
   const retSendPayment = await tapChannelService.sendPayment(sendParams);
   return retSendPayment;
 });
