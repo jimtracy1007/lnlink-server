@@ -9,7 +9,7 @@ const request = axios.create({
 });
 
 const authValid = async ({ npubAddress, code, action }) => {
-    return request.post(`/twitter/check`, { npubAddress, code, action });
+    return request.post(`/twitter/check`, { npubAddress, code, action, redirectUri: `${process.env.REDIRECT_URI}flash-account` });
 }
 
 

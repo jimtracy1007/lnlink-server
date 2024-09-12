@@ -838,11 +838,11 @@ const nwcMethodMap = () => {
           asset_id: lnlinkUser.asset_id,
           parent_pubkey: lnlinkUser.pubkey,
         });
-        const { connectStr } = ret;
+        //const { connectStr } = ret;
         return combineResult({
           result_type: "create_flash_account",
           result: {
-            connect_str: connectStr,
+            ...ret
           },
         });
       } catch (e) {
