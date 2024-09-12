@@ -239,8 +239,10 @@ const generateLnlink = async (args) => {
     throw new Error("Get nwc error");
   } else {
     logger.info("insert new nwc success.");
+    const connect_str = `nostr+walletconnect://${p}?relay=${relay}&secret=${sk}`
     return {
-      connectStr: `nostr+walletconnect://${p}?relay=${relay}&secret=${sk}`,
+      connectStr: connect_str,
+      flash_account_url: `${process.env.FLASH_SITE_BASE_URI}?lnlink=${connect_str}`
     };
   }
 };

@@ -131,6 +131,7 @@ services:
       LNFI_NODE_API_BASE_URL: ${LNFI_NODE_API_BASE_URL}
       UNISERVE_SERVER_HOST: ${UNISERVE_SERVER_HOST}
       ORACLE_SERVER_HOST: ${ORACLE_SERVER_HOST}
+      FLASH_SITE_BASE_URI: ${FLASH_SITE_BASE_URI}
     stop_grace_period: 2m
     build:
       dockerfile: ./docker/Dockerfile-wrapper
