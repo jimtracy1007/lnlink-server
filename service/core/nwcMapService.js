@@ -4,6 +4,7 @@ const {
   INVOICE_STATUS,
   PAYMENT_STATUS,
   SATS_ID,
+  WHITE_PUBKEY_LIST
 } = require("../../constants/index.js");
 const {
   insertTransaction,
@@ -121,7 +122,7 @@ const getBestOutgoingChainId = async (assetId) => {
       //console.log('itemAsset--->', itemAsset)
       return item.commitment_type.indexOf('TAPROOT') > -1 && item.active === true && itemAsset?.asset_utxo?.asset_genesis?.asset_id === assetId
     });
-    console.log('filterChannelList--->', filterChannelList)
+    //console.log('filterChannelList--->', filterChannelList)
     if (filterChannelList.length > 0) {
       return filterChannelList.sort((a, b) => {
         return Number(b.local_balance) - Number(a.local_balance)
@@ -346,7 +347,13 @@ const nwcMethodMap = () => {
         const decodeInvoice = await lightningService.decodePayReq({
           pay_req: invoice,
         });
-
+        const destination = decodeInvoice.destination;
+        const NETWORK = process.env.NETWORK
+        const destinationPubkeys = WHITE_PUBKEY_LIST[NETWORK];
+        console.log("🚀 ~ pay_taproot_invoice: ~ destinationPubkeys:", destinationPubkeys)
+        if (destinationPubkeys.length > 0 && !destinationPubkeys.includes(destination)) {
+          throw new Error("Invoice is not supported.");
+        }
         const now = dayjs().unix();
         const invoiceAmount = decodeInvoice.num_satoshis;
 
@@ -545,7 +552,13 @@ const nwcMethodMap = () => {
         const decodeInvoice = await lightningService.decodePayReq({
           pay_req: invoice,
         });
-
+        const destination = decodeInvoice.destination;
+        const NETWORK = process.env.NETWORK
+        const destinationPubkeys = WHITE_PUBKEY_LIST[NETWORK];
+        console.log("🚀 ~ pay_invoice: ~ destinationPubkeys:", destinationPubkeys)
+        if (destinationPubkeys.length > 0 && !destinationPubkeys.includes(destination)) {
+          throw new Error("Invoice is not supported.");
+        }
         const invoicePaymentHash = decodeInvoice.payment_hash;
         // get transaction by payment_hash
         const transaction = await getTransactionsByFilter({

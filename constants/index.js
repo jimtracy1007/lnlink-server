@@ -121,6 +121,11 @@ const PAYMENT_STATUS = {
 
 const SATS_ID = "0x000000000000000000000000000000000000000";
 
+const WHITE_PUBKEY_LIST = {
+  mainnet: [process.env.NOSTR_NODE_NPUBKEY, '0320d150002052aa616e594bebb5e626299a5400cef7d68a4a7ad85f8d90b0e72c'],
+  regtest: []
+}
+
 module.exports = {
   ASSET_TYPE,
   CLIENT_TYPE,
@@ -136,4 +141,5 @@ module.exports = {
   INVOICE_STATUS,
   PAYMENT_STATUS,
   SATS_ID,
+  WHITE_PUBKEY_LIST,
 };
