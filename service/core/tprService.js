@@ -367,38 +367,69 @@ const queryRateTick = withChecks(async (args) => {
   return retQueryRateTick;
 });
 
-const listAssets = withChecks(async (args = { page_index: 0, page_size: 10 }) => {
+const listAssets = withChecks(async (args = { page_index: 0, page_size: 20 }) => {
   const { page_index, page_size } = args;
   const limit = page_size;
   const offset = page_index * page_size;
   const universeService = getUniverseService();
   const tprService = getTprService();
-  const retListAsset = await universeService.assetRoots({
-    offset: offset,
-    limit: limit,
-    with_amounts_by_id: true
-  });
-  //console.log('retListAsset', retListAsset)
-  const universeRoots = retListAsset.universe_roots || [];
+  const NETWORK = process.env.NETWORK
   const balances = await listTprBalances({ asset_id: true });
-  const assetsList = Object.entries(universeRoots).map(async ([key, value], index) => {
-    const assetId = value.id?.asset_id
-    const decimal = await getAssetDecimal(assetId)
-    return {
-      id: value.id?.asset_id,
-      asset_name: value?.asset_name,
-      // amount: value?.mssmt_root?.root_sum,
-      decimal: decimal,
-      balance: balances?.[assetId]?.balance || 0
-    }
-  })
-  const retAssetsList = await Promise.all(assetsList) || [];
-  const cacheAssetMate = wrapperCache.get("assetDecimal") || {};
-  retAssetsList.forEach((asset) => {
-    cacheAssetMate[asset.id] = asset.decimal
-  })
-  wrapperCache.set("assetDecimal", cacheAssetMate)
-  return retAssetsList;
+  if (NETWORK === "mainnet") {
+    const retListAsset = await universeService.queryAssetRoots({
+      id: {
+        asset_id: Buffer.from('0f929c417705fd4ad6fda742e107809367c7f5f10135cc6c5302bde3cb5982f1', 'hex')
+      }
+    }).catch(e => {
+      console.log('queryAssetRoots Error---->', e)
+    });
+    console.log('retListAsset---->', retListAsset.length)
+    const universeRoots = retListAsset.issuance_root || [];
+    const assetsList = [1].map(async (item, index) => {
+      const assetId = universeRoots.id?.asset_id
+      const decimal = await getAssetDecimal(assetId)
+      return {
+        id: universeRoots.id?.asset_id,
+        asset_name: universeRoots?.asset_name,
+        // amount: value?.mssmt_root?.root_sum,
+        decimal: decimal,
+        balance: balances?.[assetId]?.balance || 0
+      }
+    })
+    const retAssetsList = await Promise.all(assetsList) || [];
+    const cacheAssetMate = wrapperCache.get("assetDecimal") || {};
+    retAssetsList.forEach((asset) => {
+      cacheAssetMate[asset.id] = asset.decimal
+    })
+    wrapperCache.set("assetDecimal", cacheAssetMate)
+    return retAssetsList;
+  } else {
+    const retListAsset = await universeService.assetRoots({
+      offset: offset,
+      limit: limit,
+      with_amounts_by_id: true
+    });
+    const universeRoots = retListAsset.universe_roots || [];
+
+    const assetsList = Object.entries(universeRoots).map(async ([key, value], index) => {
+      const assetId = value.id?.asset_id
+      const decimal = await getAssetDecimal(assetId)
+      return {
+        id: value.id?.asset_id,
+        asset_name: value?.asset_name,
+        // amount: value?.mssmt_root?.root_sum,
+        decimal: decimal,
+        balance: balances?.[assetId]?.balance || 0
+      }
+    })
+    const retAssetsList = await Promise.all(assetsList) || [];
+    const cacheAssetMate = wrapperCache.get("assetDecimal") || {};
+    retAssetsList.forEach((asset) => {
+      cacheAssetMate[asset.id] = asset.decimal
+    })
+    wrapperCache.set("assetDecimal", cacheAssetMate)
+    return retAssetsList;
+  }
 });
 
 module.exports = {
