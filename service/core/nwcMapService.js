@@ -170,6 +170,7 @@ const nwcMethodMap = () => {
             nwc_user: {
               name: lnlinkUser.name,
               pubkey: lnlinkUser.pubkey,
+              official_pubkey: process.env.NOSTR_NODE_NPUBKEY,
               account_type: lnlinkUser.account_type,
               social_id: lnlinkUser.social_id,
               auth_limit: lnlinkUser.auth_limit,

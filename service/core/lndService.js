@@ -251,10 +251,12 @@ const send = async (args) => {
   return ret;
 };
 const receive = async (args) => {
-  const { memo, value } = args;
+  const { memo, value, event_id } = args;
+  console.log("🚀 ~ receive ~ eventId:", event_id)
   const lightningService = getLightningService();
-  const ret = await lightningService.addInvoice({ memo, value });
-  return ret;
+  const invoice = await lightningService.addInvoice({ memo, value });
+  //TODO addTransaction toDB
+  return invoice;
 };
 
 const nstOpenChannel = async (args) => {

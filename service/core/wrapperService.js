@@ -36,7 +36,7 @@ const { authValid } = require("../api/nwcService.js");
 const logger = new Logger("default");
 const { getReadOnlyAccountSk } = require("./lndService.js");
 // const pool = new SimplePool({ getTimeout: 20 * 1000 })
-const getReplyByMessage = async (message, subFrom) => {
+const getReplyByMessage = async (message, subFrom, eventId) => {
   const methodMap = lndMethodMap();
   if (message === "show command list") {
     const allCommandList = Object.keys(methodMap).map((item) => `lnd ${item}`);
@@ -98,8 +98,8 @@ const getReplyByMessage = async (message, subFrom) => {
     return `Missing parameters, Example: ${methodName} ${argStr}`;
   }
   let error = null;
-
-  const callRet = await willExecMethod.method(paramsObj).catch((e) => {
+  const callParams = { ...paramsObj, event_id: eventId };
+  const callRet = await willExecMethod.method(callParams).catch((e) => {
     console.error("❌ ~ getGRPCMessage ~ e.message:", e.message);
     error = e.message;
   });
@@ -281,7 +281,7 @@ const parseEvent = async (event, sk) => {
       }
       const replayTo = replayProxyAddr ? replayProxyAddr : subFrom;
       const content = decryptContent;
-      const retMsg = await getReplyByMessage(content, subFrom);
+      const retMsg = await getReplyByMessage(content, subFrom, event.eventId);
       if (retMsg) {
         const replayEvent = await execSendMessage({
           message: retMsg,
