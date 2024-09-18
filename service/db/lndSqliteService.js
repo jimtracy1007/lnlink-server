@@ -141,24 +141,31 @@ const insertLnlinkUser = async ({
   expire_time,
   parent_pubkey = null,
 }) => {
-  const ret = await db.insert(
-    'insert into "lnlink_users" (name,pubkey, sk,node_pubkey,relay,account_type,social_id,auth_limit,permissions,expire_time,asset_id,parent_pubkey) values (?,?,?,?,?,?,?,?,?,?,?,?)',
-    [
-      name,
-      pubkey,
-      sk,
-      node_pubkey,
-      relay,
-      account_type,
-      social_id,
-      auth_limit,
-      permissions,
-      expire_time,
-      asset_id,
-      parent_pubkey,
-    ]
-  );
-  return ret?.changes || 0;
+  const isExist = await getLnlinkUser({
+    pubkey,
+    include_expired: true
+  })
+  if (!isExist) {
+    const ret = await db.insert(
+      'insert into "lnlink_users" (name,pubkey, sk,node_pubkey,relay,account_type,social_id,auth_limit,permissions,expire_time,asset_id,parent_pubkey) values (?,?,?,?,?,?,?,?,?,?,?,?)',
+      [
+        name,
+        pubkey,
+        sk,
+        node_pubkey,
+        relay,
+        account_type,
+        social_id,
+        auth_limit,
+        permissions,
+        expire_time,
+        asset_id,
+        parent_pubkey,
+      ]
+    );
+    return ret?.changes || 0;
+  }
+  return 0
 };
 const statLnLinkUserData = async () => {
   const totalAuthBudget = await db.getAll(
@@ -354,7 +361,7 @@ const getLnLinkUserListByPage = async ({
   parent_pubkey,
   search
 }) => {
-  let filter = "where 1=1";
+  let filter = "where 1=1 and account_type!=0";
   const params = [];
 
   if (type) {
@@ -485,6 +492,12 @@ const updateFundingChannel = async ({
   return ret?.changes || 0;
 };
 
+const insertLnLinkOrder = async ({ transaction_id, user_id }) => {
+  const sql = `insert into "lnlink_orders" (transaction_id,user_id) values (?,?)`;
+  const ret = await db.insert(sql, [transaction_id, user_id]);
+  return ret?.changes || 0;
+};
+
 module.exports = {
   insertEvent,
   updateEvent,
@@ -506,4 +519,5 @@ module.exports = {
   getMinOpendInvoiveIndex,
   getAvailableUserSumAuthLimit,
   getTotalAuthLimitByParent,
+  insertLnLinkOrder
 };

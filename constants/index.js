@@ -88,6 +88,8 @@ const FUNDING_CHANNEL_STATUS = {
 const NWC_ACCOUNT_TYPE = {
   NORMAL: 1,
   FLASH: 2,
+  FLASH_REGISTER: 3,
+  OWNER: 4
 };
 const EXPIRE_TIME_MAP = {
   "1w": dayjs().unix() + 7 * 24 * 60 * 60,
@@ -125,6 +127,7 @@ const WHITE_PUBKEY_LIST = {
   mainnet: [process.env.NOSTR_NODE_NPUBKEY, '0320d150002052aa616e594bebb5e626299a5400cef7d68a4a7ad85f8d90b0e72c'],
   regtest: []
 }
+
 
 module.exports = {
   ASSET_TYPE,

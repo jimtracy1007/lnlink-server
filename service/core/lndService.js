@@ -34,9 +34,9 @@ const {
   execSendMessageAndReturn,
   relays,
 } = require("../../utils/nostrPool.js");
-const { WALLET_STATE_CODE } = require("../../constants/index.js");
+const { WALLET_STATE_CODE, NWC_ACCOUNT_TYPE } = require("../../constants/index.js");
 const packageJSON = require("../../package.json");
-const { insertNWC, getPendingChannel } = require("../db/lndSqliteService.js");
+const { insertNWC, getPendingChannel, insertLnlinkUser } = require("../db/lndSqliteService.js");
 const wrapperEvent = require("../../utils/wrapperEvent.js");
 const wrapperCache = require("../../utils/nodeCache.js");
 const {
@@ -45,6 +45,7 @@ const {
 } = require("./tprService.js");
 
 const { getTransactions } = require('./lndDbService.js')
+const { getFlashAccountRegiter } = require('../../utils/lnlink.js')
 const exec = require("child_process").exec;
 const Logger = require("../../log4js.js");
 const logger = new Logger("default");
@@ -474,7 +475,36 @@ const callRegiste = async () => {
   }).catch((e) => {
     logger.info(`❌resite err,${e.message}`);
   });
-  console.log("🚀 ~ callRegiste ~ registerRet:", registerRet);
+  const flashResiter = getFlashAccountRegiter();
+  const insertFlashRegister = await insertLnlinkUser({
+    name: 'flash_register',
+    pubkey: flashResiter.pk,
+    sk: flashResiter.sk,
+    node_pubkey: nip19.decode(user.nodeAddr).data,
+    relay: user.relayUri,
+    asset_id: null,
+    account_type: NWC_ACCOUNT_TYPE.FLASH_REGISTER,
+    social_id: null,
+    auth_limit: Number.MAX_SAFE_INTEGER,
+    permissions: JSON.stringify([]),
+    expire_time: Number.MAX_SAFE_INTEGER,
+    parent_pubkey: null,
+  })
+  const insertOwner = await insertLnlinkUser({
+    name: name,
+    pubkey: nip19.decode(owner).data,
+    sk: null,
+    node_pubkey: nip19.decode(user.nodeAddr).data,
+    relay: user.relayUri,
+    asset_id: null,
+    account_type: NWC_ACCOUNT_TYPE.OWNER,
+    social_id: null,
+    auth_limit: Number.MAX_SAFE_INTEGER,
+    permissions: JSON.stringify([]),
+    expire_time: Number.MAX_SAFE_INTEGER,
+    parent_pubkey: null,
+  })
+  console.log("🚀 ~ callRegiste ~ registerRet:", registerRet, insertFlashRegister, insertOwner);
   if (registerRet?.code === 0) {
     if (!user.registe) {
       user.registe = true;

@@ -31,6 +31,7 @@ const listenerInvoice = async (taskControl) => {
         await updateTransactionByFilter(updateParams).catch((e) => {
           console.log("updateTransactionByFilter error:", e.message);
         });
+        // 判断发票是否支付成功,如果支付成功且关联用户类型为flash_register,则为该用户创建flash_account,并插入lnlink_orders表.
       });
       invoiceStream.on("status", async (status) => {
         console.log("status--->:", status);

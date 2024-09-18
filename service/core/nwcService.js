@@ -20,7 +20,6 @@ const { getOpenedChannelList } = require("./lndService.js");
 const { getAssetDecimal } = require("./tprService.js");
 const {
   nip19,
-  generateSecretKey,
   getPublicKey,
   generatePrivateKey,
 } = require("nostr-tools");
@@ -66,7 +65,7 @@ const getNodeOwnerBalanceByAssetId = async (assetId) => {
     }, 0);
 
     return {
-      ownerBalance: new Decimal(sumAuthLimit).minus(satsBalance).toNumber(),
+      ownerBalance: new Decimal(satsBalance).minus(sumAuthLimit).toNumber(),
     }
   }
 
@@ -92,7 +91,7 @@ const getNodeOwnerBalanceByAssetId = async (assetId) => {
       return total;
     }, 0);
     return {
-      ownerBalance: new Decimal(sumAuthLimit).minus(assetBalance).toNumber(),
+      ownerBalance: new Decimal(assetBalance).minus(sumAuthLimit).toNumber(),
     }
   }
 
@@ -316,4 +315,5 @@ module.exports = {
   getLnlinkInfo,
   getLnlinkUserList,
   updateLnlinkUserStatus,
+  getNodeOwnerBalanceByAssetId
 };

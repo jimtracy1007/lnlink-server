@@ -100,6 +100,14 @@ const initWrapperDb = () => {
   );
     `;
 
+  const sql_create_table_lnlink_orders = `
+    CREATE TABLE IF NOT EXISTS lnlink_orders (
+	      id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+	      transaction_id INTEGER,
+	      user_id INTEGER,
+	      create_at INTEGER null default (strftime('%s', 'now'))
+  );
+    `;
   db.run(sql_create_table_events, function (err) {
     if (err) {
       return console.error(err.message);
@@ -142,6 +150,13 @@ const initWrapperDb = () => {
       return console.error(err.message);
     }
     console.log('Table "lnlink_transactions" created successfully');
+  });
+
+  db.run(sql_create_table_lnlink_orders, function (err) {
+    if (err) {
+      return console.error(err.message);
+    }
+    console.log('Table "lnlink_orders" created successfully');
   });
   db.close((err) => {
     if (err) {

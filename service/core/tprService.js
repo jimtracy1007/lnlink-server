@@ -9,28 +9,16 @@ const {
   getPriceOracleService,
   isConnectPeer,
   getPayFeeLimit,
+  getLNDConfigJson,
+  withChecks
 } = require("../common/index.js");
-
+const dayjs = require("dayjs");
 const { storeEnctryptTaprMacaroon, sleep } = require("../../utils/index.js");
-const { WALLET_STATE_CODE, SATS_ID } = require("../../constants/index.js");
+const { WALLET_STATE_CODE, SATS_ID, INVOICE_STATUS } = require("../../constants/index.js");
 const Decimal = require("decimal.js");
 const wrapperCache = require("../../utils/nodeCache.js");
-const withChecks =
-  (fn) =>
-    async (...args) => {
-      const checkTprEnabledRet = await checkTprEnabled();
-      const checkStateRet = await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE);
-      if (checkTprEnabledRet && checkStateRet) {
-        return await fn(...args);
-      } else {
-        if (!checkTprEnabledRet) {
-          throw new Error("TaprootAssets not enabled");
-        }
-        if (!checkStateRet) {
-          throw new Error("Wallet state is not active");
-        }
-      }
-    };
+const { getLnlinkUser, insertTransaction } = require("../db/lndSqliteService.js");
+const { nip19 } = require("nostr-tools");
 
 const syncUniverse = withChecks(async (args) => {
   const { universe_host, sync_mode = 1, sync_targets } = args;
@@ -251,9 +239,17 @@ const addInvoice = withChecks(async (args) => {
     asset_id,
     description = "",
     description_hash = "",
-    expiry = 60 * 5, //24h
+    expiry = 60 * 5, //5min
+    lnlinkUser,
+    event_id
   } = args;
   const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY;
+  const configInfo = getLNDConfigJson()
+  const ownerPubkey = nip19.decode(configInfo.owner).data
+  const owner = await getLnlinkUser({
+    pubkey: ownerPubkey
+  })
+  const linkUserId = lnlinkUser.id
   if (!NODE_PUBKEY) {
     throw new Error("NODE_PUBKEY is not set");
   }
@@ -289,7 +285,7 @@ const addInvoice = withChecks(async (args) => {
     },
   });
 
-  const retAddInvoice = await tapChannelService.addInvoice({
+  const invoice = await tapChannelService.addInvoice({
     asset_amount: decimalAmount,
     asset_id: Buffer.from(asset_id, "hex"),
     peer_pubkey: peerPubkey,
@@ -301,7 +297,27 @@ const addInvoice = withChecks(async (args) => {
         : undefined,
     },
   });
-  return retAddInvoice;
+  const now = dayjs().unix();
+  const transaction = {
+    event_id: event_id,
+    amount: decimalAmount,
+    type: "incoming",
+    invoice: invoice?.invoice_result?.payment_request,
+    payment_hash: null,
+    create_at: null,
+    expire_at: null,
+    status: INVOICE_STATUS.OPEN,
+    link_user_id: linkUserId,
+    description: null,
+    description_hash: null,
+    preimage: null,
+    fees_paid: null,
+    settled_at: null,
+    add_index: invoice?.invoice_result?.add_index,
+  };
+  await insertTransaction(transaction);
+
+  return invoice;
 });
 
 const sendPayment = withChecks(async (args) => {

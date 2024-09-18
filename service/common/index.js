@@ -142,6 +142,34 @@ const getPayFeeLimit = async ({ invoice, fixedLimit = 100 }) => {
   }
   return computedFee
 }
+const combineResult = ({ result_type, result = {}, error }) => {
+  const ret = {
+    result_type,
+  };
+  if (error) {
+    ret.error = error;
+  } else {
+    ret.result = result;
+  }
+  return ret;
+};
+
+const withChecks =
+  (fn) =>
+    async (...args) => {
+      const checkTprEnabledRet = await checkTprEnabled();
+      const checkStateRet = await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE);
+      if (checkTprEnabledRet && checkStateRet) {
+        return await fn(...args);
+      } else {
+        if (!checkTprEnabledRet) {
+          throw new Error("TaprootAssets not enabled");
+        }
+        if (!checkStateRet) {
+          throw new Error("Wallet state is not active");
+        }
+      }
+    };
 module.exports = {
   writeLNDConfig,
   getLNDConfigJson,
@@ -157,4 +185,6 @@ module.exports = {
   getPriceOracleService,
   isConnectPeer,
   getPayFeeLimit,
+  combineResult,
+  withChecks
 };

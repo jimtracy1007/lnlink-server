@@ -1,4 +1,4 @@
-const { getLightningService } = require("../common/index");
+const { getLightningService, combineResult } = require("../common/index");
 const {
   NWC_PERMISSIONS,
   INVOICE_STATUS,
@@ -32,17 +32,7 @@ const {
 const Decimal = require("decimal.js");
 const dayjs = require("dayjs");
 const wrapperCache = require("../../utils/nodeCache.js");
-const combineResult = ({ result_type, result = {}, error }) => {
-  const ret = {
-    result_type,
-  };
-  if (error) {
-    ret.error = error;
-  } else {
-    ret.result = result;
-  }
-  return ret;
-};
+
 
 const getBalance = async (lnlinkUser) => {
   try {
@@ -247,7 +237,7 @@ const nwcMethodMap = () => {
     make_taproot_invoice: async (params = {}) => {
       try {
         const {
-          eventId,
+          event_id,
           amount,
           description,
           description_hash,
@@ -269,36 +259,18 @@ const nwcMethodMap = () => {
           });
         }
         const decimal = await getAssetDecimal(asset_id);
-        const decimalAmount = new Decimal(amount).mul(10 ** decimal).toNumber();
-
+        //const decimalAmount = new Decimal(amount).mul(10 ** decimal).toNumber();
         const invoice = await addInvoice({
           asset_amount: amount,
           asset_id: asset_id,
           description: description,
           description_hash: description_hash,
           expiry: expiry,
+          event_id: event_id,
+          lnlinkUser: lnlinkUser,
         });
 
         if (invoice) {
-          const now = dayjs().unix();
-          const transaction = {
-            event_id: eventId,
-            amount: decimalAmount,
-            type: "incoming",
-            invoice: invoice?.invoice_result?.payment_request,
-            payment_hash: null,
-            create_at: null,
-            expire_at: null,
-            status: INVOICE_STATUS.OPEN,
-            link_user_id: lnlinkUser.id,
-            description: null,
-            description_hash: null,
-            preimage: null,
-            fees_paid: null,
-            settled_at: null,
-            add_index: invoice?.invoice_result?.add_index,
-          };
-          await insertTransaction(transaction);
           return combineResult({
             result_type: "make_taproot_invoice",
             result: { invoice: invoice?.invoice_result?.payment_request },
@@ -312,7 +284,7 @@ const nwcMethodMap = () => {
       }
     },
     pay_taproot_invoice: async (params = {}) => {
-      const { invoice, eventId, lnlinkUser } = params;
+      const { invoice, event_id, lnlinkUser } = params;
       let tempPaymentHash = "";
       try {
         if (!invoice) {
@@ -375,7 +347,7 @@ const nwcMethodMap = () => {
           throw new Error("Insufficient balance.");
         }
         const addTransaction = {
-          event_id: eventId,
+          event_id: event_id,
           amount: estimateAssetAmount,
           type: "outgoing",
           invoice: invoice,
@@ -443,7 +415,7 @@ const nwcMethodMap = () => {
 
           console.log("retPayment?.status", retPayment?.status);
           const transaction = {
-            event_id: eventId,
+            event_id: event_id,
             amount: assetsAmount,
             type: "outgoing",
             invoice: invoice,
@@ -493,7 +465,7 @@ const nwcMethodMap = () => {
     },
     make_invoice: async (params = {}) => {
       try {
-        const { amount, eventId, lnlinkUser } = params;
+        const { amount, event_id, lnlinkUser } = params;
         if (!amount) {
           return combineResult({
             result_type: "make_invoice",
@@ -510,7 +482,7 @@ const nwcMethodMap = () => {
         if (invoice) {
           const now = dayjs().unix();
           const transaction = {
-            event_id: eventId,
+            event_id: event_id,
             amount: new Decimal(amount).div(1000).toNumber(),
             type: "incoming",
             invoice: invoice.payment_request,
@@ -540,7 +512,7 @@ const nwcMethodMap = () => {
       }
     },
     pay_invoice: async (params = {}) => {
-      const { invoice, eventId, lnlinkUser } = params;
+      const { invoice, event_id, lnlinkUser } = params;
       try {
         if (!invoice) {
           return combineResult({
@@ -596,7 +568,7 @@ const nwcMethodMap = () => {
         const now = dayjs().unix();
 
         const addTransaction = {
-          event_id: eventId,
+          event_id: event_id,
           amount: Number(invoiceAmount),
           type: "outgoing",
           invoice: invoice,
@@ -638,7 +610,7 @@ const nwcMethodMap = () => {
           );
           //console.log("retPayment", retPayment);
           const transaction = {
-            event_id: eventId,
+            event_id: event_id,
             amount: retPayment?.value_msat ? retPayment?.value_msat / 1000 : 0,
             type: "outgoing",
             invoice: invoice,
