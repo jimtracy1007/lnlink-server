@@ -27,6 +27,7 @@ const {
   nstSignMessage,
   nstVerifyMessage,
   bakeLoopMacaroon,
+  nstGetTransactions
 } = require("./lndService.js");
 // taprootassets
 const {
@@ -50,6 +51,7 @@ const {
   getLnlinkUserList,
   updateLnlinkUserStatus,
 } = require("./nwcService.js");
+
 
 const checkWallet = async () => {
   const { walletStateService } = getWalletService();
@@ -568,6 +570,13 @@ const lndMethodMap = () => {
         method: updateLnlinkUserStatus,
         argNames: ["id", "status"],
         readonly: false,
+      };
+    },
+    nstgettransactions: async () => {
+      return {
+        method: nstGetTransactions,
+        argNames: [],
+        readonly: true,
       };
     },
   };

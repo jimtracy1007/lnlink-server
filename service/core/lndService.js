@@ -43,6 +43,8 @@ const {
   listAssets: listTprAssets,
   listTprBalances,
 } = require("./tprService.js");
+
+const { getTransactions } = require('./lndDbService.js')
 const exec = require("child_process").exec;
 const Logger = require("../../log4js.js");
 const logger = new Logger("default");
@@ -973,6 +975,11 @@ const nstVerifyMessage = async (args) => {
   return ret;
 };
 
+const nstGetTransactions = async (args) => {
+  const { network, type, page_index, page_size } = args
+  return await getTransactions({ network, type, page_index, page_size })
+}
+
 module.exports = {
   getWalletState,
   send,
@@ -1009,4 +1016,5 @@ module.exports = {
   getCacheNodeInfo,
   listTprAssets,
   getReadOnlyAccountSk,
+  nstGetTransactions
 };

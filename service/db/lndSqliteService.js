@@ -289,32 +289,32 @@ const getTransactionsByFilter = async ({
   if (status === undefined) {
     if (unpaid) {
       if (type === "incoming") {
-        filter += ` and status <= ${INVOICE_STATUS.ACCEPTED}`;
+        filter += ` and lt.status <= ${INVOICE_STATUS.ACCEPTED}`;
       }
       if (type === "outgoing") {
-        filter += ` and status <= ${PAYMENT_STATUS.INITIATED}`;
+        filter += ` and lt.status <= ${PAYMENT_STATUS.INITIATED}`;
       }
     } else {
       if (type === "incoming") {
-        filter += ` and status = ${INVOICE_STATUS.SETTLED}`;
+        filter += ` and lt.status = ${INVOICE_STATUS.SETTLED}`;
       }
       if (type === "outgoing") {
-        filter += ` and status = ${PAYMENT_STATUS.SUCCEEDED}`;
+        filter += ` and lt.status = ${PAYMENT_STATUS.SUCCEEDED}`;
       }
     }
   } else {
     if (type === "incoming") {
-      filter += ` and status = ${status}`;
+      filter += ` and lt.status = ${status}`;
     } else {
-      filter += ` and status = ${status}`;
+      filter += ` and lt.status = ${status}`;
     }
   }
 
   if (from) {
-    filter += ` and create_at >= ${from}`;
+    filter += ` and lt.create_at >= ${from}`;
   }
   if (until) {
-    filter += ` and create_at <= ${until}`;
+    filter += ` and lt.create_at <= ${until}`;
   }
   if (addIndex) {
     filter += ` and add_index = ${addIndex}`;
@@ -325,16 +325,19 @@ const getTransactionsByFilter = async ({
   if (invoice) {
     filter += ` and invoice = '${invoice}'`;
   }
-  filter += " ORDER BY create_at DESC ";
-  const count = await db.get(
-    `select count(*) as total,link_user_id,"type",status,create_at from "lnlink_transactions" ${filter}`
-  );
+  filter += " ORDER BY lt.create_at DESC ";
+
   if (limit) {
     filter += ` limit ${limit} offset ${offset}`;
   }
-  const sql = `select id,event_id,amount,"type",invoice,payment_hash,create_at,expire_at,settled_at, status,link_user_id,add_index from "lnlink_transactions" ${filter} `;
+  const sql = `select lt.id,event_id,amount,"type",invoice,payment_hash,lt.create_at,lt.expire_at,lt.settled_at, lt.status,link_user_id,add_index,lu.pubkey,lu.asset_id from "lnlink_transactions" lt left join "lnlink_users" lu on lt.link_user_id = lu.id ${filter} `;
   const list = await db.getAll(sql);
 
+  const sqlStat = `select count(*) as total,link_user_id,"type",lt.status,lt.create_at from "lnlink_transactions" lt left join "lnlink_users" lu on lt.link_user_id = lu.id ${filter}`
+
+  const count = await db.get(
+    sqlStat
+  );
   return { list, total: count.total };
 };
 const getMinOpendInvoiveIndex = async () => {
