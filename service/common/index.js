@@ -170,6 +170,8 @@ const withChecks =
         }
       }
     };
+
+
 module.exports = {
   writeLNDConfig,
   getLNDConfigJson,

@@ -1,10 +1,51 @@
 const { getLightningService, getWalletState } = require("../common/index");
-const { WALLET_STATE_CODE, INVOICE_STATUS } = require("../../constants/index");
+const { WALLET_STATE_CODE, INVOICE_STATUS, NWC_ACCOUNT_TYPE, NWC_PERMISSIONS } = require("../../constants/index");
 const { sleep, getCacheMacaroon } = require("../../utils");
-const { updateTransactionByFilter } = require("../db/lndSqliteService");
+const { updateTransactionByFilter, getTransactionUser, insertLnLinkOrder, getLnlinkUser } = require("../db/lndSqliteService");
+const { getBuyFlashAccountAssetId } = require('../core/buyFlashAccountService.js')
+const { generateLnlink } = require('../core/nwcService')
 const Logger = require("../../log4js.js");
 const logger = new Logger("default");
 const dayjs = require("dayjs");
+
+const createFlashAccountForUser = async (invoice) => {
+  // 判断发票是否支付成功,如果支付成功且关联用户类型为flash_register,则为该用户创建flash_account,并插入lnlink_orders表.
+  try {
+    const transactionUser = await getTransactionUser({ invoice: invoice.payment_request });
+    if (!transactionUser) {
+      console.log('transactionID, add_index:', invoice.add_index)
+    } else {
+      if (transactionUser.status === INVOICE_STATUS.SETTLED && transactionUser.account_type === NWC_ACCOUNT_TYPE.FLASH_REGISTER) {
+        const amount = transactionUser.amount;
+        const asset_id = await getBuyFlashAccountAssetId();
+        const memoSocialIdAndName = JSON.parse(invoice.memo);
+        const { pubkey } = await generateLnlink({
+          asset_id,
+          permissions: NWC_PERMISSIONS,
+          account_type: NWC_ACCOUNT_TYPE.FLASH,
+          social_id: memoSocialIdAndName?.social_id,
+          decimal_auth_limit: amount,
+          expire_time: '',
+          name: memoSocialIdAndName?.name,
+          parent_pubkey: null,
+        })
+        if (pubkey) {
+          // 插入lnlink_orders表
+          const insertUserInfo = await getLnlinkUser({ pubkey, include_expired: true })
+          const insertRet = await insertLnLinkOrder({
+            transaction_id: transactionUser.id,
+            user_id: insertUserInfo.id
+          })
+          console.log('inert_lnlink_orders:', insertRet)
+        }
+      } else {
+        console.log(`transactionInvoice: ${invoice.payment_request} is not paid yet`)
+      }
+    }
+  } catch (e) {
+    console.error('createFlashAccountForUser error:', e.message)
+  }
+}
 const listenerInvoice = async (taskControl) => {
   try {
     if (taskControl?.isRunningServerActiveTasks) {
@@ -15,6 +56,7 @@ const listenerInvoice = async (taskControl) => {
       const invoiceStream = lightningService.subscribeInvoices({});
       invoiceStream.on("data", async (invoice) => {
         console.log("listener new invoice--->:", invoice.add_index);
+        const transactionType = "incoming"
         const updateParams = {
           add_index: invoice.add_index,
           create_at: Number(invoice.creation_date),
@@ -22,7 +64,7 @@ const listenerInvoice = async (taskControl) => {
           status: INVOICE_STATUS[invoice.state],
           description_hash: invoice.description_hash?.toString("hex"),
           preimage: invoice.r_preimage?.toString("hex"),
-          type: "incoming",
+          type: transactionType,
         };
         if (invoice.state === "SETTLED") {
           updateParams.settled_at = Number(invoice.settle_date);
@@ -31,7 +73,8 @@ const listenerInvoice = async (taskControl) => {
         await updateTransactionByFilter(updateParams).catch((e) => {
           console.log("updateTransactionByFilter error:", e.message);
         });
-        // 判断发票是否支付成功,如果支付成功且关联用户类型为flash_register,则为该用户创建flash_account,并插入lnlink_orders表.
+        await createFlashAccountForUser(invoice);
+
       });
       invoiceStream.on("status", async (status) => {
         console.log("status--->:", status);

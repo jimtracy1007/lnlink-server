@@ -273,6 +273,11 @@ const getTransactions = async ({ limit, offset, type }) => {
     list: list,
   };
 };
+const getTransactionUser = async ({ invoice }) => {
+  const sql = `select lt.id,event_id,lt.amount,lt.type,invoice,payment_hash,lt.create_at,lt.expire_at,lt.settled_at, lt.status,link_user_id,add_index,lu.account_type from "lnlink_transactions lt" join "lnlink_users lu" on lt.link_user_id = lu.id"  where invoice=?`;
+  const transaction = await db.get(sql, [invoice]);
+  return transaction
+}
 const getTransactionsByFilter = async ({
   link_user_id,
   type,
@@ -519,5 +524,6 @@ module.exports = {
   getMinOpendInvoiveIndex,
   getAvailableUserSumAuthLimit,
   getTotalAuthLimitByParent,
-  insertLnLinkOrder
+  insertLnLinkOrder,
+  getTransactionUser
 };

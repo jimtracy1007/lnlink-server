@@ -178,6 +178,7 @@ const generateLnlink = async (args) => {
     account_type,
     social_id,
     auth_limit,
+    decimal_auth_limit,
     expire_time,
     name,
     asset_id,
@@ -192,7 +193,7 @@ const generateLnlink = async (args) => {
 
   const decimal = asset_id === SATS_ID ? 0 : await getAssetDecimal(asset_id);
 
-  const format_auth_limit = new Decimal(auth_limit)
+  const format_auth_limit = decimal_auth_limit ? decimal_auth_limit : new Decimal(auth_limit)
     .mul(Math.pow(10, decimal))
     .toString();
 
@@ -240,6 +241,7 @@ const generateLnlink = async (args) => {
     logger.info("insert new nwc success.");
     const connect_str = `nostr+walletconnect://${p}?relay=${relay}&secret=${sk}`
     return {
+      pubkey,
       connect_str: connect_str,
       flash_account_url: `${process.env.FLASH_SITE_BASE_URI}?lnlink=${connect_str}`
     };
