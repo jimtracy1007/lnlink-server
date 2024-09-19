@@ -2,7 +2,7 @@ const { addInvoice, listAssets, queryRateTick } = require('./tprService.js')
 const { combineResult, withChecks } = require("../common/index.js");
 const { SATS_ID } = require('../../constants/index')
 const { getNodeOwnerBalanceByAssetId } = require('./nwcService.js')
-
+const { getLnlinkUserByInvoiceAndOrder } = require('../db/lndSqliteService.js')
 const getBuyFlashAccountAssetId = async () => {
     const NETWORK = process.env.NETWORK
     const assetName = NETWORK === 'mainnet' ? 'USDT' : 'USDL'
@@ -63,12 +63,33 @@ const buy_flash_account = async function (args) {
         });
     }
 }
-// TODO create flash_account_orders and read flash_account_orders tx和order关系表
 const get_mine_flash_account = async function (args) {
     try {
         const { invoice } = args;
-    } catch (e) {
+        const lnlink_user = await getLnlinkUserByInvoiceAndOrder(invoice)
+        if (!lnlink_user) {
+            throw new Error("Payment information not received yet. If you haven't paid, please make the payment first. If you have already paid, please retry after a moment.")
+        }
+        const p = lnlink_user?.node_pubkey
+        const sk = lnlink_user?.sk
+        const relay = process.env.OFFICAL_RELAY_URI
+        const connect_str = `nostr+walletconnect://${p}?relay=${relay}&secret=${sk}`
+        const social_id = lnlink_user?.social_id
+        const ret = {
+            connect_str: connect_str,
+            flash_account_url: `${process.env.FLASH_SITE_BASE_URI}?lnlink=${connect_str}`,
+            social_id
+        }
+        return combineResult({
+            result_type: "get_mine_flash_account",
+            result: ret
+        });
 
+    } catch (e) {
+        return combineResult({
+            result_type: "get_mine_flash_account",
+            error: { code: "INTERNAL", message: e.message },
+        });
     }
 }
 module.exports = {

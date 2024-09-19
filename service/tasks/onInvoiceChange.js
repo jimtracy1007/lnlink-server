@@ -9,7 +9,7 @@ const logger = new Logger("default");
 const dayjs = require("dayjs");
 
 const createFlashAccountForUser = async (invoice) => {
-  // 判断发票是否支付成功,如果支付成功且关联用户类型为flash_register,则为该用户创建flash_account,并插入lnlink_orders表.
+
   try {
     const transactionUser = await getTransactionUser({ invoice: invoice.payment_request });
     if (!transactionUser) {
@@ -19,7 +19,7 @@ const createFlashAccountForUser = async (invoice) => {
         const amount = transactionUser.amount;
         const asset_id = await getBuyFlashAccountAssetId();
         const memoSocialIdAndName = JSON.parse(invoice.memo);
-        const { pubkey } = await generateLnlink({
+        const { pubkey, flash_account_url } = await generateLnlink({
           asset_id,
           permissions: NWC_PERMISSIONS,
           account_type: NWC_ACCOUNT_TYPE.FLASH,
@@ -30,13 +30,17 @@ const createFlashAccountForUser = async (invoice) => {
           parent_pubkey: null,
         })
         if (pubkey) {
-          // 插入lnlink_orders表
+
           const insertUserInfo = await getLnlinkUser({ pubkey, include_expired: true })
           const insertRet = await insertLnLinkOrder({
             transaction_id: transactionUser.id,
             user_id: insertUserInfo.id
           })
           console.log('inert_lnlink_orders:', insertRet)
+          if (insertRet) {
+            // sendTwitter
+
+          }
         }
       } else {
         console.log(`transactionInvoice: ${invoice.payment_request} is not paid yet`)

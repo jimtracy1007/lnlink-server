@@ -503,6 +503,12 @@ const insertLnLinkOrder = async ({ transaction_id, user_id }) => {
   return ret?.changes || 0;
 };
 
+const getLnlinkUserByInvoiceAndOrder = async ({ invoice }) => {
+  const sql = `select lu.id,lu.name,lu.pubkey,lu.sk,lu.node_pubkey,lu.relay,lu.account_type,lu.social_id,lu.auth_limit,lu.permissions,lu.expire_time,lu.create_time,lu.status,lu.asset_id,lt.invoice,lt.amount,lt.type,lt.status as lt_status,lt.settled_at from "lnlink_users" lu join "lnlink_orders" lo on lu.id = lo.user_id join "lnlink_transactions" lt on lo.transaction_id = lt.id where lt.invoice = ?`;
+  const ret = await db.get(sql, [invoice]);
+  return ret;
+}
+
 module.exports = {
   insertEvent,
   updateEvent,
@@ -525,5 +531,6 @@ module.exports = {
   getAvailableUserSumAuthLimit,
   getTotalAuthLimitByParent,
   insertLnLinkOrder,
-  getTransactionUser
+  getTransactionUser,
+  getLnlinkUserByInvoiceAndOrder
 };
