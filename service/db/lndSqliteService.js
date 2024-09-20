@@ -143,8 +143,8 @@ const insertLnlinkUser = async ({
 }) => {
   const isExist = await getLnlinkUser({
     pubkey,
-    include_expired: true
-  })
+    include_expired: true,
+  });
   if (!isExist) {
     const ret = await db.insert(
       'insert into "lnlink_users" (name,pubkey, sk,node_pubkey,relay,account_type,social_id,auth_limit,permissions,expire_time,asset_id,parent_pubkey) values (?,?,?,?,?,?,?,?,?,?,?,?)',
@@ -165,7 +165,7 @@ const insertLnlinkUser = async ({
     );
     return ret?.changes || 0;
   }
-  return 0
+  return 0;
 };
 const statLnLinkUserData = async () => {
   const totalAuthBudget = await db.getAll(
@@ -274,10 +274,12 @@ const getTransactions = async ({ limit, offset, type }) => {
   };
 };
 const getTransactionUser = async ({ invoice }) => {
-  const sql = `select lt.id,event_id,lt.amount,lt.type,invoice,payment_hash,lt.create_at,lt.expire_at,lt.settled_at, lt.status,link_user_id,add_index,lu.account_type from "lnlink_transactions lt" join "lnlink_users lu" on lt.link_user_id = lu.id"  where invoice=?`;
+  const sql = `select lt.id,event_id,lt.amount,lt.type,invoice,payment_hash,lt.create_at,lt.expire_at,lt.settled_at, 
+  lt.status,link_user_id,add_index,lu.account_type ,lu.social_id from "lnlink_transactions lt" 
+  join "lnlink_users lu" on lt.link_user_id = lu.id"  where invoice=?`;
   const transaction = await db.get(sql, [invoice]);
-  return transaction
-}
+  return transaction;
+};
 const getTransactionsByFilter = async ({
   link_user_id,
   type,
@@ -345,11 +347,9 @@ const getTransactionsByFilter = async ({
   const sql = `select lt.id,event_id,amount,"type",invoice,payment_hash,lt.create_at,lt.expire_at,lt.settled_at, lt.status,link_user_id,add_index,lu.pubkey,lu.asset_id from "lnlink_transactions" lt left join "lnlink_users" lu on lt.link_user_id = lu.id ${filter} `;
   const list = await db.getAll(sql);
 
-  const sqlStat = `select count(*) as total,link_user_id,"type",lt.status,lt.create_at from "lnlink_transactions" lt left join "lnlink_users" lu on lt.link_user_id = lu.id ${filter}`
+  const sqlStat = `select count(*) as total,link_user_id,"type",lt.status,lt.create_at from "lnlink_transactions" lt left join "lnlink_users" lu on lt.link_user_id = lu.id ${filter}`;
 
-  const count = await db.get(
-    sqlStat
-  );
+  const count = await db.get(sqlStat);
   return { list, total: count.total };
 };
 const getMinOpendInvoiveIndex = async () => {
@@ -364,9 +364,9 @@ const getLnLinkUserListByPage = async ({
   type,
   onlyRuning,
   parent_pubkey,
-  search
+  search,
 }) => {
-  let filter = "where 1=1 and account_type!=0";
+  let filter = "where 1=1 and account_type!=3 and account_type!=4";
   const params = [];
 
   if (type) {
@@ -387,7 +387,7 @@ const getLnLinkUserListByPage = async ({
     params.push(searchQuery, searchQuery, searchQuery);
   }
 
-  filter += ' order by create_time desc';
+  filter += " order by create_time desc";
   const countSql = `select count(*) as total from "lnlink_users" ${filter}`;
   const count = await db.get(countSql, params);
 
@@ -507,7 +507,7 @@ const getLnlinkUserByInvoiceAndOrder = async ({ invoice }) => {
   const sql = `select lu.id,lu.name,lu.pubkey,lu.sk,lu.node_pubkey,lu.relay,lu.account_type,lu.social_id,lu.auth_limit,lu.permissions,lu.expire_time,lu.create_time,lu.status,lu.asset_id,lt.invoice,lt.amount,lt.type,lt.status as lt_status,lt.settled_at from "lnlink_users" lu join "lnlink_orders" lo on lu.id = lo.user_id join "lnlink_transactions" lt on lo.transaction_id = lt.id where lt.invoice = ?`;
   const ret = await db.get(sql, [invoice]);
   return ret;
-}
+};
 
 module.exports = {
   insertEvent,
@@ -532,5 +532,5 @@ module.exports = {
   getTotalAuthLimitByParent,
   insertLnLinkOrder,
   getTransactionUser,
-  getLnlinkUserByInvoiceAndOrder
+  getLnlinkUserByInvoiceAndOrder,
 };

@@ -4,7 +4,7 @@ const {
   INVOICE_STATUS,
   PAYMENT_STATUS,
   SATS_ID,
-  WHITE_PUBKEY_LIST
+  WHITE_PUBKEY_LIST,
 } = require("../../constants/index.js");
 const {
   insertTransaction,
@@ -33,7 +33,11 @@ const Decimal = require("decimal.js");
 const dayjs = require("dayjs");
 const wrapperCache = require("../../utils/nodeCache.js");
 
-
+const {
+  get_buy_flash_account_info,
+  buy_flash_account,
+  get_mine_flash_account,
+} = require("./buyFlashAccountService.js");
 const getBalance = async (lnlinkUser) => {
   try {
     const { list: incomingTxns } = await getTransactionsByFilter({
@@ -92,35 +96,38 @@ const getBalance = async (lnlinkUser) => {
   }
 };
 
-
 const getBestOutgoingChainId = async (assetId) => {
-  console.log('assetId----->', assetId)
+  console.log("assetId----->", assetId);
   const channelList = await getOpenedChannelList();
   if (assetId === SATS_ID) {
     const filterChannelList = channelList.filter((item) => {
-      return item.commitment_type.indexOf('TAPROOT') === -1 && item.active === true
+      return (
+        item.commitment_type.indexOf("TAPROOT") === -1 && item.active === true
+      );
     });
     if (filterChannelList.length > 0) {
       return filterChannelList.sort((a, b) => {
-        return Number(b.local_balance) - Number(a.local_balance)
-      })[0].channel_id
+        return Number(b.local_balance) - Number(a.local_balance);
+      })[0].channel_id;
     }
   } else {
-
     const filterChannelList = channelList.filter((item) => {
       const itemAsset = item?.custom_channel_data?.assets?.[0];
       //console.log('itemAsset--->', itemAsset)
-      return item.commitment_type.indexOf('TAPROOT') > -1 && item.active === true && itemAsset?.asset_utxo?.asset_genesis?.asset_id === assetId
+      return (
+        item.commitment_type.indexOf("TAPROOT") > -1 &&
+        item.active === true &&
+        itemAsset?.asset_utxo?.asset_genesis?.asset_id === assetId
+      );
     });
     //console.log('filterChannelList--->', filterChannelList)
     if (filterChannelList.length > 0) {
       return filterChannelList.sort((a, b) => {
-        return Number(b.local_balance) - Number(a.local_balance)
-      })[0].channel_id
+        return Number(b.local_balance) - Number(a.local_balance);
+      })[0].channel_id;
     }
   }
-}
-
+};
 
 const nwcMethodMap = () => {
   return {
@@ -137,12 +144,12 @@ const nwcMethodMap = () => {
             lnlinkUser.asset_id === SATS_ID
               ? 1
               : await queryRateTick({
-                transaction_type: 1,
-                subject_asset_id: lnlinkUser.asset_id,
-                subject_asset_mount: 1,
-              }).catch((e) => {
-                console.log("❌~ queryRateTick: ~ e", e.message);
-              });
+                  transaction_type: 1,
+                  subject_asset_id: lnlinkUser.asset_id,
+                  subject_asset_mount: 1,
+                }).catch((e) => {
+                  console.log("❌~ queryRateTick: ~ e", e.message);
+                });
 
           const decimal =
             lnlinkUser.asset_id === SATS_ID
@@ -175,7 +182,7 @@ const nwcMethodMap = () => {
               asset_id: lnlinkUser.asset_id,
               rate: rateRet?.success?.rate_tick?.rate,
               decimal: decimal,
-              node_state: wrapperCache.get('walletState')
+              node_state: wrapperCache.get("walletState"),
             },
           };
 
@@ -296,7 +303,7 @@ const nwcMethodMap = () => {
 
         // get transaction by payment_hash
         const transaction = await getTransactionsByFilter({
-          invoice: invoice
+          invoice: invoice,
         });
         if (transaction.list.length > 0) {
           return combineResult({
@@ -309,22 +316,30 @@ const nwcMethodMap = () => {
         }
         const lightningService = getLightningService();
 
-        const outgoing_chan_id = await getBestOutgoingChainId(lnlinkUser?.asset_id).catch(e => {
+        const outgoing_chan_id = await getBestOutgoingChainId(
+          lnlinkUser?.asset_id
+        ).catch((e) => {
           console.log("❌~ getBestOutgoingChainId: ~ e", e.message);
-          return false
+          return false;
         });
         if (!outgoing_chan_id) {
           throw new Error("There is no suitable channel available");
         }
-        console.log('outgoind_chan_id----->', outgoing_chan_id);
+        console.log("outgoind_chan_id----->", outgoing_chan_id);
         const decodeInvoice = await lightningService.decodePayReq({
           pay_req: invoice,
         });
         const destination = decodeInvoice.destination;
-        const NETWORK = process.env.NETWORK
+        const NETWORK = process.env.NETWORK;
         const destinationPubkeys = WHITE_PUBKEY_LIST[NETWORK];
-        console.log("🚀 ~ pay_taproot_invoice: ~ destinationPubkeys:", destinationPubkeys)
-        if (destinationPubkeys.length > 0 && !destinationPubkeys.includes(destination)) {
+        console.log(
+          "🚀 ~ pay_taproot_invoice: ~ destinationPubkeys:",
+          destinationPubkeys
+        );
+        if (
+          destinationPubkeys.length > 0 &&
+          !destinationPubkeys.includes(destination)
+        ) {
           throw new Error("Invoice is not supported.");
         }
         const now = dayjs().unix();
@@ -526,10 +541,16 @@ const nwcMethodMap = () => {
           pay_req: invoice,
         });
         const destination = decodeInvoice.destination;
-        const NETWORK = process.env.NETWORK
+        const NETWORK = process.env.NETWORK;
         const destinationPubkeys = WHITE_PUBKEY_LIST[NETWORK];
-        console.log("🚀 ~ pay_invoice: ~ destinationPubkeys:", destinationPubkeys)
-        if (destinationPubkeys.length > 0 && !destinationPubkeys.includes(destination)) {
+        console.log(
+          "🚀 ~ pay_invoice: ~ destinationPubkeys:",
+          destinationPubkeys
+        );
+        if (
+          destinationPubkeys.length > 0 &&
+          !destinationPubkeys.includes(destination)
+        ) {
           throw new Error("Invoice is not supported.");
         }
         const invoicePaymentHash = decodeInvoice.payment_hash;
@@ -558,9 +579,11 @@ const nwcMethodMap = () => {
             },
           });
         }
-        const outgoing_chan_id = await getBestOutgoingChainId(lnlinkUser?.asset_id).catch(e => {
+        const outgoing_chan_id = await getBestOutgoingChainId(
+          lnlinkUser?.asset_id
+        ).catch((e) => {
           console.log("❌~ getBestOutgoingChainId: ~ e", e.message);
-          return false
+          return false;
         });
         if (!outgoing_chan_id) {
           throw new Error("There is no suitable channel available");
@@ -827,7 +850,7 @@ const nwcMethodMap = () => {
         return combineResult({
           result_type: "create_flash_account",
           result: {
-            ...ret
+            ...ret,
           },
         });
       } catch (e) {
@@ -845,7 +868,7 @@ const nwcMethodMap = () => {
           type,
           only_runing = false,
           lnlinkUser,
-          search = ""
+          search = "",
         } = params;
         const retSubAccounts = await getLnlinkUserList({
           page: page,
@@ -853,7 +876,7 @@ const nwcMethodMap = () => {
           type,
           only_runing: only_runing,
           parent_pubkey: lnlinkUser.pubkey,
-          search
+          search,
         });
         return combineResult({
           result_type: "list_flash_accounts",
@@ -878,7 +901,7 @@ const nwcMethodMap = () => {
           type,
           only_runing = false,
           lnlinkUser,
-          search = ""
+          search = "",
         } = params;
         const retSubAccount = await updateLnlinkUserStatus({
           id,
@@ -888,7 +911,7 @@ const nwcMethodMap = () => {
           type,
           only_runing,
           parent_pubkey: lnlinkUser.pubkey,
-          search
+          search,
         });
 
         return combineResult({
@@ -904,6 +927,9 @@ const nwcMethodMap = () => {
         });
       }
     },
+    get_buy_flash_account_info,
+    buy_flash_account,
+    get_mine_flash_account,
   };
 };
 module.exports = nwcMethodMap;

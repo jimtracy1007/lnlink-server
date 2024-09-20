@@ -12,7 +12,11 @@ const authValid = async ({ npubAddress, code, action }) => {
     return request.post(`/twitter/check`, { npubAddress, code, action, redirectUri: `${process.env.FLASH_SITE_BASE_URI}/flash-account` });
 }
 
+const sendToTwitter = async ({ npubAddress, tweetText }) => {
+    return request.post(`/twitter/tweets`, { npubAddress, tweetText: `${tweetText}` });
+}
 
 module.exports = {
-    authValid
+    authValid,
+    sendToTwitter
 }
