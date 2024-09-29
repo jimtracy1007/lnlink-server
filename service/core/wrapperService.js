@@ -30,7 +30,7 @@ const {
 } = require("../../constants/index.js");
 const { getLNDConfigJson } = require("../common/index.js");
 const { executeWithRetry } = require("../../utils/executeWithRetry.js");
-const { getFlashAccountRegiter } = require('../../utils/lnlink.js')
+const { getFlashAccountRegiter } = require("../../utils/lnlink.js");
 const Logger = require("../../log4js.js");
 const { authValid } = require("../api/nwcService.js");
 const logger = new Logger("default");
@@ -153,7 +153,11 @@ const preCallAuth = async (methodName, code, subFrom) => {
 
   const { account_type, social_id, permissions } = lnlinkUser;
   console.log(`User ${subFrom} accountType ${account_type} call ${methodName}`);
-  if (account_type === NWC_ACCOUNT_TYPE.NORMAL || account_type === NWC_ACCOUNT_TYPE.FLASH) {
+  if (
+    account_type === NWC_ACCOUNT_TYPE.NORMAL ||
+    account_type === NWC_ACCOUNT_TYPE.FLASH ||
+    account_type === NWC_ACCOUNT_TYPE.FLASH_REGISTER
+  ) {
     const jsonPermissions = JSON.parse(permissions);
     if (!jsonPermissions.includes(methodName)) {
       authValid = false;
@@ -169,9 +173,16 @@ const preCallAuth = async (methodName, code, subFrom) => {
         ret = combinNWCErr(methodName, "RESTRICTED", "Account expired");
       }
     }
+
     if (
-      account_type === NWC_ACCOUNT_TYPE.FLASH &&
-      ["make_invoice", "pay_invoice", "lookup_invoice"].includes(methodName)
+      (account_type === NWC_ACCOUNT_TYPE.FLASH ||
+        account_type === NWC_ACCOUNT_TYPE.FLASH_REGISTER) &&
+      [
+        "make_invoice",
+        "pay_invoice",
+        "lookup_invoice",
+        "buy_flash_account",
+      ].includes(methodName)
     ) {
       const authRet = await sendSocailCodeToOfficial(code).catch((e) => {
         console.log(
@@ -357,7 +368,7 @@ const getWhitelistAddrs = async (owner) => {
   const nwcPubkey = nwcList.map((item) => item.pubkey);
   const readOnlyAccountSk = getReadOnlyAccountSk();
   const readOnlyAccount = getPublicKey(readOnlyAccountSk);
-  const flashResiter = getFlashAccountRegiter().pk
+  const flashResiter = getFlashAccountRegiter().pk;
   return [...nwcPubkey, decodeOwner, readOnlyAccount, flashResiter];
 };
 

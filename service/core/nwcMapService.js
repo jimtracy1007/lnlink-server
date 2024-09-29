@@ -37,6 +37,7 @@ const {
   get_buy_flash_account_info,
   buy_flash_account,
   get_mine_flash_account,
+  get_mine_transaction,
 } = require("./buyFlashAccountService.js");
 const getBalance = async (lnlinkUser) => {
   try {
@@ -930,6 +931,7 @@ const nwcMethodMap = () => {
     get_buy_flash_account_info,
     buy_flash_account,
     get_mine_flash_account,
+    get_mine_transaction,
   };
 };
 module.exports = nwcMethodMap;

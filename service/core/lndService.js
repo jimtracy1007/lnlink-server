@@ -34,9 +34,17 @@ const {
   execSendMessageAndReturn,
   relays,
 } = require("../../utils/nostrPool.js");
-const { WALLET_STATE_CODE, NWC_ACCOUNT_TYPE } = require("../../constants/index.js");
+const {
+  WALLET_STATE_CODE,
+  NWC_ACCOUNT_TYPE,
+  FLASH_REGISTER_PERMISSIONS,
+} = require("../../constants/index.js");
 const packageJSON = require("../../package.json");
-const { insertNWC, getPendingChannel, insertLnlinkUser } = require("../db/lndSqliteService.js");
+const {
+  insertNWC,
+  getPendingChannel,
+  insertLnlinkUser,
+} = require("../db/lndSqliteService.js");
 const wrapperEvent = require("../../utils/wrapperEvent.js");
 const wrapperCache = require("../../utils/nodeCache.js");
 const {
@@ -44,8 +52,8 @@ const {
   listTprBalances,
 } = require("./tprService.js");
 
-const { getTransactions } = require('./lndDbService.js')
-const { getFlashAccountRegiter } = require('../../utils/lnlink.js')
+const { getTransactions } = require("./lndDbService.js");
+const { getFlashAccountRegiter } = require("../../utils/lnlink.js");
 const exec = require("child_process").exec;
 const Logger = require("../../log4js.js");
 const logger = new Logger("default");
@@ -104,7 +112,7 @@ const getOpenedChannelList = async () => {
       zero_conf_confirmed_scid: channel.zero_conf_confirmed_scid,
     };
     if (obj.zero_conf) {
-      obj.channel_id = channel.zero_conf_confirmed_scid
+      obj.channel_id = channel.zero_conf_confirmed_scid;
     }
     return obj;
   });
@@ -122,10 +130,10 @@ const covertChannel = ({ channel }) => {
   return {
     channel: {
       ...channel,
-      custom_channel_data: tempCustomChannelData
-    }
-  }
-}
+      custom_channel_data: tempCustomChannelData,
+    },
+  };
+};
 const getNSTChannelList = async () => {
   const walletState = await getWalletService().walletStateService.getState();
   const { isMacaroonDecrypted } = getCacheMacaroon();
@@ -153,19 +161,26 @@ const getNSTChannelList = async () => {
   const channelPendingListRet = rets[1].value;
   const closedChannelList = rets[2].value;
 
-  const { pending_open_channels, pending_closing_channels, waiting_close_channels, pending_force_closing_channels } = channelPendingListRet
+  const {
+    pending_open_channels,
+    pending_closing_channels,
+    waiting_close_channels,
+    pending_force_closing_channels,
+  } = channelPendingListRet;
   //console.log("🚀 ~ getNSTChannelList ~ waiting_close_channels:", waiting_close_channels)
 
   const mapPendingOpenChannels = pending_open_channels?.map(covertChannel);
-  const mapPendingClosingChannels = pending_closing_channels?.map(covertChannel);
+  const mapPendingClosingChannels =
+    pending_closing_channels?.map(covertChannel);
   const mapWaitingCloseChannels = waiting_close_channels?.map(covertChannel);
-  const mapPendingForceClosingChannels = pending_force_closing_channels?.map(covertChannel);
+  const mapPendingForceClosingChannels =
+    pending_force_closing_channels?.map(covertChannel);
   const channelPendingList = {
     pending_open_channels: mapPendingOpenChannels,
     pending_closing_channels: mapPendingClosingChannels,
     waiting_close_channels: mapWaitingCloseChannels,
-    pending_force_closing_channels: mapPendingForceClosingChannels
-  }
+    pending_force_closing_channels: mapPendingForceClosingChannels,
+  };
 
   return {
     open_channel_list: channelList,
@@ -232,7 +247,7 @@ const isConnectPeer = async ({ node_pubkey }) => {
 };
 
 const send = async (args) => {
-  const { invoice, withinfo, outgoing_chan_id = '' } = args;
+  const { invoice, withinfo, outgoing_chan_id = "" } = args;
   //console.log("sendinvoice:", invoice);
   const lightningService = getLightningService();
   const paymentRequest = {
@@ -241,10 +256,10 @@ const send = async (args) => {
     fee_limit: {
       fixed: 1000,
     },
-  }
+  };
   if (outgoing_chan_id) {
-    paymentRequest.outgoing_chan_id = Number(outgoing_chan_id) // deprecated
-    paymentRequest.outgoing_chan_ids = [Number(outgoing_chan_id)]
+    paymentRequest.outgoing_chan_id = Number(outgoing_chan_id); // deprecated
+    paymentRequest.outgoing_chan_ids = [Number(outgoing_chan_id)];
   }
   const ret = await lightningService.sendPaymentSync(paymentRequest);
   if (withinfo) {
@@ -255,7 +270,7 @@ const send = async (args) => {
 };
 const receive = async (args) => {
   const { memo, value, event_id } = args;
-  console.log("🚀 ~ receive ~ eventId:", event_id)
+  console.log("🚀 ~ receive ~ eventId:", event_id);
   const lightningService = getLightningService();
   const invoice = await lightningService.addInvoice({ memo, value });
   //TODO addTransaction toDB
@@ -263,14 +278,22 @@ const receive = async (args) => {
 };
 
 const nstOpenChannel = async (args) => {
-  const { node_pubkey, host, amount, sat_per_vbyte, fund_max, zero_conf_enable = true, withinfo } = args;
+  const {
+    node_pubkey,
+    host,
+    amount,
+    sat_per_vbyte,
+    fund_max,
+    zero_conf_enable = true,
+    withinfo,
+  } = args;
   const lightningService = getLightningService();
   const NODE_PUBKEY = node_pubkey
     ? node_pubkey
     : process.env.NOSTR_NODE_NPUBKEY;
   //const HOST = host ? host : process.env.NOSTR_NODE_HOST
   const hadConnect = await isConnectPeer({ node_pubkey: NODE_PUBKEY });
-  console.log("🚀 ~ nstOpenChannel ~ hadConnect:", hadConnect)
+  console.log("🚀 ~ nstOpenChannel ~ hadConnect:", hadConnect);
   let ret;
   if (!hadConnect) {
     ret = {
@@ -283,10 +306,10 @@ const nstOpenChannel = async (args) => {
       min_confs: 1,
     };
     if (zero_conf_enable) {
-      request.target_conf = 0
-      request.zero_conf = true
-      request.commitment_type = 3
-      request.push_sat = 100000
+      request.target_conf = 0;
+      request.zero_conf = true;
+      request.commitment_type = 3;
+      request.push_sat = 100000;
     }
     if (sat_per_vbyte) {
       request.sat_per_vbyte = sat_per_vbyte;
@@ -295,7 +318,7 @@ const nstOpenChannel = async (args) => {
       request.fund_max = fund_max;
       request.local_funding_amount = "0";
     }
-    console.log('request--->', request)
+    console.log("request--->", request);
     ret = await lightningService.openChannelSync(request);
     ret.isConnected = true;
     logger.info("openChannelSync ret--->", request, ret);
@@ -477,7 +500,7 @@ const callRegiste = async () => {
   });
   const flashResiter = getFlashAccountRegiter();
   const insertFlashRegister = await insertLnlinkUser({
-    name: 'flash_register',
+    name: "flash_register",
     pubkey: flashResiter.pk,
     sk: flashResiter.sk,
     node_pubkey: nip19.decode(user.nodeAddr).data,
@@ -485,11 +508,11 @@ const callRegiste = async () => {
     asset_id: null,
     account_type: NWC_ACCOUNT_TYPE.FLASH_REGISTER,
     social_id: null,
-    auth_limit: Number.MAX_SAFE_INTEGER,
-    permissions: JSON.stringify([]),
+    auth_limit: 0,
+    permissions: JSON.stringify(FLASH_REGISTER_PERMISSIONS),
     expire_time: Number.MAX_SAFE_INTEGER,
     parent_pubkey: null,
-  })
+  });
   const insertOwner = await insertLnlinkUser({
     name: name,
     pubkey: nip19.decode(owner).data,
@@ -503,8 +526,13 @@ const callRegiste = async () => {
     permissions: JSON.stringify([]),
     expire_time: Number.MAX_SAFE_INTEGER,
     parent_pubkey: null,
-  })
-  console.log("🚀 ~ callRegiste ~ registerRet:", registerRet, insertFlashRegister, insertOwner);
+  });
+  console.log(
+    "🚀 ~ callRegiste ~ registerRet:",
+    registerRet,
+    insertFlashRegister,
+    insertOwner
+  );
   if (registerRet?.code === 0) {
     if (!user.registe) {
       user.registe = true;
@@ -714,7 +742,7 @@ const nstCloseChannel = async (args) => {
 
   const closeRequest = {
     ...params,
-  }
+  };
 
   /* const { address } = await lightningService.newAddress({ type: 4 })
 
@@ -1006,9 +1034,9 @@ const nstVerifyMessage = async (args) => {
 };
 
 const nstGetTransactions = async (args) => {
-  const { network, type, page_index, page_size } = args
-  return await getTransactions({ network, type, page_index, page_size })
-}
+  const { network, type, page_index, page_size } = args;
+  return await getTransactions({ network, type, page_index, page_size });
+};
 
 module.exports = {
   getWalletState,
@@ -1046,5 +1074,5 @@ module.exports = {
   getCacheNodeInfo,
   listTprAssets,
   getReadOnlyAccountSk,
-  nstGetTransactions
+  nstGetTransactions,
 };

@@ -77,6 +77,13 @@ const NWC_PERMISSIONS = [
   // "verify_message",
 ];
 
+const FLASH_REGISTER_PERMISSIONS = [
+  "get_buy_flash_account_info",
+  "buy_flash_account",
+  "get_mine_flash_account",
+  "get_mine_transaction",
+];
+
 const FUNDING_CHANNEL_STATUS = {
   DELETE: -1,
   PENDING_PAYMENT: 0,
@@ -89,7 +96,7 @@ const NWC_ACCOUNT_TYPE = {
   NORMAL: 1,
   FLASH: 2,
   FLASH_REGISTER: 3,
-  OWNER: 4
+  OWNER: 4,
 };
 const EXPIRE_TIME_MAP = {
   "1w": dayjs().unix() + 7 * 24 * 60 * 60,
@@ -124,10 +131,9 @@ const PAYMENT_STATUS = {
 const SATS_ID = "0x000000000000000000000000000000000000000";
 
 const WHITE_PUBKEY_LIST = {
-  mainnet: [process.env.NOSTR_NODE_NPUBKEY, '0320d150002052aa616e594bebb5e626299a5400cef7d68a4a7ad85f8d90b0e72c'],
-  regtest: []
-}
-
+  mainnet: [],
+  regtest: [],
+};
 
 module.exports = {
   ASSET_TYPE,
@@ -145,4 +151,5 @@ module.exports = {
   PAYMENT_STATUS,
   SATS_ID,
   WHITE_PUBKEY_LIST,
+  FLASH_REGISTER_PERMISSIONS,
 };

@@ -17,14 +17,13 @@ const {
   getLnlinkUser,
 } = require("../db/lndSqliteService");
 const {
-  getBuyFlashAccountAssetId,
+  getBuyFlashAccountAsset,
 } = require("../core/buyFlashAccountService.js");
 const { generateLnlink } = require("../core/nwcService");
 const { sendToTwitter } = require("../api/nwcService.js");
 const Logger = require("../../log4js.js");
 const logger = new Logger("default");
 const dayjs = require("dayjs");
-
 const createFlashAccountForUser = async (invoice) => {
   try {
     const transactionUser = await getTransactionUser({
@@ -38,16 +37,16 @@ const createFlashAccountForUser = async (invoice) => {
         transactionUser.account_type === NWC_ACCOUNT_TYPE.FLASH_REGISTER
       ) {
         const amount = transactionUser.amount;
-        const asset_id = await getBuyFlashAccountAssetId();
-        const memoSocialIdAndName = JSON.parse(invoice.memo);
+        const { id: asset_id } = await getBuyFlashAccountAsset();
+        const memoSocialIdAndName = invoice.memo;
         const { pubkey, flash_account_url } = await generateLnlink({
           asset_id,
           permissions: NWC_PERMISSIONS,
           account_type: NWC_ACCOUNT_TYPE.FLASH,
-          social_id: memoSocialIdAndName?.social_id,
+          social_id: memoSocialIdAndName,
           decimal_auth_limit: amount,
-          expire_time: "",
-          name: memoSocialIdAndName?.name,
+          expire_time: dayjs().add(1, "month").unix(),
+          name: memoSocialIdAndName,
           parent_pubkey: null,
         });
         if (pubkey) {
@@ -59,20 +58,26 @@ const createFlashAccountForUser = async (invoice) => {
             transaction_id: transactionUser.id,
             user_id: insertUserInfo.id,
           });
-          console.log("inert_lnlink_orders:", insertRet);
+
           if (insertRet) {
             // sendTwitter
-            const { social_id } = transactionUser;
             const lndConfig = getLNDConfigJson();
             const npubAddress = lndConfig?.nodeAddr;
-            const sendTwitterRet = await sendToTwitter({
-              npubAddress: npubAddress,
-              tweetText: `I’ve created a Flash account for you using LN Node and authorized a budget. Come and experience it!~@${social_id} ${flash_account_url}`,
-            });
-            console.log(
-              `✅createFlashAccountForUser success,invoice :${invoice.payment_request}`,
-              sendTwitterRet
-            );
+            const tweetText = `I’ve created a Flash account for you using LN Node and authorized a budget. Come and experience it!~@${memoSocialIdAndName} ${flash_account_url}`;
+            if (process.env.NETWORK === "mainnet") {
+              const sendTwitterRet = await sendToTwitter({
+                npubAddress: npubAddress,
+                tweetText: tweetText,
+              });
+
+              if (sendTwitterRet?.data?.code === 0) {
+                console.log(
+                  `✅createFlashAccountForUser success :${sendTwitterRet?.data?.data}`
+                );
+              }
+            } else {
+              console.log(`✅createFlashAccountForUser success:${tweetText}`);
+            }
           }
         }
       } else {

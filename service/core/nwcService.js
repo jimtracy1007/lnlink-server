@@ -18,11 +18,7 @@ const {
 const { stringToFixedBytes } = require("../../utils/lnlink.js");
 const { getOpenedChannelList } = require("./lndService.js");
 const { getAssetDecimal } = require("./tprService.js");
-const {
-  nip19,
-  getPublicKey,
-  generatePrivateKey,
-} = require("nostr-tools");
+const { nip19, getPublicKey, generatePrivateKey } = require("nostr-tools");
 const Logger = require("../../log4js.js");
 const dayjs = require("dayjs");
 const Decimal = require("decimal.js");
@@ -50,6 +46,10 @@ const getLnlinkInfo = async (args) => {
 
 const getNodeOwnerBalanceByAssetId = async (assetId) => {
   const sumAuthLimit = await getAvailableUserSumAuthLimit(assetId);
+  console.log(
+    "🚀 ~ getNodeOwnerBalanceByAssetId ~ sumAuthLimit:",
+    sumAuthLimit
+  );
   const listChannels = await getOpenedChannelList();
   if (assetId === SATS_ID) {
     const satsChannels = listChannels.filter(
@@ -66,7 +66,7 @@ const getNodeOwnerBalanceByAssetId = async (assetId) => {
 
     return {
       ownerBalance: new Decimal(satsBalance).minus(sumAuthLimit).toNumber(),
-    }
+    };
   }
 
   if (assetId !== SATS_ID) {
@@ -90,12 +90,13 @@ const getNodeOwnerBalanceByAssetId = async (assetId) => {
       total = new Decimal(total).plus(item.local_balance).toNumber();
       return total;
     }, 0);
+
+    console.log("assetBalance", assetBalance);
     return {
       ownerBalance: new Decimal(assetBalance).minus(sumAuthLimit).toNumber(),
-    }
+    };
   }
-
-}
+};
 
 const isEnoughBalance = async (assetId, formatAuthLimit, parent_pubkey) => {
   if (!parent_pubkey) {
@@ -105,7 +106,8 @@ const isEnoughBalance = async (assetId, formatAuthLimit, parent_pubkey) => {
     if (assetId === SATS_ID) {
       const satsChannels = listChannels.filter(
         (item) =>
-          item.active === true && item.commitment_type?.indexOf("TAPROOT") === -1
+          item.active === true &&
+          item.commitment_type?.indexOf("TAPROOT") === -1
       );
       channelsBalance = satsChannels.reduce((total, item) => {
         const totalBalance = new Decimal(total)
@@ -134,7 +136,9 @@ const isEnoughBalance = async (assetId, formatAuthLimit, parent_pubkey) => {
       });
 
       channelsBalance = tprChannels.reduce((total, item) => {
-        const sum_total = new Decimal(total).plus(item.local_balance).toNumber();
+        const sum_total = new Decimal(total)
+          .plus(item.local_balance)
+          .toNumber();
         return sum_total;
       }, 0);
     }
@@ -147,8 +151,7 @@ const isEnoughBalance = async (assetId, formatAuthLimit, parent_pubkey) => {
     );
     //channelsBalance = channelsBalance * 0.95
     //left 5% use to fee
-    return new Decimal(channelsBalance).gte(n)
-
+    return new Decimal(channelsBalance).gte(n);
   } else {
     const parent = await getLnlinkUser({
       pubkey: parent_pubkey,
@@ -168,7 +171,6 @@ const isEnoughBalance = async (assetId, formatAuthLimit, parent_pubkey) => {
       new Decimal(parentAuthLimit).gt(n)
     );
     return new Decimal(parentAuthLimit).gt(n);
-
   }
 };
 
@@ -193,9 +195,9 @@ const generateLnlink = async (args) => {
 
   const decimal = asset_id === SATS_ID ? 0 : await getAssetDecimal(asset_id);
 
-  const format_auth_limit = decimal_auth_limit ? decimal_auth_limit : new Decimal(auth_limit)
-    .mul(Math.pow(10, decimal))
-    .toString();
+  const format_auth_limit = decimal_auth_limit
+    ? decimal_auth_limit
+    : new Decimal(auth_limit).mul(Math.pow(10, decimal)).toString();
 
   const isEnough = await isEnoughBalance(
     asset_id,
@@ -239,11 +241,11 @@ const generateLnlink = async (args) => {
     throw new Error("Get nwc error");
   } else {
     logger.info("insert new nwc success.");
-    const connect_str = `nostr+walletconnect://${p}?relay=${relay}&secret=${sk}`
+    const connect_str = `nostr+walletconnect://${p}?relay=${relay}&secret=${sk}`;
     return {
       pubkey,
       connect_str: connect_str,
-      flash_account_url: `${process.env.FLASH_SITE_BASE_URI}?lnlink=${connect_str}`
+      flash_account_url: `${process.env.FLASH_SITE_BASE_URI}?lnlink=${connect_str}`,
     };
   }
 };
@@ -262,18 +264,18 @@ const getLnlinkUserList = async (args) => {
     type,
     onlyRuning: only_runing,
     parent_pubkey,
-    search
+    search,
   });
   //console.log('ret', ret)
   const mapUserList = ret?.list?.map((item) => {
-    let temItem = { ...item }
+    let temItem = { ...item };
     if (item.account_type == NWC_ACCOUNT_TYPE.FLASH) {
-      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${process.env.OFFICAL_RELAY_URI}&secret=${item.sk}`
-      temItem.flash_account_url = `${process.env.FLASH_SITE_BASE_URI}?lnlink=${temItem.connect_str}`
+      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${process.env.OFFICAL_RELAY_URI}&secret=${item.sk}`;
+      temItem.flash_account_url = `${process.env.FLASH_SITE_BASE_URI}?lnlink=${temItem.connect_str}`;
     }
-    return temItem
+    return temItem;
   });
-  ret.list = mapUserList
+  ret.list = mapUserList;
   const { total_auth_budget, budget_spent } = await statLnLinkUserData();
   return { ...ret, total_auth_budget, budget_spent };
 };
@@ -296,17 +298,17 @@ const updateLnlinkUserStatus = async (args) => {
     type,
     onlyRuning: only_runing,
     parent_pubkey,
-    search
+    search,
   });
   const mapUserList = retList?.list?.map((item) => {
-    let temItem = { ...item }
+    let temItem = { ...item };
     if (item.account_type == NWC_ACCOUNT_TYPE.FLASH) {
-      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${process.env.OFFICAL_RELAY_URI}&secret=${item.sk}`
-      temItem.flash_account_url = `${process.env.FLASH_SITE_BASE_URI}?lnlink=${temItem.connect_str}`
+      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${process.env.OFFICAL_RELAY_URI}&secret=${item.sk}`;
+      temItem.flash_account_url = `${process.env.FLASH_SITE_BASE_URI}?lnlink=${temItem.connect_str}`;
     }
-    return temItem
+    return temItem;
   });
-  retList.list = mapUserList
+  retList.list = mapUserList;
   return {
     ...ret,
     ...retList,
@@ -317,5 +319,5 @@ module.exports = {
   getLnlinkInfo,
   getLnlinkUserList,
   updateLnlinkUserStatus,
-  getNodeOwnerBalanceByAssetId
+  getNodeOwnerBalanceByAssetId,
 };

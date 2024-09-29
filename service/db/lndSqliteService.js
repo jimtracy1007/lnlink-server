@@ -273,10 +273,15 @@ const getTransactions = async ({ limit, offset, type }) => {
     list: list,
   };
 };
+const getTransactionByInvoice = async ({ invoice }) => {
+  const sql = `select id,event_id,amount,type,invoice,payment_hash,create_at,expire_at,settled_at, status,link_user_id,add_index from "lnlink_transactions" where invoice=?`;
+  const transaction = await db.get(sql, [invoice]);
+  return transaction;
+};
 const getTransactionUser = async ({ invoice }) => {
-  const sql = `select lt.id,event_id,lt.amount,lt.type,invoice,payment_hash,lt.create_at,lt.expire_at,lt.settled_at, 
-  lt.status,link_user_id,add_index,lu.account_type ,lu.social_id from "lnlink_transactions lt" 
-  join "lnlink_users lu" on lt.link_user_id = lu.id"  where invoice=?`;
+  const sql = `select lt.id,event_id,lt.amount,lt.type,invoice,payment_hash,lt.create_at,lt.expire_at,lt.settled_at,
+  lt.status,link_user_id,add_index,lu.account_type ,lu.social_id from lnlink_transactions lt
+  join lnlink_users lu on lt.link_user_id = lu.id where lt.invoice=?`;
   const transaction = await db.get(sql, [invoice]);
   return transaction;
 };
@@ -504,7 +509,8 @@ const insertLnLinkOrder = async ({ transaction_id, user_id }) => {
 };
 
 const getLnlinkUserByInvoiceAndOrder = async ({ invoice }) => {
-  const sql = `select lu.id,lu.name,lu.pubkey,lu.sk,lu.node_pubkey,lu.relay,lu.account_type,lu.social_id,lu.auth_limit,lu.permissions,lu.expire_time,lu.create_time,lu.status,lu.asset_id,lt.invoice,lt.amount,lt.type,lt.status as lt_status,lt.settled_at from "lnlink_users" lu join "lnlink_orders" lo on lu.id = lo.user_id join "lnlink_transactions" lt on lo.transaction_id = lt.id where lt.invoice = ?`;
+  const sql = `select lu.id,lu.name,lu.pubkey,lu.sk,lu.node_pubkey,lu.relay,lu.account_type,lu.social_id,lu.auth_limit,lu.permissions,lu.expire_time,lu.create_time,lu.status,lu.asset_id,lt.invoice,lt.amount,lt.type,lt.status as lt_status,lt.settled_at
+from lnlink_users lu join lnlink_orders lo on lu.id = lo.user_id join lnlink_transactions lt on lo.transaction_id = lt.id where lt.invoice = ?`;
   const ret = await db.get(sql, [invoice]);
   return ret;
 };
@@ -527,6 +533,7 @@ module.exports = {
   updateTransactionByFilter,
   getTransactions,
   getTransactionsByFilter,
+  getTransactionByInvoice,
   getMinOpendInvoiveIndex,
   getAvailableUserSumAuthLimit,
   getTotalAuthLimitByParent,
