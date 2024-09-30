@@ -139,7 +139,7 @@ const combinNWCErr = (method, code, msg) => {
   };
 };
 
-const preCallAuth = async (methodName, code, subFrom) => {
+const preCallAuth = async (methodName, code, subFrom, social_args_id) => {
   let authValid = true;
   let ret = null;
   const lnlinkUser = await getLnlinkUser({
@@ -177,12 +177,7 @@ const preCallAuth = async (methodName, code, subFrom) => {
     if (
       (account_type === NWC_ACCOUNT_TYPE.FLASH ||
         account_type === NWC_ACCOUNT_TYPE.FLASH_REGISTER) &&
-      [
-        "make_invoice",
-        "pay_invoice",
-        "lookup_invoice",
-        "buy_flash_account",
-      ].includes(methodName)
+      ["make_invoice", "pay_invoice", "buy_flash_account"].includes(methodName)
     ) {
       const authRet = await sendSocailCodeToOfficial(code).catch((e) => {
         console.log(
@@ -203,10 +198,24 @@ const preCallAuth = async (methodName, code, subFrom) => {
       } else {
         const data = JSON.parse(authRet.data);
         const id = data?.User.username;
-        // console.log("Auth User Id Match:", id === social_id);
-        if (id?.toLowerCase() !== social_id?.toLowerCase()) {
-          authValid = false;
-          ret = combinNWCErr(methodName, "RESTRICTED", "Social id don't match");
+        if (social_args_id) {
+          if (id?.toLowerCase() !== social_args_id?.toLowerCase()) {
+            authValid = false;
+            ret = combinNWCErr(
+              methodName,
+              "RESTRICTED",
+              "Social id don't match"
+            );
+          }
+        } else {
+          if (id?.toLowerCase() !== lnlinkUser.social_id?.toLowerCase()) {
+            authValid = false;
+            ret = combinNWCErr(
+              methodName,
+              "RESTRICTED",
+              "Social id don't match"
+            );
+          }
         }
       }
     }
@@ -245,7 +254,7 @@ const parseEvent = async (event, sk) => {
           ret: preCallRet,
           authValid,
           lnlinkUser,
-        } = await preCallAuth(method, params?.code, subFrom);
+        } = await preCallAuth(method, params?.code, subFrom, params?.social_id);
         ret = preCallRet;
         if (authValid) {
           const combinParams = {
