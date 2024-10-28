@@ -13,7 +13,11 @@ const {
   withChecks,
 } = require("../common/index.js");
 const dayjs = require("dayjs");
-const { storeEnctryptTaprMacaroon, sleep } = require("../../utils/index.js");
+const {
+  storeEnctryptTaprMacaroon,
+  sleep,
+  isHex,
+} = require("../../utils/index.js");
 const {
   WALLET_STATE_CODE,
   SATS_ID,
@@ -137,6 +141,7 @@ const bakeTaprootMacaroon = async (args) => {
   };
 };
 const getAssetDecimal = withChecks(async (assetId) => {
+  console.log("🚀 ~ getAssetDecimal ~ assetId:", assetId);
   const cacheAssetMate = wrapperCache.get("assetDecimal") || {};
   if (cacheAssetMate[assetId]) {
     return cacheAssetMate[assetId];
@@ -148,10 +153,16 @@ const getAssetDecimal = withChecks(async (assetId) => {
   const ret = await tprService.fetchAssetMeta({
     asset_id: Buffer.from(assetId, "hex"),
   });
+
   const metaData = ret.data;
   const decodeMetaData = Buffer.from(metaData, "hex").toString();
-  const assetItem = JSON.parse(decodeMetaData);
 
+  let assetItem = {};
+  if (isHex(decodeMetaData)) {
+    assetItem = JSON.parse(Buffer.from(decodeMetaData, "hex").toString());
+  } else {
+    assetItem = JSON.parse(decodeMetaData);
+  }
   const decimal = assetItem?.decimal || assetItem?.decimal_display || 0;
   cacheAssetMate[assetId] = decimal;
   wrapperCache.set("assetDecimal", cacheAssetMate);
@@ -295,7 +306,7 @@ const addInvoice = withChecks(async (args) => {
   const invoice = await tapChannelService.addInvoice({
     asset_amount: decimalAmount,
     asset_id: Buffer.from(asset_id, "hex"),
-    peer_pubkey: peerPubkey,
+    //peer_pubkey: peerPubkey,
     invoice_request: {
       memo: description,
       expiry: expiry,
@@ -304,6 +315,7 @@ const addInvoice = withChecks(async (args) => {
         : undefined,
     },
   });
+  console.log("invoice--->", invoice);
   const now = dayjs().unix();
   const transaction = {
     event_id: event_id,
@@ -466,6 +478,7 @@ const listAssets = withChecks(
         }
       );
       const retAssetsList = (await Promise.all(assetsList)) || [];
+      //console.log("🚀 ~ retAssetsList:", retAssetsList);
       const cacheAssetMate = wrapperCache.get("assetDecimal") || {};
       retAssetsList.forEach((asset) => {
         cacheAssetMate[asset.id] = asset.decimal;
