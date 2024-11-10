@@ -1,19 +1,32 @@
-/* const crypto = require("crypto");
-const secret = crypto.randomBytes(32);
-const hash = crypto
-  .createHash("sha256")
-  .update(new Uint8Array(secret))
-  .digest("hex");
-console.log("🚀 ~ hash:", hash); */
-//03e005537225e0d100961992b2ec36a28bdaa25bd79641fbb8b407a7cd1ed0c843@4odr6e2gdg7nhhl4vq6wl4usdni7hrbmxrvogeaaul53bjs54uimusad.onion:9735
-// console.log(BigInt(`0xae027d1760650e90`));
-function parseShortChannelId(shortChannelId) {
-  const blockHeight = parseInt(shortChannelId.slice(0, 6), 16);
-  const txIndex = parseInt(shortChannelId.slice(6, 10), 16);
-  const outputIndex = parseInt(shortChannelId.slice(10, 16), 16);
-  return `${blockHeight}:${txIndex}:${outputIndex}`;
-}
+// const axios = require("axios");
+const { fetch } = require("fetch-h2");
+const Decimal = require("decimal.js");
 
-// 示例
-const shortChannelId = "82af6e718b607ca4";
-console.log(parseShortChannelId(shortChannelId));
+// const request = axios.create({
+//   baseURL: "https://oracle.ln.exchange",
+//   headers: {
+//     "Content-Type": "application/json;charset=utf-8",
+//   },
+//   httpAgent: new http2.Agent({
+//     keepAlive: true,
+//   }),
+//   timeout: 30000,
+// });
+const satsToUSDT = async (sats) => {
+  const response = await fetch(
+    "https://oracle.ln.exchange/napi/price/getOne?transaction_type=1&subjectAssetId=5eb2c5cfb6cdef169a4097d67f9abac5196a3342f702de0fd17713760af9473a&paymentAssetId=0000000000000000000000000000000000000000000000000000000000000000"
+  );
+
+  const ret = await response.json();
+
+  const BTC_TO_USDT_RATE = ret?.success?.rateTick?.rate;
+
+  const satToUSDTValue = BigInt(sats * 1000) / BigInt(BTC_TO_USDT_RATE);
+
+  return satToUSDTValue.toString();
+};
+(async () => {
+  const ret = await satsToUSDT(1000);
+
+  console.log("ret2", ret);
+})();
