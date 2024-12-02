@@ -27,18 +27,19 @@ const getBuyFlashAccountAsset = async () => {
 const get_buy_flash_account_info = async function () {
   try {
     const asset = await getBuyFlashAccountAsset();
+    console.log("🚀 ~ asset---->:", asset)
     const { id: asset_id } = asset;
 
     const rateRet =
       asset_id === SATS_ID
         ? 1
         : await queryRateTick({
-            transaction_type: 1,
-            subject_asset_id: asset_id,
-            subject_asset_mount: 1,
-          }).catch((e) => {
-            console.log("❌~ queryRateTick: ~ e", e.message);
-          });
+          transaction_type: 1,
+          subject_asset_id: asset_id,
+          subject_asset_mount: 1,
+        }).catch((e) => {
+          console.log("❌~ queryRateTick: ~ e", e.message);
+        });
     const feeRate = rateRet?.success?.rate_tick?.rate;
     //console.log("🚀 ~ feeRate:", feeRate);
     const availableAssetLeft = await getNodeOwnerBalanceByAssetId(asset_id);
