@@ -1,4 +1,4 @@
-name: lnfi-${LIT_NETWORK}
+name: lnnode-${LIT_NETWORK}
 services:
   lit:
     image: lightninglabs/lightning-terminal:v0.14.0-alpha.rc1-path-prefix
