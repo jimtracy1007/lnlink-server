@@ -2,7 +2,7 @@ const { convertBuffers } = require("../../utils/index");
 const priceOracleService = (client) => {
   const queryRateTick = (request) => {
     return new Promise((resolve, reject) => {
-      client.queryRateTick(request, function (err, response) {
+      client.QueryAssetRates(request, function (err, response) {
         if (err) {
           reject(err);
         }
