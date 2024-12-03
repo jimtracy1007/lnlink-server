@@ -1,7 +1,7 @@
 name: lnfi-${LIT_NETWORK}
 services:
   lit:
-    image: lightninglabs/lightning-terminal:v0.14.0-alpha.rc1
+    image: lightninglabs/lightning-terminal:v0.14.0-alpha.rc1-path-prefix
     container_name: ${LIT_NAME}-litd-${LIT_NETWORK}
     hostname: ${LIT_NAME}-litd-${LIT_NETWORK}
     volumes:
