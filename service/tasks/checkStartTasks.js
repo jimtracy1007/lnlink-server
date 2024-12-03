@@ -33,7 +33,7 @@ const startServerActiveTasks = () => {
   loopSendAtMsg(taskControl)
   loopConnectPeer(taskControl)
   loopCheckInvoice(taskControl)
-  // loopAddFederationServer(taskControl)
+  loopAddFederationServer(taskControl)
   const { clearUpListenerInvoice } = listenerInvoice(taskControl)
   cleanup = () => {
     clearUpListenerInvoice && clearUpListenerInvoice();
