@@ -141,7 +141,7 @@ const bakeTaprootMacaroon = async (args) => {
   };
 };
 const getAssetDecimal = withChecks(async (assetId) => {
-  console.log("🚀 ~ getAssetDecimal ~ assetId:", assetId);
+
   const cacheAssetMate = wrapperCache.get("assetDecimal") || {};
   if (cacheAssetMate[assetId]) {
     return cacheAssetMate[assetId];
@@ -158,14 +158,22 @@ const getAssetDecimal = withChecks(async (assetId) => {
   const decodeMetaData = Buffer.from(metaData, "hex").toString();
 
   let assetItem = {};
-  if (isHex(decodeMetaData)) {
-    assetItem = JSON.parse(Buffer.from(decodeMetaData, "hex").toString());
-  } else {
-    assetItem = JSON.parse(decodeMetaData);
+  if (decodeMetaData) {
+    try {
+      if (isHex(decodeMetaData)) {
+        assetItem = JSON.parse(Buffer.from(decodeMetaData, "hex").toString());
+      } else {
+        assetItem = JSON.parse(decodeMetaData);
+      }
+    } catch (e) {
+      console.log(e, decodeMetaData)
+    }
   }
+
   const decimal = assetItem?.decimal || assetItem?.decimal_display || 0;
   cacheAssetMate[assetId] = decimal;
   wrapperCache.set("assetDecimal", cacheAssetMate);
+  console.log('assetInfo------>', { ...assetItem, assetId })
   return decimal;
 });
 
@@ -188,13 +196,13 @@ const listTprBalances = withChecks(async (args) => {
   const request =
     typeof asset_id === "boolean"
       ? {
-          asset_id: asset_id,
-          //asset_filter: Buffer.from(asset_id, "hex"),
-        }
+        asset_id: asset_id,
+        //asset_filter: Buffer.from(asset_id, "hex"),
+      }
       : {
-          asset_id: Boolean(asset_id),
-          asset_filter: Buffer.from(asset_id, "hex"),
-        };
+        asset_id: Boolean(asset_id),
+        asset_filter: Buffer.from(asset_id, "hex"),
+      };
   const retListBalances = await tprService.listBalances(request);
   return retListBalances?.asset_balances;
 });
@@ -411,6 +419,7 @@ const listAssets = withChecks(
     const tprService = getTprService();
     const NETWORK = process.env.NETWORK;
     const balances = await listTprBalances({ asset_id: true });
+
     if (NETWORK === "mainnet") {
       const retUSDT = await universeService
         .queryAssetRoots({
@@ -441,6 +450,7 @@ const listAssets = withChecks(
         const universeRoot = item.issuance_root;
         const assetId = universeRoot.id?.asset_id;
         const decimal = await getAssetDecimal(assetId);
+        console.log("🚀 ~ assetsList ~ decimal:", decimal)
         return {
           id: universeRoot.id?.asset_id,
           asset_name: universeRoot?.asset_name,
@@ -467,9 +477,10 @@ const listAssets = withChecks(
       const assetsList = Object.entries(universeRoots).map(
         async ([key, value], index) => {
           const assetId = value.id?.asset_id;
+
           const decimal = await getAssetDecimal(assetId);
           return {
-            id: value.id?.asset_id,
+            id: assetId,
             asset_name: value?.asset_name,
             // amount: value?.mssmt_root?.root_sum,
             decimal: decimal,
@@ -477,8 +488,11 @@ const listAssets = withChecks(
           };
         }
       );
-      const retAssetsList = (await Promise.all(assetsList)) || [];
-      //console.log("🚀 ~ retAssetsList:", retAssetsList);
+
+      const assetsRet = await Promise.allSettled(assetsList)
+
+      const retAssetsList = assetsRet.filter(item => item.status === 'fulfilled').map(item => item.value)
+      console.log("🚀 ~ -------------------------getAssetsList:", retAssetsList);
       const cacheAssetMate = wrapperCache.get("assetDecimal") || {};
       retAssetsList.forEach((asset) => {
         cacheAssetMate[asset.id] = asset.decimal;
@@ -488,6 +502,7 @@ const listAssets = withChecks(
     }
   }
 );
+
 
 module.exports = {
   bakeTaprootMacaroon,
