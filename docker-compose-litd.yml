@@ -1,7 +1,7 @@
 name: lnnode-${LIT_NETWORK}
 services:
   lit:
-    image: lightninglabs/lightning-terminal:v0.14.0-alpha.rc2-path-prefix
+    image: lightninglabs/lightning-terminal:v0.14.0-alpha
     container_name: ${LIT_NAME}-litd-${LIT_NETWORK}
     hostname: ${LIT_NAME}-litd-${LIT_NETWORK}
     volumes:
