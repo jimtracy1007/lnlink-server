@@ -473,7 +473,7 @@ const lndMethodMap = () => {
     nsttprsyncuniverse: async () => {
       return {
         method: syncUniverse,
-        argNames: ["universe_host", "sync_mode"],
+        argNames: [],
         readonly: false,
       };
     },

@@ -286,6 +286,7 @@ const nstOpenChannel = async (args) => {
     fund_max,
     zero_conf_enable = true,
     withinfo,
+    push_sat,
   } = args;
   const lightningService = getLightningService();
   const NODE_PUBKEY = node_pubkey
@@ -317,6 +318,9 @@ const nstOpenChannel = async (args) => {
     if (fund_max) {
       request.fund_max = fund_max;
       request.local_funding_amount = "0";
+    }
+    if(push_sat){
+      request.push_sat = push_sat
     }
     console.log("request--->", request);
     ret = await lightningService.openChannelSync(request);

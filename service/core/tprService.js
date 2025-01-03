@@ -32,7 +32,7 @@ const {
 const { nip19 } = require("nostr-tools");
 
 const syncUniverse = withChecks(async (args) => {
-  const { universe_host, sync_mode = 1, sync_targets } = args;
+  const { universe_host=process.env.UNISERVE_SERVER_HOST, sync_mode = 1, sync_targets } = args;
   const universeService = getUniverseService();
   const retSyncUniverse = await universeService.syncUniverse({
     universe_host,
@@ -234,7 +234,7 @@ const fundChannel = withChecks(async (args) => {
   const tapChannelService = getTapchannelService();
   const lightningService = getLightningService();
 
-  const { asset_amount, asset_id, fee_rate_sat_per_vbyte } = args;
+  const { asset_amount, asset_id, fee_rate_sat_per_vbyte,push_sat } = args;
 
   const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY;
   if (!NODE_PUBKEY) {
@@ -247,13 +247,16 @@ const fundChannel = withChecks(async (args) => {
     throw new Error("Peer not connected");
   }
   const peerPubkey = Buffer.from(NODE_PUBKEY, "hex");
-
-  const retFundChannel = await tapChannelService.fundChannel({
+  const fundChannelArgs = {
     asset_amount: decimalAmount,
     asset_id: Buffer.from(asset_id, "hex"),
     fee_rate_sat_per_vbyte,
     peer_pubkey: peerPubkey,
-  });
+  }
+  if (push_sat) {
+    fundChannelArgs.push_sat = push_sat
+  }
+  const retFundChannel = await tapChannelService.fundChannel(fundChannelArgs);
   return retFundChannel;
 });
 
@@ -473,7 +476,7 @@ const listAssets = withChecks(
         with_amounts_by_id: true,
       });
       const universeRoots = retListAsset.universe_roots || [];
-
+    
       const assetsList = Object.entries(universeRoots).map(
         async ([key, value], index) => {
           const assetId = value.id?.asset_id;
@@ -502,6 +505,7 @@ const listAssets = withChecks(
     }
   }
 );
+    
 
 
 module.exports = {

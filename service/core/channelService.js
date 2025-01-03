@@ -188,16 +188,19 @@ async function openChannel(channelId) {
     const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY;
     const lightningService = getLightningService();
     //console.log('NODE_PUBKEY', NODE_PUBKEY, NODE_PUBKEY.length)
+    const openChannelArgs = {
+      node_pubkey: hexToBase64(NODE_PUBKEY),
+      funding_shim: fundingShim,
+      local_funding_amount: capacity,
+      target_conf: 1,
+      min_confs: 1,
+      base_fee: 0,
+      use_base_fee: true,
+    }
+    
+
     const promiseOpenChannel = new Promise((resolve, reject) => {
-      let call = lightningService.openChannel({
-        node_pubkey: hexToBase64(NODE_PUBKEY),
-        funding_shim: fundingShim,
-        local_funding_amount: capacity,
-        target_conf: 1,
-        min_confs: 1,
-        base_fee: 0,
-        use_base_fee: true,
-      });
+      let call = lightningService.openChannel(openChannelArgs);
       let endResponse = null;
       let status = null;
       call.on("data", function (response) {
