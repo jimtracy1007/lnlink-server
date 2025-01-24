@@ -23,6 +23,7 @@
     "dotenv": "^16.4.5",
     "dotenv-cli": "^7.3.0",
     "ecpair": "^2.1.0",
+    "ethers": "^6.13.5",
     "express": "^4.18.2",
     "fetch-h2": "^3.0.2",
     "http-errors": "~1.6.3",

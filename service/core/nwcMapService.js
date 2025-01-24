@@ -39,6 +39,7 @@ const {
   get_mine_flash_account,
   get_mine_transaction,
 } = require("./buyFlashAccountService.js");
+const { satsToTaprootAssetByRate } = require("../../utils/index.js");
 const getBalance = async (lnlinkUser) => {
   try {
     const { list: incomingTxns } = await getTransactionsByFilter({
@@ -181,7 +182,7 @@ const nwcMethodMap = () => {
               status: lnlinkUser.status,
               asset_name: assetName,
               asset_id: lnlinkUser.asset_id,
-              rate: rateRet?.success?.rate_tick?.rate,
+              rate: rateRet?.ok?.asset_rates?.subjectAssetRate,
               decimal: decimal,
               node_state: wrapperCache.get("walletState"),
             },
@@ -330,7 +331,7 @@ const nwcMethodMap = () => {
         const decodeInvoice = await lightningService.decodePayReq({
           pay_req: invoice,
         });
-        const destination = decodeInvoice.destination;
+        /* const destination = decodeInvoice.destination;
         const NETWORK = process.env.NETWORK;
         const destinationPubkeys = WHITE_PUBKEY_LIST[NETWORK];
         console.log(
@@ -342,7 +343,7 @@ const nwcMethodMap = () => {
           !destinationPubkeys.includes(destination)
         ) {
           throw new Error("Invoice is not supported.");
-        }
+        } */
         const now = dayjs().unix();
         const invoiceAmount = decodeInvoice.num_satoshis;
 
@@ -351,14 +352,15 @@ const nwcMethodMap = () => {
           subject_asset_id: lnlinkUser.asset_id,
           subject_asset_mount: 1,
         });
-        const feeRate = rateRet?.success?.rate_tick?.rate;
+        const feeRate = rateRet?.ok?.asset_rates?.subjectAssetRate;
         const decimal = await getAssetDecimal(lnlinkUser.asset_id);
-        const estimateAssetAmount = new Decimal(decodeInvoice.num_msat)
-          .div(feeRate)
-          .toDecimalPlaces(0, Decimal.ROUND_UP)
-          .toNumber();
+        const estimateAssetAmount = satsToTaprootAssetByRate(
+          decodeInvoice.num_satoshis,
+          feeRate
+        );
 
         const { balance } = await getBalance(lnlinkUser);
+
         if (new Decimal(balance).lt(new Decimal(estimateAssetAmount))) {
           throw new Error("Insufficient balance.");
         }
@@ -386,6 +388,7 @@ const nwcMethodMap = () => {
           payment_request: invoice,
           outgoing_chan_id: outgoing_chan_id,
         });
+        console.log("payment---->", payment);
         if (!payment?.payment_result) {
           await updateTransactionByFilter({
             type: "outgoing",
@@ -395,15 +398,13 @@ const nwcMethodMap = () => {
           });
           throw new Error(payment?.failure_reason);
         }
-        const paymentmSatsAmount =
-          payment?.payment_result?.num_msat || decodeInvoice.num_msat;
 
-        const bidPrice = payment?.assepted_sell_order?.bid_price;
+        const bidRate = payment?.assepted_sell_order?.bid_asset_rate;
 
-        const assetsAmount = new Decimal(paymentmSatsAmount)
-          .div(bidPrice)
-          .toDecimalPlaces(0, Decimal.ROUND_UP)
-          .toNumber();
+        const assetsAmount = satsToTaprootAssetByRate(
+          payment?.payment_result?.value_sat,
+          bidRate
+        );
 
         if (payment?.payment_result?.status !== "SUCCEEDED") {
           await updateTransactionByFilter({
@@ -425,11 +426,11 @@ const nwcMethodMap = () => {
             (item) => item.payment_hash === payment?.payment_result.payment_hash
           );
           const feeSatAmount = retPayment?.fee_sat || 0;
-          const feeAssetAmount = new Decimal(feeSatAmount * 1000)
-            .div(bidPrice)
-            .toNumber();
+          const feeAssetAmount = satsToTaprootAssetByRate(
+            feeSatAmount,
+            bidRate
+          );
 
-          console.log("retPayment?.status", retPayment?.status);
           const transaction = {
             event_id: event_id,
             amount: assetsAmount,

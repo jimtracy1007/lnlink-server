@@ -4,6 +4,7 @@ const {
   isHex,
   encryptWrapperSK,
   getCacheMacaroon,
+  satsToTaprootAssetByRate,
 } = require("../../utils/index");
 const getWalletInstance = require("../walletUnlocker/instance.js");
 const LndInstance = require("../lnd/instance.js");
@@ -61,7 +62,7 @@ const getWalletState = async (isFromCache = true) => {
     const walletState = await walletStateService.getState();
     return walletState?.state || 0;
   }
-  return wrapperCache.get('walletState');
+  return wrapperCache.get("walletState");
 };
 const getLightningService = () => {
   return LndInstance.getLightningService();
@@ -138,10 +139,10 @@ const getPayFeeLimit = async ({ invoice, fixedLimit = 100 }) => {
   const invoiceAmount = decodeInvoice.num_satoshis;
   const computedFee = parseInt(invoiceAmount * 0.01);
   if (computedFee < fixedLimit) {
-    return fixedLimit
+    return fixedLimit;
   }
-  return computedFee
-}
+  return computedFee;
+};
 const combineResult = ({ result_type, result = {}, error }) => {
   const ret = {
     result_type,
@@ -156,21 +157,57 @@ const combineResult = ({ result_type, result = {}, error }) => {
 
 const withChecks =
   (fn) =>
-    async (...args) => {
-      const checkTprEnabledRet = await checkTprEnabled();
-      const checkStateRet = await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE);
-      if (checkTprEnabledRet && checkStateRet) {
-        return await fn(...args);
-      } else {
-        if (!checkTprEnabledRet) {
-          throw new Error("TaprootAssets not enabled");
-        }
-        if (!checkStateRet) {
-          throw new Error("Wallet state is not active");
-        }
+  async (...args) => {
+    const checkTprEnabledRet = await checkTprEnabled();
+    const checkStateRet = await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE);
+    if (checkTprEnabledRet && checkStateRet) {
+      return await fn(...args);
+    } else {
+      if (!checkTprEnabledRet) {
+        throw new Error("TaprootAssets not enabled");
       }
-    };
+      if (!checkStateRet) {
+        throw new Error("Wallet state is not active");
+      }
+    }
+  };
 
+const queryRateTick = withChecks(async (args) => {
+  const priceOracleService = getPriceOracleService();
+  const {
+    transaction_type, // 0 buy 1 sell
+    subject_asset_id,
+    subject_asset_mount,
+    payment_asset_id = "0000000000000000000000000000000000000000000000000000000000000000",
+  } = args;
+  const request = {
+    transaction_type: transaction_type,
+    subject_asset: {
+      asset_id: Buffer.from(subject_asset_id, "hex"),
+    },
+    subject_asset_max_amount: subject_asset_mount,
+    payment_asset: {
+      asset_id: Buffer.from(payment_asset_id, "hex"),
+    },
+  };
+  const retQueryRateTick = await priceOracleService.queryRateTick(request);
+  return retQueryRateTick;
+});
+
+const getAssetAmt = async (assetId, satsAmt) => {
+  try {
+    const rateRet = await queryRateTick({
+      transaction_type: 1,
+      subject_asset_id: assetId,
+      subject_asset_mount: 1,
+    });
+    const feeRate = rateRet?.ok?.asset_rates?.subjectAssetRate;
+    const estimateAssetAmount = satsToTaprootAssetByRate(satsAmt, feeRate);
+    return estimateAssetAmount;
+  } catch (e) {
+    console.error("getAssetAmt error:", e.message);
+  }
+};
 
 module.exports = {
   writeLNDConfig,
@@ -188,5 +225,6 @@ module.exports = {
   isConnectPeer,
   getPayFeeLimit,
   combineResult,
-  withChecks
+  withChecks,
+  getAssetAmt,
 };

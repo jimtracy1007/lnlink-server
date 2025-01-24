@@ -32,7 +32,11 @@ const {
 const { nip19 } = require("nostr-tools");
 
 const syncUniverse = withChecks(async (args) => {
-  const { universe_host=process.env.UNISERVE_SERVER_HOST, sync_mode = 1, sync_targets } = args;
+  const {
+    universe_host = process.env.UNISERVE_SERVER_HOST,
+    sync_mode = 1,
+    sync_targets,
+  } = args;
   const universeService = getUniverseService();
   const retSyncUniverse = await universeService.syncUniverse({
     universe_host,
@@ -141,7 +145,6 @@ const bakeTaprootMacaroon = async (args) => {
   };
 };
 const getAssetDecimal = withChecks(async (assetId) => {
-
   const cacheAssetMate = wrapperCache.get("assetDecimal") || {};
   if (cacheAssetMate[assetId]) {
     return cacheAssetMate[assetId];
@@ -166,14 +169,14 @@ const getAssetDecimal = withChecks(async (assetId) => {
         assetItem = JSON.parse(decodeMetaData);
       }
     } catch (e) {
-      console.log(e, decodeMetaData)
+      console.log(e, decodeMetaData);
     }
   }
 
   const decimal = assetItem?.decimal || assetItem?.decimal_display || 0;
   cacheAssetMate[assetId] = decimal;
   wrapperCache.set("assetDecimal", cacheAssetMate);
-  console.log('assetInfo------>', { ...assetItem, assetId })
+  // console.log('assetInfo------>', { ...assetItem, assetId })
   return decimal;
 });
 
@@ -196,13 +199,13 @@ const listTprBalances = withChecks(async (args) => {
   const request =
     typeof asset_id === "boolean"
       ? {
-        asset_id: asset_id,
-        //asset_filter: Buffer.from(asset_id, "hex"),
-      }
+          asset_id: asset_id,
+          //asset_filter: Buffer.from(asset_id, "hex"),
+        }
       : {
-        asset_id: Boolean(asset_id),
-        asset_filter: Buffer.from(asset_id, "hex"),
-      };
+          asset_id: Boolean(asset_id),
+          asset_filter: Buffer.from(asset_id, "hex"),
+        };
   const retListBalances = await tprService.listBalances(request);
   return retListBalances?.asset_balances;
 });
@@ -234,7 +237,7 @@ const fundChannel = withChecks(async (args) => {
   const tapChannelService = getTapchannelService();
   const lightningService = getLightningService();
 
-  const { asset_amount, asset_id, fee_rate_sat_per_vbyte,push_sat } = args;
+  const { asset_amount, asset_id, fee_rate_sat_per_vbyte, push_sat } = args;
 
   const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY;
   if (!NODE_PUBKEY) {
@@ -252,9 +255,9 @@ const fundChannel = withChecks(async (args) => {
     asset_id: Buffer.from(asset_id, "hex"),
     fee_rate_sat_per_vbyte,
     peer_pubkey: peerPubkey,
-  }
+  };
   if (push_sat) {
-    fundChannelArgs.push_sat = push_sat
+    fundChannelArgs.push_sat = push_sat;
   }
   const retFundChannel = await tapChannelService.fundChannel(fundChannelArgs);
   return retFundChannel;
@@ -274,10 +277,7 @@ const addInvoice = withChecks(async (args) => {
   } = args;
   const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY;
   const configInfo = getLNDConfigJson();
-  const ownerPubkey = nip19.decode(configInfo.owner).data;
-  const owner = await getLnlinkUser({
-    pubkey: ownerPubkey,
-  });
+
   const linkUserId = lnlinkUser.id;
   if (!NODE_PUBKEY) {
     throw new Error("NODE_PUBKEY is not set");
@@ -326,7 +326,7 @@ const addInvoice = withChecks(async (args) => {
         : undefined,
     },
   });
-  console.log("invoice--->", invoice);
+
   const now = dayjs().unix();
   const transaction = {
     event_id: event_id,
@@ -453,7 +453,7 @@ const listAssets = withChecks(
         const universeRoot = item.issuance_root;
         const assetId = universeRoot.id?.asset_id;
         const decimal = await getAssetDecimal(assetId);
-        console.log("🚀 ~ assetsList ~ decimal:", decimal)
+        console.log("🚀 ~ assetsList ~ decimal:", decimal);
         return {
           id: universeRoot.id?.asset_id,
           asset_name: universeRoot?.asset_name,
@@ -476,7 +476,7 @@ const listAssets = withChecks(
         with_amounts_by_id: true,
       });
       const universeRoots = retListAsset.universe_roots || [];
-    
+
       const assetsList = Object.entries(universeRoots).map(
         async ([key, value], index) => {
           const assetId = value.id?.asset_id;
@@ -492,10 +492,15 @@ const listAssets = withChecks(
         }
       );
 
-      const assetsRet = await Promise.allSettled(assetsList)
+      const assetsRet = await Promise.allSettled(assetsList);
 
-      const retAssetsList = assetsRet.filter(item => item.status === 'fulfilled').map(item => item.value)
-      console.log("🚀 ~ -------------------------getAssetsList:", retAssetsList);
+      const retAssetsList = assetsRet
+        .filter((item) => item.status === "fulfilled")
+        .map((item) => item.value);
+      // console.log(
+      //   "🚀 ~ -------------------------getAssetsList:",
+      //   retAssetsList
+      // );
       const cacheAssetMate = wrapperCache.get("assetDecimal") || {};
       retAssetsList.forEach((asset) => {
         cacheAssetMate[asset.id] = asset.decimal;
@@ -505,8 +510,6 @@ const listAssets = withChecks(
     }
   }
 );
-    
-
 
 module.exports = {
   bakeTaprootMacaroon,

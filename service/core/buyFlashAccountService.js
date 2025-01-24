@@ -1,11 +1,23 @@
 const { addInvoice, listAssets, queryRateTick } = require("./tprService.js");
-const { combineResult, withChecks } = require("../common/index.js");
-const { SATS_ID } = require("../../constants/index");
+const {
+  combineResult,
+  withChecks,
+  getLightningService,
+  getAssetAmt,
+} = require("../common/index.js");
+const { SATS_ID, INVOICE_STATUS } = require("../../constants/index");
 const { getNodeOwnerBalanceByAssetId } = require("./nwcService.js");
 const {
   getLnlinkUserByInvoiceAndOrder,
   getTransactionByInvoice,
 } = require("../db/lndSqliteService.js");
+const dayjs = require("dayjs");
+const {
+  getLnlinkUser,
+  insertTransaction,
+} = require("../db/lndSqliteService.js");
+
+const { satsToTaprootAssetByRate } = require("../../utils/index.js");
 // TODO 如何判断asset是哪个币种,暂时写死
 const getBuyFlashAccountAsset = async () => {
   const NETWORK = process.env.NETWORK;
@@ -19,7 +31,7 @@ const getBuyFlashAccountAsset = async () => {
     asset = await assetRet.find(
       (item) =>
         item.id ===
-        "9aeea2328b246cdee17f04a5bbef11836034553eebf02297b071271fd64bd158"
+        "5bd129d549bd68cad64f2c2db141732a523e4546a49662c390e8c14294aa7e84"
     );
   }
   return asset;
@@ -27,20 +39,21 @@ const getBuyFlashAccountAsset = async () => {
 const get_buy_flash_account_info = async function () {
   try {
     const asset = await getBuyFlashAccountAsset();
-    console.log("🚀 ~ asset---->:", asset)
+
     const { id: asset_id } = asset;
 
     const rateRet =
       asset_id === SATS_ID
         ? 1
         : await queryRateTick({
-          transaction_type: 1,
-          subject_asset_id: asset_id,
-          subject_asset_mount: 1,
-        }).catch((e) => {
-          console.log("❌~ queryRateTick: ~ e", e.message);
-        });
-    const feeRate = rateRet?.success?.rate_tick?.rate;
+            transaction_type: 1,
+            subject_asset_id: asset_id,
+            subject_asset_mount: 1,
+          }).catch((e) => {
+            console.log("❌~ queryRateTick: ~ e", e.message);
+          });
+
+    const feeRate = rateRet?.ok?.asset_rates?.subjectAssetRate;
     //console.log("🚀 ~ feeRate:", feeRate);
     const availableAssetLeft = await getNodeOwnerBalanceByAssetId(asset_id);
     return combineResult({
@@ -63,28 +76,50 @@ const get_buy_flash_account_info = async function () {
 const buy_flash_account = async function (args) {
   try {
     const {
-      asset_amount,
+      asset_amount: sats_amount,
       asset_id,
       social_id,
       expiry = 60 * 5,
       event_id,
       lnlinkUser,
     } = args;
-    const invoice = await addInvoice({
-      asset_amount,
-      asset_id,
-      expiry,
-      event_id: event_id,
-      description: social_id,
-      lnlinkUser,
+    const lightningService = getLightningService();
+
+    const invoice = await lightningService.addInvoice({
+      memo: social_id,
+      value: sats_amount,
     });
+    const asset_amount = await getAssetAmt(asset_id, sats_amount);
+
     if (invoice) {
+      const now = dayjs().unix();
+      const linkUserId = lnlinkUser.id;
+
+      const transaction = {
+        event_id: event_id,
+        amount: asset_amount,
+        type: "incoming",
+        invoice: invoice?.payment_request,
+        payment_hash: null,
+        create_at: null,
+        expire_at: null,
+        status: INVOICE_STATUS.OPEN,
+        link_user_id: linkUserId,
+        description: null,
+        description_hash: null,
+        preimage: null,
+        fees_paid: null,
+        settled_at: null,
+        add_index: invoice?.add_index,
+      };
+      await insertTransaction(transaction);
       return combineResult({
         result_type: "buy_flash_account",
-        result: { invoice: invoice?.invoice_result?.payment_request },
+        result: { invoice: invoice?.payment_request },
       });
     }
   } catch (e) {
+    console.error(e.message);
     return combineResult({
       result_type: "buy_flash_account",
       error: { code: "INTERNAL", message: e.message },

@@ -3,6 +3,7 @@ const fs = require("fs");
 const path = require("path");
 const wrapperCache = require("./nodeCache");
 const CryptoJS = require("crypto-js");
+const { default: Decimal } = require("decimal.js");
 function isHex(str) {
   return /^[0-9A-Fa-f]+$/g.test(str);
 }
@@ -367,6 +368,16 @@ function caculateMemoryUsage() {
   console.log(ret);
   return ret;
 }
+function satsToTaprootAssetByRate(sats, feeRate) {
+  const coefficient = feeRate.coefficient;
+  const scale = feeRate.scale;
+
+  const satsToBTC = new Decimal(sats).div(100000000);
+
+  const tprAssetAmt = satsToBTC.mul(new Decimal(coefficient).div(10 ** scale));
+
+  return tprAssetAmt.toString();
+}
 module.exports = {
   convertBuffers,
   sendResponse,
@@ -394,4 +405,5 @@ module.exports = {
   encryptWrapperSK,
   decyptWrapperSK,
   caculateMemoryUsage,
+  satsToTaprootAssetByRate,
 };

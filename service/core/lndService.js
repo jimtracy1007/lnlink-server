@@ -54,6 +54,7 @@ const {
 
 const { getTransactions } = require("./lndDbService.js");
 const { getFlashAccountRegiter } = require("../../utils/lnlink.js");
+
 const exec = require("child_process").exec;
 const Logger = require("../../log4js.js");
 const logger = new Logger("default");
@@ -270,10 +271,9 @@ const send = async (args) => {
 };
 const receive = async (args) => {
   const { memo, value, event_id } = args;
-  console.log("🚀 ~ receive ~ eventId:", event_id);
+
   const lightningService = getLightningService();
   const invoice = await lightningService.addInvoice({ memo, value });
-  //TODO addTransaction toDB
   return invoice;
 };
 
@@ -319,8 +319,8 @@ const nstOpenChannel = async (args) => {
       request.fund_max = fund_max;
       request.local_funding_amount = "0";
     }
-    if(push_sat){
-      request.push_sat = push_sat
+    if (push_sat) {
+      request.push_sat = push_sat;
     }
     console.log("request--->", request);
     ret = await lightningService.openChannelSync(request);

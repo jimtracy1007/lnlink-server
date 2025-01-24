@@ -35,6 +35,8 @@ const Logger = require("../../log4js.js");
 const { authValid } = require("../api/nwcService.js");
 const logger = new Logger("default");
 const { getReadOnlyAccountSk } = require("./lndService.js");
+
+const { verifyMessage } = require("ethers");
 // const pool = new SimplePool({ getTimeout: 20 * 1000 })
 const getReplyByMessage = async (message, subFrom, eventId) => {
   const methodMap = lndMethodMap();
@@ -65,7 +67,11 @@ const getReplyByMessage = async (message, subFrom, eventId) => {
       }
       if (value === "true") {
         value = true;
-      } else if (!Number.isNaN(Number(value)) && value !== SATS_ID) {
+      } else if (
+        !value.toString().startsWith("0x") &&
+        !Number.isNaN(Number(value)) &&
+        value !== SATS_ID
+      ) {
         value = Number(value);
       } else if (value.includes("[") && value.includes("]")) {
         try {
@@ -152,7 +158,9 @@ const preCallAuth = async (methodName, code, subFrom, social_args_id) => {
   }
 
   const { account_type, social_id, permissions } = lnlinkUser;
-  console.log(`User ${subFrom} accountType ${account_type} call ${methodName}`);
+  console.log(
+    `User ${subFrom} accountType ${account_type} social_id ${social_id} call ${methodName}`
+  );
   if (
     account_type === NWC_ACCOUNT_TYPE.NORMAL ||
     account_type === NWC_ACCOUNT_TYPE.FLASH ||
@@ -177,45 +185,23 @@ const preCallAuth = async (methodName, code, subFrom, social_args_id) => {
     if (
       (account_type === NWC_ACCOUNT_TYPE.FLASH ||
         account_type === NWC_ACCOUNT_TYPE.FLASH_REGISTER) &&
-      ["make_invoice", "pay_invoice", "buy_flash_account"].includes(methodName)
+      [
+        "make_invoice",
+        "pay_invoice",
+        "buy_flash_account",
+        "create_flash_account",
+      ].includes(methodName)
     ) {
-      const authRet = await sendSocailCodeToOfficial(code).catch((e) => {
-        console.log(
-          `🚀 ~ preCallAuth ~ sendSocailCodeToOfficial error:`,
-          e.message
-        );
-        authValid = false;
-        ret = combinNWCErr(
-          methodName,
-          "RESTRICTED",
-          "Social valid internal error"
-        );
-      });
-
-      if (authRet?.code !== 0) {
-        authValid = false;
-        ret = combinNWCErr(methodName, "RESTRICTED", "Social code error");
+      const recoveredAddress = verifyMessage(social_args_id, code);
+      if (methodName === "buy_flash_account") {
+        if (recoveredAddress.toLowerCase() !== social_args_id?.toLowerCase()) {
+          authValid = false;
+          ret = combinNWCErr(methodName, "RESTRICTED", "Social id don't match");
+        }
       } else {
-        const data = JSON.parse(authRet.data);
-        const id = data?.User.username;
-        if (social_args_id) {
-          if (id?.toLowerCase() !== social_args_id?.toLowerCase()) {
-            authValid = false;
-            ret = combinNWCErr(
-              methodName,
-              "RESTRICTED",
-              "Social id don't match"
-            );
-          }
-        } else {
-          if (id?.toLowerCase() !== lnlinkUser.social_id?.toLowerCase()) {
-            authValid = false;
-            ret = combinNWCErr(
-              methodName,
-              "RESTRICTED",
-              "Social id don't match"
-            );
-          }
+        if (recoveredAddress.toLowerCase() !== social_id?.toLowerCase()) {
+          authValid = false;
+          ret = combinNWCErr(methodName, "RESTRICTED", "Social id don't match");
         }
       }
     }
@@ -329,7 +315,7 @@ const parseEvent = async (event, sk) => {
       result: true,
     };
   } catch (e) {
-    console.log("❌ ListenerEvent::: ~ handleEvent ~ e.message:", e?.message);
+    console.log("❌ ListenerEvent::: ~ handleEvent ~ e.message:", e);
     updateEvent(event.id, {
       status: EVENT_HANDLE_STATUS.ERROR,
       replayErr: e?.message,
@@ -459,7 +445,7 @@ const listenerEvent = async () => {
     console.log("relayConnect error", e.message);
   });
   monitorRelays(pool, relays, relayConnect);
-  executeWithRetry(intervalPing, [], "intervalPing", 1, 40 * 1000, logger);
+  executeWithRetry(intervalPing, [], "intervalPing", 1, 20 * 1000, logger);
   intervalParseEvent();
 };
 

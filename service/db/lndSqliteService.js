@@ -278,6 +278,7 @@ const getTransactionByInvoice = async ({ invoice }) => {
   const transaction = await db.get(sql, [invoice]);
   return transaction;
 };
+// only use for payInvoiceAndCreateFlashAccount
 const getTransactionUser = async ({ invoice }) => {
   const sql = `select lt.id,event_id,lt.amount,lt.type,invoice,payment_hash,lt.create_at,lt.expire_at,lt.settled_at,
   lt.status,link_user_id,add_index,lu.account_type ,lu.social_id from lnlink_transactions lt

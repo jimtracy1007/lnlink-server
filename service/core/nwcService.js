@@ -91,7 +91,6 @@ const getNodeOwnerBalanceByAssetId = async (assetId) => {
       return total;
     }, 0);
 
-    console.log("assetBalance", assetBalance);
     return {
       ownerBalance: new Decimal(assetBalance).minus(sumAuthLimit).toNumber(),
     };
