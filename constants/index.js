@@ -66,15 +66,10 @@ const NWC_PERMISSIONS = [
   "make_invoice",
   "pay_invoice",
   "lookup_invoice",
-  //   "get_taproot_balance",
-  //   "make_taproot_invoice",
-  //   "pay_taproot_invoice",
   "list_transactions",
   "create_flash_account",
   "list_flash_accounts",
   "toggle_enable_flash_account",
-  // "sign_message",
-  // "verify_message",
 ];
 
 const FLASH_REGISTER_PERMISSIONS = [

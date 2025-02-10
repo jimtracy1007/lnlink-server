@@ -46,11 +46,8 @@ const getLnlinkInfo = async (args) => {
 
 const getNodeOwnerBalanceByAssetId = async (assetId) => {
   const sumAuthLimit = await getAvailableUserSumAuthLimit(assetId);
-  console.log(
-    "🚀 ~ getNodeOwnerBalanceByAssetId ~ sumAuthLimit:",
-    sumAuthLimit
-  );
   const listChannels = await getOpenedChannelList();
+
   if (assetId === SATS_ID) {
     const satsChannels = listChannels.filter(
       (item) =>

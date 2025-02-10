@@ -301,18 +301,18 @@ const addInvoice = withChecks(async (args) => {
         : undefined,
     },
   };
-  console.log("addInvoiceParams------->", {
-    asset_amount: decimalAmount,
-    asset_id: asset_id,
-    peer_pubkey: NODE_PUBKEY,
-    invoice_request: {
-      memo: description,
-      expiry: expiry,
-      description_hash: description_hash
-        ? Buffer.from(description_hash, "hex")
-        : undefined,
-    },
-  });
+  // console.log("addInvoiceParams------->", {
+  //   asset_amount: decimalAmount,
+  //   asset_id: asset_id,
+  //   peer_pubkey: NODE_PUBKEY,
+  //   invoice_request: {
+  //     memo: description,
+  //     expiry: expiry,
+  //     description_hash: description_hash
+  //       ? Buffer.from(description_hash, "hex")
+  //       : undefined,
+  //   },
+  // });
 
   const invoice = await tapChannelService.addInvoice({
     asset_amount: decimalAmount,
@@ -497,14 +497,12 @@ const listAssets = withChecks(
       const retAssetsList = assetsRet
         .filter((item) => item.status === "fulfilled")
         .map((item) => item.value);
-      // console.log(
-      //   "🚀 ~ -------------------------getAssetsList:",
-      //   retAssetsList
-      // );
+
       const cacheAssetMate = wrapperCache.get("assetDecimal") || {};
       retAssetsList.forEach((asset) => {
         cacheAssetMate[asset.id] = asset.decimal;
       });
+      // console.log("retAssetsList--->", retAssetsList);
       wrapperCache.set("assetDecimal", cacheAssetMate);
       return retAssetsList;
     }

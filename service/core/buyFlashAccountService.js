@@ -18,7 +18,7 @@ const {
 } = require("../db/lndSqliteService.js");
 
 const { satsToTaprootAssetByRate } = require("../../utils/index.js");
-// TODO 如何判断asset是哪个币种,暂时写死
+
 const getBuyFlashAccountAsset = async () => {
   const NETWORK = process.env.NETWORK;
   //const assetName = NETWORK === "mainnet" ? "USDT" : "USDL";
@@ -54,7 +54,7 @@ const get_buy_flash_account_info = async function () {
           });
 
     const feeRate = rateRet?.ok?.asset_rates?.subjectAssetRate;
-    //console.log("🚀 ~ feeRate:", feeRate);
+
     const availableAssetLeft = await getNodeOwnerBalanceByAssetId(asset_id);
     return combineResult({
       result_type: "get_buy_flash_account_info",
@@ -76,47 +76,63 @@ const get_buy_flash_account_info = async function () {
 const buy_flash_account = async function (args) {
   try {
     const {
-      asset_amount: sats_amount,
+      asset_amount,
       asset_id,
       social_id,
       expiry = 60 * 5,
       event_id,
       lnlinkUser,
+      pay_asset_type,
     } = args;
     const lightningService = getLightningService();
 
-    const invoice = await lightningService.addInvoice({
-      memo: social_id,
-      value: sats_amount,
-    });
-    const asset_amount = await getAssetAmt(asset_id, sats_amount);
-
-    if (invoice) {
-      const now = dayjs().unix();
-      const linkUserId = lnlinkUser.id;
-
-      const transaction = {
-        event_id: event_id,
-        amount: asset_amount,
-        type: "incoming",
-        invoice: invoice?.payment_request,
-        payment_hash: null,
-        create_at: null,
-        expire_at: null,
-        status: INVOICE_STATUS.OPEN,
-        link_user_id: linkUserId,
-        description: null,
-        description_hash: null,
-        preimage: null,
-        fees_paid: null,
-        settled_at: null,
-        add_index: invoice?.add_index,
-      };
-      await insertTransaction(transaction);
-      return combineResult({
-        result_type: "buy_flash_account",
-        result: { invoice: invoice?.payment_request },
+    if (pay_asset_type === "sats") {
+      const invoice = await lightningService.addInvoice({
+        memo: social_id,
+        value: asset_amount,
       });
+      const amount = await getAssetAmt(asset_id, asset_amount);
+
+      if (invoice) {
+        const now = dayjs().unix();
+        const linkUserId = lnlinkUser.id;
+        const transaction = {
+          event_id: event_id,
+          amount: amount,
+          type: "incoming",
+          invoice: invoice?.payment_request,
+          payment_hash: null,
+          create_at: null,
+          expire_at: null,
+          status: INVOICE_STATUS.OPEN,
+          link_user_id: linkUserId,
+          description: null,
+          description_hash: null,
+          preimage: null,
+          fees_paid: null,
+          settled_at: null,
+          add_index: invoice?.add_index,
+        };
+        await insertTransaction(transaction);
+        return combineResult({
+          result_type: "buy_flash_account",
+          result: { invoice: invoice?.payment_request },
+        });
+      }
+    } else if (pay_asset_type === "asset") {
+      const invoice = await addInvoice({
+        asset_id,
+        asset_amount,
+        lnlinkUser,
+        event_id,
+        description: social_id,
+      });
+      if (invoice) {
+        return combineResult({
+          result_type: "buy_flash_account",
+          result: { invoice: invoice?.invoice_result?.payment_request },
+        });
+      }
     }
   } catch (e) {
     console.error(e.message);

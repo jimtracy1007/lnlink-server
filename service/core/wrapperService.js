@@ -192,7 +192,9 @@ const preCallAuth = async (methodName, code, subFrom, social_args_id) => {
         "create_flash_account",
       ].includes(methodName)
     ) {
+      // console.log("social_args_id,code", social_args_id, code);
       const recoveredAddress = verifyMessage(social_args_id, code);
+
       if (methodName === "buy_flash_account") {
         if (recoveredAddress.toLowerCase() !== social_args_id?.toLowerCase()) {
           authValid = false;
@@ -265,7 +267,6 @@ const parseEvent = async (event, sk) => {
             }
           }
           ret = await nwcMethodList[tempMethod](combinParams);
-          //console.log(`🚀 ~ exec ${tempMethod}:`, "success");
         }
       }
 

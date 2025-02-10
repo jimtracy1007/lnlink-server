@@ -298,6 +298,7 @@ const getTransactionsByFilter = async ({
   addIndex,
   paymentHash,
   invoice,
+  asset_id,
 }) => {
   let filter = "where 1=1";
   if (link_user_id) {
@@ -344,6 +345,9 @@ const getTransactionsByFilter = async ({
   }
   if (invoice) {
     filter += ` and invoice = '${invoice}'`;
+  }
+  if (asset_id) {
+    filter += ` and lu.asset_id = '${asset_id}'`;
   }
   filter += " ORDER BY lt.create_at DESC ";
 
