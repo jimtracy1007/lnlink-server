@@ -27,7 +27,7 @@ const {
   nstSignMessage,
   nstVerifyMessage,
   bakeLoopMacaroon,
-  nstGetTransactions
+  nstGetTransactions,
 } = require("./lndService.js");
 // taprootassets
 const {
@@ -52,6 +52,15 @@ const {
   updateLnlinkUserStatus,
 } = require("./nwcService.js");
 
+const {
+  getLightSparkBalance,
+  lightsparkAddFunds,
+  lightsparkWithdraw,
+  lightsparkSend,
+  lightsparkReceive,
+  generateTestWithdrawAddr,
+  generateTestSendInvoice,
+} = require("./lightSparkService.js");
 
 const checkWallet = async () => {
   const { walletStateService } = getWalletService();
@@ -576,6 +585,48 @@ const lndMethodMap = () => {
       return {
         method: nstGetTransactions,
         argNames: [],
+        readonly: true,
+      };
+    },
+    getlightningsparkbalance: async () => {
+      return {
+        method: getLightSparkBalance,
+        argNames: [],
+        readonly: true,
+      };
+    },
+    lightsparkaddfunds: async () => {
+      return {
+        method: lightsparkAddFunds,
+        argNames: [],
+        readonly: false,
+      };
+    },
+    lightsparkwithdraw: async () => {
+      return {
+        method: lightsparkWithdraw,
+        argNames: ["withdraw_sats_amt", "to_address"],
+        readonly: false,
+      };
+    },
+    lightningsparkreceive: async () => {
+      return {
+        method: lightsparkReceive,
+        argNames: ["sats_amt"],
+        readonly: true,
+      };
+    },
+    lightningsparksend: async () => {
+      return {
+        method: lightsparkSend,
+        argNames: ["invoice"],
+        readonly: false,
+      };
+    },
+    getlightningsparktestinvoice: async () => {
+      return {
+        method: generateTestSendInvoice,
+        argNames: ["sats_amt"],
         readonly: true,
       };
     },
