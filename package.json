@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "start:local": "dotenv -e .env.local nodemon ./bin/www",
-    "start:dev": "dotenv -e .env.local.dev nodemon ./bin/www"
+    "start:dev": "dotenv -e .env.local.dev nodemon ./bin/www",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.10.8",
@@ -43,6 +45,8 @@
     "ws": "^8.18.0"
   },
   "devDependencies": {
+    "@antfu/eslint-config": "^4.3.0",
+    "eslint": "^9.20.1",
     "nodemon": "^3.0.3",
     "protobufjs": "^7.2.5"
   },
