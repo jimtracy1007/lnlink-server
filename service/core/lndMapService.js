@@ -60,7 +60,7 @@ const {
   lightsparkReceive,
   generateTestWithdrawAddr,
   generateTestSendInvoice,
-} = require("./lightSparkService.js");
+} = require("./lightsparkService.js");
 
 const checkWallet = async () => {
   const { walletStateService } = getWalletService();
