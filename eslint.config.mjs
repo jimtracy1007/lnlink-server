@@ -1,6 +1,6 @@
 import antfu from "@antfu/eslint-config"
 export default antfu({
-  typescript: true,
+  typescript: false,
   jsonc: false,
   yaml: false,
   stylistic: {
