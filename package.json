@@ -7,12 +7,8 @@
     "start:dev": "dotenv -e .env.local.dev nodemon ./bin/www",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "postinstall": "npx husky"
-  },
-  "lint-staged": {
-    "*.{ts,js}": [
-      "eslint --fix && git add"
-    ]
+    "lint:staged": "lint-staged",
+    "preinstall": "npx husky"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.10.8",
@@ -50,6 +46,16 @@
     "tiny-secp256k1": "^2.2.3",
     "typescript": "^5.7.3",
     "ws": "^8.18.0"
+  },
+  "lint-staged": {
+      "*.ts": [
+        "eslint --fix",
+        "git add"
+      ],
+      "*.js": [
+        "eslint --fix",
+        "git add"
+      ]
   },
   "devDependencies": {
     "@antfu/eslint-config": "^4.3.0",

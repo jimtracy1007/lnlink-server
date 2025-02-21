@@ -25,6 +25,16 @@ module.exports = antfu({
     // ],
   },
   ignores: [
-    "*.mjs",
+    "*.d.ts",
+    "*.json",
+    "*.jsonc",
+    "*.yaml",
+    "*.yml",
+    "*.md",
+    "*.html",
+    "*.svg",
+    "*.css",
+    "*.less",
+    "*.scss",
   ],
 })
