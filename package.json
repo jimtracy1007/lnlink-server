@@ -6,8 +6,7 @@
     "start:local": "dotenv -e .env.local nodemon ./bin/www",
     "start:dev": "dotenv -e .env.local.dev nodemon ./bin/www",
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
-    "prepare": "husky install"
+    "lint:fix": "eslint . --fix"
   },
   "lint-staged": {
     "*.ts": [
