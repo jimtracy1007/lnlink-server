@@ -6,7 +6,18 @@
     "start:local": "dotenv -e .env.local nodemon ./bin/www",
     "start:dev": "dotenv -e .env.local.dev nodemon ./bin/www",
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "prepare": "husky install"
+  },
+  "lint-staged": {
+    "*.ts": [
+      "eslint --fix",
+      "git add"
+    ],
+    "*.js": [
+      "eslint --fix",
+      "git add"
+    ]
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.10.8",
@@ -47,6 +58,8 @@
   "devDependencies": {
     "@antfu/eslint-config": "^4.3.0",
     "eslint": "^9.20.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.4.3",
     "nodemon": "^3.0.3",
     "protobufjs": "^7.2.5"
   },
