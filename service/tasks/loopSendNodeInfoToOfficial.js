@@ -1,67 +1,68 @@
-const { executeWithRetry } = require("../../utils/executeWithRetry");
-const { getConfigFilePath, decyptWrapperSK, sleep } = require("../../utils/index");
-const dayjs = require("dayjs");
-const { execSendMessage } = require("../../utils/nostrPool");
-const { nip19 } = require("nostr-tools");
-const { getNSTNodeInfo, getWalletState } = require("../core/lndService.js");
-const { getLNDConfigJson } = require("../common/index");
-const fs = require("fs");
-const { WALLET_STATE_CODE } = require("../../constants/index");
-const Logger = require("../../log4js.js");
+const fs = require("node:fs")
+const dayjs = require("dayjs")
+const { nip19 } = require("nostr-tools")
+const { WALLET_STATE_CODE } = require("../../constants/index")
+const Logger = require("../../log4js.js")
+const { executeWithRetry } = require("../../utils/executeWithRetry")
+const { getConfigFilePath, decyptWrapperSK, sleep } = require("../../utils/index")
+const { execSendMessage } = require("../../utils/nostrPool")
+const { getLNDConfigJson } = require("../common/index")
+const { getNSTNodeInfo, getWalletState } = require("../core/lndService.js")
 
-const logger = new Logger("sendAtMsg");
+const logger = new Logger("sendAtMsg")
 const TASK_INTERVAL = 5 * 60 * 1000
-const sendAtMessage = async () => {
-  const nodeInfo = await getNSTNodeInfo();
-  const lndConfig = getLNDConfigJson();
-  const to = nip19.decode(lndConfig.officialAddr).data;
-  const sk = lndConfig.wrappersk;
-  const kind = 1;
-  const nodepubkey = nodeInfo?.pubkey;
-  const walletBalance = nodeInfo?.balance?.confirmed_balance || 0;
-  const openChannelList = nodeInfo?.channelList?.openChannelList || [];
-  const peers = nodeInfo?.peers?.map((item) => item.pub_key) || [];
+async function sendAtMessage() {
+  const nodeInfo = await getNSTNodeInfo()
+  const lndConfig = getLNDConfigJson()
+  const to = nip19.decode(lndConfig.officialAddr).data
+  const sk = lndConfig.wrappersk
+  const kind = 1
+  const nodepubkey = nodeInfo?.pubkey
+  const walletBalance = nodeInfo?.balance?.confirmed_balance || 0
+  const openChannelList = nodeInfo?.channelList?.openChannelList || []
+  const peers = nodeInfo?.peers?.map(item => item.pub_key) || []
   // const urls = nodeInfo?.uri || ''
   const preSendMsg = {
     nodepubkey,
     walletBalance,
     openChannelList,
     peers,
-  };
+  }
   const message = ` ${Buffer.from(JSON.stringify(preSendMsg)).toString(
-    "base64"
-  )} \r\n #[0]`;
+    "base64",
+  )} \r\n #[0]`
 
   const sendRet = await execSendMessage({
     message,
     sendToNostrAddress: to,
     kind,
     robotPrivatekey: sk,
-  });
-  logger.info(`✅ Task SendAtMessageToOfficial success`);
+  })
+  logger.info(`✅ Task SendAtMessageToOfficial success`)
 
-  return sendRet;
-};
-const loopSendAtMsg = async (taskControl) => {
+  return sendRet
+}
+async function loopSendAtMsg(taskControl) {
   try {
     while (taskControl.isRunningServerActiveTasks) {
       logger.info(
         `->✅ Task SendAtMessageToOfficial at ${dayjs().format(
-          "YYYY-MM-DD HH:mm:ss"
-        )} `
-      );
-      if (!taskControl.isRunningServerActiveTasks) break;
-      await sendAtMessage();
-      await sleep(TASK_INTERVAL);
+          "YYYY-MM-DD HH:mm:ss",
+        )} `,
+      )
+      if (!taskControl.isRunningServerActiveTasks)
+        break
+      await sendAtMessage()
+      await sleep(TASK_INTERVAL)
     }
-
-  } catch (e) {
+  }
+  catch (e) {
     logger.error(
       `->Task SendAtMessageToOfficial error at ${dayjs().format("YYYY-MM-DD HH:mm:ss")},${e.message
-      } `
-    );
+      } `,
+    )
     await sleep(5000)
-    loopSendAtMsg(taskControl);
+    loopSendAtMsg(taskControl)
   }
   /*  executeWithRetry(
      sendAtMessage,
@@ -71,5 +72,5 @@ const loopSendAtMsg = async (taskControl) => {
      5 * 60 * 1000,
      logger
    ); */
-};
-module.exports = loopSendAtMsg;
+}
+module.exports = loopSendAtMsg

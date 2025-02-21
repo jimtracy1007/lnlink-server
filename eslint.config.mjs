@@ -1,6 +1,6 @@
 import antfu from "@antfu/eslint-config"
 export default antfu({
-  typescript: false,
+  typescript: true,
   jsonc: false,
   yaml: false,
   stylistic: {
@@ -25,5 +25,6 @@ export default antfu({
   },
   ignores: [
     "*.mjs",
+    "README.md"
   ],
 })

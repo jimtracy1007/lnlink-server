@@ -1,15 +1,16 @@
-const sqlite3 = require("sqlite3").verbose();
+const sqlite3 = require("sqlite3").verbose()
 
-const { getDbPath } = require("../../utils/index");
-const dbPath = getDbPath();
+const { getDbPath } = require("../../utils/index")
 
-const initWrapperDb = () => {
-  let db = new sqlite3.Database(dbPath, (err) => {
+const dbPath = getDbPath()
+
+function initWrapperDb() {
+  const db = new sqlite3.Database(dbPath, (err) => {
     if (err) {
-      return console.error(err.message);
+      return console.error(err.message)
     }
-    console.log("Connected to the SQLite database.");
-  });
+    console.log("Connected to the SQLite database.")
+  })
 
   const sql_create_table_events = `
     CREATE TABLE IF NOT EXISTS nostr_events (
@@ -27,11 +28,11 @@ const initWrapperDb = () => {
         "created_time" integer DEFAULT (strftime('%s', 'now')),
         "replay_time" integer
     )
-    `;
+    `
 
   const sql_create_event_IDX = `
     CREATE INDEX IF NOT EXISTS nostr_events_eventId_IDX ON nostr_events (eventId)
-    `;
+    `
   /*  const sql_create_table_nwcsks = `
     CREATE TABLE IF NOT EXISTS nwcsks (
         id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
@@ -55,7 +56,7 @@ const initWrapperDb = () => {
         created_time INTEGER DEFAULT (strftime('%s', 'now')),
         status INTEGER DEFAULT (0)
     )
-    `;
+    `
   const sql_create_table_lnlink_users = `
     CREATE TABLE IF NOT EXISTS lnlink_users (
         id integer not null primary key autoincrement,
@@ -74,10 +75,10 @@ const initWrapperDb = () => {
         create_time INTEGER null default (strftime('%s', 'now')),
         expire_time INTEGER null
     );
-    `;
+    `
   const sql_lnlink_pubkey_IDX = `
     CREATE INDEX IF NOT EXISTS idx_pubkey ON lnlink_users(pubkey);
-    `;
+    `
 
   const sql_create_table_lnlink_transactions = `
     CREATE TABLE IF NOT EXISTS lnlink_transactions (
@@ -98,7 +99,7 @@ const initWrapperDb = () => {
         fees_paid INTEGER null, 
         settled_at INTEGER null
   );
-    `;
+    `
 
   const sql_create_table_lnlink_orders = `
     CREATE TABLE IF NOT EXISTS lnlink_orders (
@@ -107,19 +108,19 @@ const initWrapperDb = () => {
 	      user_id INTEGER,
 	      create_at INTEGER null default (strftime('%s', 'now'))
   );
-    `;
-  db.run(sql_create_table_events, function (err) {
+    `
+  db.run(sql_create_table_events, (err) => {
     if (err) {
-      return console.error(err.message);
+      return console.error(err.message)
     }
-    db.run(sql_create_event_IDX, function (err) {
+    db.run(sql_create_event_IDX, (err) => {
       if (err) {
-        return console.error(err.message);
+        return console.error(err.message)
       }
-      console.log('Index "nostr_events_eventId_IDX" created successfully.');
-    });
-    console.log('Table "nostr_events and event_IDX" created successfully.');
-  });
+      console.log("Index \"nostr_events_eventId_IDX\" created successfully.")
+    })
+    console.log("Table \"nostr_events and event_IDX\" created successfully.")
+  })
 
   /* db.run(sql_create_table_nwcsks, function (err) {
     if (err) {
@@ -127,42 +128,42 @@ const initWrapperDb = () => {
     }
     console.log('Table "nwcsks" created successfully.');
   }); */
-  db.run(sql_create_table_channel_pendings, function (err) {
+  db.run(sql_create_table_channel_pendings, (err) => {
     if (err) {
-      return console.error(err.message);
+      return console.error(err.message)
     }
-    console.log('Table "funding_channels" created successfully.');
-  });
-  db.run(sql_create_table_lnlink_users, function (err) {
+    console.log("Table \"funding_channels\" created successfully.")
+  })
+  db.run(sql_create_table_lnlink_users, (err) => {
     if (err) {
-      return console.error(err.message);
+      return console.error(err.message)
     }
-    db.run(sql_lnlink_pubkey_IDX, function (err) {
+    db.run(sql_lnlink_pubkey_IDX, (err) => {
       if (err) {
-        return console.error(err.message);
+        return console.error(err.message)
       }
-      console.log('Index "idx_pubkey" created successfully.');
-    });
-    console.log('Table "lnlink_users" created successfully.');
-  });
-  db.run(sql_create_table_lnlink_transactions, function (err) {
+      console.log("Index \"idx_pubkey\" created successfully.")
+    })
+    console.log("Table \"lnlink_users\" created successfully.")
+  })
+  db.run(sql_create_table_lnlink_transactions, (err) => {
     if (err) {
-      return console.error(err.message);
+      return console.error(err.message)
     }
-    console.log('Table "lnlink_transactions" created successfully');
-  });
+    console.log("Table \"lnlink_transactions\" created successfully")
+  })
 
-  db.run(sql_create_table_lnlink_orders, function (err) {
+  db.run(sql_create_table_lnlink_orders, (err) => {
     if (err) {
-      return console.error(err.message);
+      return console.error(err.message)
     }
-    console.log('Table "lnlink_orders" created successfully');
-  });
+    console.log("Table \"lnlink_orders\" created successfully")
+  })
   db.close((err) => {
     if (err) {
-      console.error(err.message);
+      console.error(err.message)
     }
-    console.log("Close the database connection.");
-  });
-};
-module.exports = initWrapperDb;
+    console.log("Close the database connection.")
+  })
+}
+module.exports = initWrapperDb

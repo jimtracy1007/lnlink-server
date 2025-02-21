@@ -1,20 +1,19 @@
+const path = require("node:path")
 // @ts-nocheck
-const Long = require("long");
-const path = require('path')
+const Long = require("long")
 
+const WalletUnlocker = require("./index")
 
-const WalletUnlocker = require('./index')
-const certFilePath = './tls.cert'
-
+const certFilePath = "./tls.cert"
 
 const walletUnlocker = new WalletUnlocker({
-  host: 'og40000-lnfi.t.voltageapp.io:10009',
-  certFilePath: certFilePath
+  host: "og40000-lnfi.t.voltageapp.io:10009",
+  certFilePath,
 })
-//const lightningService = lnd.getLightningService();
-//const walletUnlockerService = walletUnlocker.getWalletUnlockerService();
-const stateService = walletUnlocker.getStateService();
-const test = async () => {
+// const lightningService = lnd.getLightningService();
+// const walletUnlockerService = walletUnlocker.getWalletUnlockerService();
+const stateService = walletUnlocker.getStateService()
+async function test() {
   /* const initWalletRet = await walletUnlockerService.initWallet({
     wallet_password: Buffer.from('12345678'),
   }).catch(e => {
@@ -37,8 +36,7 @@ const test = async () => {
   })
   console.log("🚀 ~ testLnd ~ changePasswordRet:", changePasswordRet) */
 
-  const walletStateRet = await stateService.getState();
+  const walletStateRet = await stateService.getState()
   console.log("🚀 ~ testLnd ~ walletStateRet:", walletStateRet)
-
 }
-test();
+test()

@@ -1,9 +1,9 @@
-const onGlobalUnhandledRejection = () => {
-    process.on('unhandledRejection', (reason, promise) => {
-        console.error('Unhandled Rejection at:', promise, 'reason:', reason);
-    });
+function onGlobalUnhandledRejection() {
+  process.on("unhandledRejection", (reason, promise) => {
+    console.error("Unhandled Rejection at:", promise, "reason:", reason)
+  })
 }
-const onGlobalErr = () => {
-    onGlobalUnhandledRejection();
+function onGlobalErr() {
+  onGlobalUnhandledRejection()
 }
 module.exports = onGlobalErr

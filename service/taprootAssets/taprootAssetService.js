@@ -1,39 +1,40 @@
-const { convertBuffers } = require("../../utils/index");
-const taprootAssetService = (client) => {
+const { convertBuffers } = require("../../utils/index")
+
+function taprootAssetService(client) {
   const getInfo = (request) => {
     return new Promise((resolve, reject) => {
-      client.getInfo(request, function (err, response) {
+      client.getInfo(request, (err, response) => {
         if (err) {
-          reject(err);
+          reject(err)
         }
-        resolve(convertBuffers(response));
-      });
-    });
-  };
+        resolve(convertBuffers(response))
+      })
+    })
+  }
 
   /**
    * Retrieves the list of balances.
-   * @param {Object} request - The request object.
+   * @param {object} request - The request object.
    * @param {boolean} request.asset_id - The asset ID flag.
    * @param {boolean} request.group_key - The group key flag.
    * @param {Buffer} request.asset_filter - The asset filter.
    * @param {Buffer} request.group_key_filter - The group key filter.
-   * @returns {Promise<Object>} The response object.
+   * @returns {Promise<object>} The response object.
    */
   const listBalances = (request) => {
     return new Promise((resolve, reject) => {
-      client.listBalances(request, function (err, response) {
+      client.listBalances(request, (err, response) => {
         if (err) {
-          reject(err);
+          reject(err)
         }
-        resolve(convertBuffers(response));
-      });
-    });
-  };
+        resolve(convertBuffers(response))
+      })
+    })
+  }
 
   /**
    * Generates a new address.
-   * @param {Object} request - The request object.
+   * @param {object} request - The request object.
    * @param {Buffer} request.asset_id - The asset ID.
    * @param {number} request.amt - The amount.
    * @param {ScriptKey} request.script_key - The script key.
@@ -42,58 +43,58 @@ const taprootAssetService = (client) => {
    * @param {string} request.proof_courier_addr - The proof courier address.
    * @param {AssetVersion} request.asset_version - The asset version.
    * @param {AddrVersion} request.address_version - The address version.
-   * @returns {Promise<Object>} The response object.
+   * @returns {Promise<object>} The response object.
    */
   const newAddr = (request) => {
     return new Promise((resolve, reject) => {
-      client.newAddr(request, function (err, response) {
+      client.newAddr(request, (err, response) => {
         if (err) {
-          reject(err);
+          reject(err)
         }
-        resolve(convertBuffers(response));
-      });
-    });
-  };
+        resolve(convertBuffers(response))
+      })
+    })
+  }
 
   /**
    * Sends an asset.
-   * @param {Object} request - The request object.
+   * @param {object} request - The request object.
    * @param {string} request.tap_addrs - The tap addresses.
    * @param {number} request.fee_rate - The fee rate.
    * @returns {Promise<AssetTransfer>} The response object.
    */
   const sendAsset = (request) => {
     return new Promise((resolve, reject) => {
-      client.sendAsset(request, function (err, response) {
+      client.sendAsset(request, (err, response) => {
         if (err) {
-          reject(err);
+          reject(err)
         }
-        resolve(convertBuffers(response));
-      });
-    });
-  };
+        resolve(convertBuffers(response))
+      })
+    })
+  }
 
   const listAssets = (request) => {
     return new Promise((resolve, reject) => {
-      client.listAssets(request, function (err, response) {
+      client.listAssets(request, (err, response) => {
         if (err) {
-          reject(err);
+          reject(err)
         }
-        resolve(convertBuffers(response));
-      });
-    });
-  };
+        resolve(convertBuffers(response))
+      })
+    })
+  }
 
   const fetchAssetMeta = (request) => {
     return new Promise((resolve, reject) => {
-      client.fetchAssetMeta(request, function (err, response) {
+      client.fetchAssetMeta(request, (err, response) => {
         if (err) {
-          reject(err);
+          reject(err)
         }
-        resolve(convertBuffers(response));
-      });
-    });
-  };
+        resolve(convertBuffers(response))
+      })
+    })
+  }
 
   return {
     getInfo,
@@ -102,6 +103,6 @@ const taprootAssetService = (client) => {
     sendAsset,
     listAssets,
     fetchAssetMeta,
-  };
-};
-module.exports = taprootAssetService;
+  }
+}
+module.exports = taprootAssetService

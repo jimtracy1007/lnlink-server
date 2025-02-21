@@ -1,59 +1,58 @@
+const { convertBuffers, convertHexObjToBase64Obj } = require("../../utils/index")
 
-const { convertBuffers, convertHexObjToBase64Obj } = require('../../utils/index')
-const walletUnlockerService = (client) => {
-
+function walletUnlockerService(client) {
   const genSeed = ({
     aezeed_passphrase,
-    seed_entropy
+    seed_entropy,
   }) => {
     return new Promise((resolve, reject) => {
       client.genSeed({
-        aezeed_passphrase: aezeed_passphrase,
-        seed_entropy: seed_entropy
-      }, function (err, response) {
+        aezeed_passphrase,
+        seed_entropy,
+      }, (err, response) => {
         if (err) {
           console.log("🚀 ~ err:", err?.message)
           reject(err)
           return
         }
         resolve(response)
-      });
+      })
     })
   }
   const initWallet = (initWalletRequest) => {
     return new Promise((resolve, reject) => {
-      client.initWallet(initWalletRequest, function (err, response) {
+      client.initWallet(initWalletRequest, (err, response) => {
         if (err) {
           console.log("🚀 ~ err:", err?.message)
           reject(err)
           return
         }
         resolve(response)
-      });
+      })
     })
   }
   const unlockWallet = (unlockWalletRequest) => {
     return new Promise((resolve, reject) => {
-      client.unlockWallet(unlockWalletRequest, function (err, response) {
+      client.unlockWallet(unlockWalletRequest, (err, response) => {
         if (err) {
           reject(err)
           return
         }
         resolve(response)
-      });
+      })
     })
   }
 
   const changePassword = (changePasswordRequest) => {
     return new Promise((resolve, reject) => {
-      client.changePassword(changePasswordRequest, function (err, response) {
+      client.changePassword(changePasswordRequest, (err, response) => {
         if (err) {
           reject(err)
           return
         }
-        //console.log('response', JSON.stringify(response))
+        // console.log('response', JSON.stringify(response))
         resolve(response)
-      });
+      })
     })
   }
 
@@ -61,8 +60,7 @@ const walletUnlockerService = (client) => {
     initWallet,
     unlockWallet,
     changePassword,
-    genSeed
+    genSeed,
   }
-
 }
 module.exports = walletUnlockerService

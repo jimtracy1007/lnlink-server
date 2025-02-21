@@ -1,10 +1,11 @@
-const TaprootAsset = require("./index.js");
-const { getConfigFilePath, getCacheMacaroon } = require("../../utils/index.js");
-const host = process.env.GRPC_HOST;
-const { certFilePath, originTaprootMacaroonPath } = getConfigFilePath();
+const { getConfigFilePath, getCacheMacaroon } = require("../../utils/index.js")
+const TaprootAsset = require("./index.js")
+
+const host = process.env.GRPC_HOST
+const { certFilePath, originTaprootMacaroonPath } = getConfigFilePath()
 
 class TaprootAssetsInstance {
-  static instance = null;
+  static instance = null
   static getInstance() {
     /* const { taprootMacaroon } = getCacheMacaroon();
     const macaroonStr = taprootMacaroon?.toString("hex");
@@ -14,55 +15,58 @@ class TaprootAssetsInstance {
     } */
     if (!TaprootAssetsInstance.instance) {
       TaprootAssetsInstance.instance = new TaprootAsset({
-        host: host,
-        certFilePath: certFilePath,
-        //macaroonStr: macaroonStr,
+        host,
+        certFilePath,
+        // macaroonStr: macaroonStr,
         macaroonFilePath: originTaprootMacaroonPath,
-      });
+      })
       console.log(
-        `start new TaprootAssets instance... ${host} ${certFilePath}`
-      );
+        `start new TaprootAssets instance... ${host} ${certFilePath}`,
+      )
     }
 
-    return TaprootAssetsInstance.instance;
+    return TaprootAssetsInstance.instance
   }
 
   static getTaprootAssetService() {
-    const tapRootAssetService =
-      TaprootAssetsInstance.getInstance().getTaprootAssetService();
+    const tapRootAssetService
+      = TaprootAssetsInstance.getInstance().getTaprootAssetService()
 
     if (!tapRootAssetService) {
-      throw new Error("Taproot Asset Service not available");
+      throw new Error("Taproot Asset Service not available")
     }
-    return tapRootAssetService;
+    return tapRootAssetService
   }
+
   static getUniverseService() {
-    const universeService =
-      TaprootAssetsInstance.getInstance().getUniverseService();
+    const universeService
+      = TaprootAssetsInstance.getInstance().getUniverseService()
 
     if (!universeService) {
-      throw new Error("Universe Service not available");
+      throw new Error("Universe Service not available")
     }
-    return universeService;
+    return universeService
   }
+
   static getTapchannelService() {
-    const tapchannelService =
-      TaprootAssetsInstance.getInstance().getTapchannelService();
+    const tapchannelService
+      = TaprootAssetsInstance.getInstance().getTapchannelService()
 
     if (!tapchannelService) {
-      throw new Error("Tapchannel Service not available");
+      throw new Error("Tapchannel Service not available")
     }
-    return tapchannelService;
+    return tapchannelService
   }
+
   static getPriceOracleService() {
-    const priceOracleService =
-      TaprootAssetsInstance.getInstance().getPriceOracleService();
+    const priceOracleService
+      = TaprootAssetsInstance.getInstance().getPriceOracleService()
 
     if (!priceOracleService) {
-      throw new Error("Price Oracle Service not available");
+      throw new Error("Price Oracle Service not available")
     }
-    return priceOracleService;
+    return priceOracleService
   }
 }
 
-module.exports = TaprootAssetsInstance;
+module.exports = TaprootAssetsInstance

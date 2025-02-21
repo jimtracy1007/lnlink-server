@@ -1,35 +1,33 @@
+const path = require("node:path")
 // @ts-nocheck
-const Long = require("long");
-const path = require('path')
-const { execSendMessage } = require('../../utils/nostrPool.js')
-const { nip19, nip04 } = require("nostr-tools");
-const LND = require('./index.js');
-const WalletUnlocker = require('../walletUnlocker/index.js');
+const Long = require("long")
+const { nip19, nip04 } = require("nostr-tools")
+const { execSendMessage } = require("../../utils/nostrPool.js")
+const WalletUnlocker = require("../walletUnlocker/index.js")
+const LND = require("./index.js")
 // const { convertBuffers } = require("../../utils/index.js");
 // const certFilePath = path.join(__dirname, '../../files/tls.cert');
 // const macaroonFilePath = path.join(__dirname, '../../files/admin.macaroon');
 
-
 const lnd = new LND({
-  host: '127.0.0.1:8443',
-  macaroonFilePath: '/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/docker/volumes/jim/lnd/data/chain/bitcoin/regtest/admin.macaroon',
-  certFilePath: '/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/docker/volumes/jim/lit/tls.cert'
+  host: "127.0.0.1:8443",
+  macaroonFilePath: "/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/docker/volumes/jim/lnd/data/chain/bitcoin/regtest/admin.macaroon",
+  certFilePath: "/Users/wjl/Documents/gamichi/2024/lnd-nostr-wrapper/docker/volumes/jim/lit/tls.cert",
 })
 
 /* const walletUnlocker = new WalletUnlocker({
   host: '127.0.0.1:8444',
   certFilePath: '/Users/wjl/.polar/networks/3/volumes/litd/alice/lit/tls.cert'
 }) */
-const lightningService = lnd.getLightningService();
+const lightningService = lnd.getLightningService()
 /* const walletStateService = walletUnlocker.getStateService()
 const walletUnlockService = walletUnlocker.getWalletUnlockerService() */
-const testLnd = async () => {
+async function testLnd() {
   /*  const state = await walletStateService.getState();
    console.log("🚀 ~ testLnd ~ state:", state) */
 
   /* const listMacaroonIDsRet = await lightningService.listMacaroonIDs()
   console.log("🚀 ~ testLnd ~ listMacaroonIDsRet:", listMacaroonIDsRet) */
-
 
   /* const unlockRet = await walletUnlockService.changePassword({
     current_password: Buffer.from('12345678'),
@@ -52,17 +50,16 @@ const testLnd = async () => {
    }).catch(e => {
      console.log(e.message)
    })
- 
+
    const signature = signatureRet?.signature
- 
+
    const sendTo = nip19.decode('npub1ueec2ulzrd3446gveyn3dtv54cltea8ha0h64vq3w8gy644tjrnq2zktcp').data;
    const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
- 
+
    console.log("🚀 ~ testLnd ~ message:", message) */
 
-
   /*  const registerRet = await execSendMessage({
- 
+
      message: message,
      sendToNostrAddress: sendTo,
      robotPrivatekey: sk,
@@ -83,11 +80,8 @@ const testLnd = async () => {
   })
   console.log("🚀 ~ testLnd ~ verifyRet:", verifyRet) */
 
-
-
   // alice node_pubkey:0236e5f29d0144bfba4425bb5d0d8a318cf1a4765af56944037e8d3d50488fbf27
   // bob node_pubkey:033bd7f4cc2269e91792c5f7b25c183f7d52c19b8e1a1da2bc936742a18b231985
-
 
   /*   const info = await lightningService.getInfo().catch(err => {
       console.log(err.message)
@@ -101,17 +95,10 @@ const testLnd = async () => {
   })
   console.log('info', JSON.stringify(info)) */
 
-
-
-
   /* const balanceRet = await lightningService.channelBalance().catch(err => {
     console.log(err.message)
   })
   console.log('balance', balanceRet) */
-
-
-
-
 
   /* const chainId = 1309518348746752
   const chanInfoRet = await lightningService.getChanInfo({chain_id:chainId}).catch(err=>{
@@ -123,7 +110,7 @@ const testLnd = async () => {
   /*  const long = Long.fromString('1309518348746752')
    console.log("🚀 ~ testLnd ~ long:", long) */
 
-  //const invoice = 'lnbcrt500u1pjagyhlpp58hjlse8mrr0qrd323hf5pnkmg4atj9klr2ravazmpru09speffrsdqqcqzzsxqyz5vqsp54ws0qgu8aap70csjhu9j6p3sd74aa7mw8qj4jr57fj75kjfzgweq9qyyssq22qmwxelcvqcyme38cpa8s5f5d69dqsafsfn3z8sxdn4uxtzgyyrq6hzm4zlq55d7u45l6rqh7023wakqnc28ra75y49mm83lxq0m9gqg8x99s'
+  // const invoice = 'lnbcrt500u1pjagyhlpp58hjlse8mrr0qrd323hf5pnkmg4atj9klr2ravazmpru09speffrsdqqcqzzsxqyz5vqsp54ws0qgu8aap70csjhu9j6p3sd74aa7mw8qj4jr57fj75kjfzgweq9qyyssq22qmwxelcvqcyme38cpa8s5f5d69dqsafsfn3z8sxdn4uxtzgyyrq6hzm4zlq55d7u45l6rqh7023wakqnc28ra75y49mm83lxq0m9gqg8x99s'
   /* const addInvoiceRet = await lightningService.addInvoice({
     memo:'test',
     value:1000,
@@ -134,7 +121,6 @@ const testLnd = async () => {
 
   /*  const listInvoicesRet = await lightningService.listInvoices()
    console.log('listInvoices', listInvoicesRet.invoices[0]) */
-
 
   /* const newAddressRet = await lightningService.newAddress({type:5}).catch(err=>{
     console.log(err.message)
@@ -153,13 +139,11 @@ const testLnd = async () => {
   })
   console.log('lookupInvoice', lookupInvoiceRet) */
 
-
   /* const paymentRequest = 'lnbcrt10u1pjatvmkpp52n38c2fjwt5mnxl572a2qw2wqzakuazrq6z6atw7nfram8wwclhqdq8w3jhxaqcqzzsxqyz5vqsp5aphtf82lfcmlny40qfy4praccsd4gg8wxecesnythahqagajgg6s9qyyssqexml3z048swd824l0henmttcdcr07nvwrelzwampumckzc266d43ge9hkjfqzn55kawynpc5jgkuqvq3c7hwpqxl7t6ehkd8skac8ssp05w9uk'
   const decodePayReqRet = await lightningService.decodePayReq(paymentRequest).catch(err=>{
     console.log(err.message)
   })
   console.log('decodePayReq', decodePayReqRet) */
-
 
   /* const listPaymentsRet = await lightningService.listPayments().catch(err=>{
     console.log(err.message)
@@ -178,7 +162,6 @@ const testLnd = async () => {
    })
    console.log('sendPayment', sendPaymentRet) */
 
-
   /* const listChannelsRet = await lightningService.listChannels({}).catch(err => {
     console.log(err.message)
   })
@@ -189,23 +172,21 @@ const testLnd = async () => {
   })
   console.log("🚀 ~ testLnd ~ closeChannelRet:", closeChannelRet) */
 
-  const retListPeers = await lightningService.listPeers({}).catch(e => {
+  const retListPeers = await lightningService.listPeers({}).catch((e) => {
     console.log(e.message)
   })
   console.log("🚀 ~ testLnd ~ retListPeers:", retListPeers)
 
   const connectPeerRet = await lightningService.connectPeer({
     addr: {
-      pubkey: '030da9bba7e129efb448cf9ba94ee407aec06bbe7420f24bf77c84bdc8519713bf',
-      host: '54.92.19.81:9735'
+      pubkey: "030da9bba7e129efb448cf9ba94ee407aec06bbe7420f24bf77c84bdc8519713bf",
+      host: "54.92.19.81:9735",
     },
-    perm: false
-  }).catch(e => {
+    perm: false,
+  }).catch((e) => {
     console.log(e.message)
   })
   console.log("🚀 ~ connectPeerRet ~ connectPeerRet:", connectPeerRet)
-
-
 
   /* const walletBalanceRet = await lightningService.walletBalance()
   console.log('walletBalance', walletBalanceRet) */
@@ -215,19 +196,16 @@ const testLnd = async () => {
   })
   console.log("🚀 ~ testLnd ~ openChannelRet:", openChannelRet)
 
-
   */
-  //7a8cb372e2e2be721b5915ce82eb5b16bac45f97b5f38012c213d2f4cc679d7b
+  // 7a8cb372e2e2be721b5915ce82eb5b16bac45f97b5f38012c213d2f4cc679d7b
   //
-  //const testRet = { "output_index": 0, "funding_txid_bytes": { "type": "Buffer", "data": [103, 192, 245, 236, 80, 187, 196, 239, 4, 87, 251, 26, 232, 2, 32, 244, 56, 175, 214, 21, 121, 8, 54, 51, 134, 9, 72, 21, 234, 209, 210, 75] }, "funding_txid": "funding_txid_bytes" }
-  //console.log(convertBuffers(testRet))
-  //console.log(hexString, bufferObj.toString('hex'));
+  // const testRet = { "output_index": 0, "funding_txid_bytes": { "type": "Buffer", "data": [103, 192, 245, 236, 80, 187, 196, 239, 4, 87, 251, 26, 232, 2, 32, 244, 56, 175, 214, 21, 121, 8, 54, 51, 134, 9, 72, 21, 234, 209, 210, 75] }, "funding_txid": "funding_txid_bytes" }
+  // console.log(convertBuffers(testRet))
+  // console.log(hexString, bufferObj.toString('hex'));
   /* const pendingChannelsRet = await lightningService.pendingChannels().catch(e => {
     console.log(e.message)
   })
   console.log("🚀 ~ testLnd ~ pendingChannelsRet:", pendingChannelsRet) */
-
-
 
   // node_pubkey must be different
   /* const channels = [
@@ -245,7 +223,7 @@ const testLnd = async () => {
   })
   console.log("🚀 ~ testLnd ~ batchOpenChannelRet:", batchOpenChannelRet) */
 
-  //bakeMacaroon();
+  // bakeMacaroon();
   // entity-list: [onchain offchain address message peers info invoices signer macaroon uri]
   /* const permissions = [
     { entity: 'uri', action: '/looprpc.SwapClient/GetInfo' },
@@ -274,18 +252,13 @@ const testLnd = async () => {
   })
   console.log("🚀 ~ testLnd ~ listPermissionsRet:", JSON.stringify(listPermissionsRet.method_permissions)) */
 
-
   /*  const obj = { "type": "Buffer", "data": [179, 29, 232, 202, 96, 112, 149, 76, 220, 57, 235, 69, 211, 189, 147, 77, 163, 174, 193, 207, 233, 53, 14, 151, 49, 87, 6, 117, 95, 191, 14, 82] }
- 
-   console.log(Buffer.from(obj.data).toString('hex')) */
 
+   console.log(Buffer.from(obj.data).toString('hex')) */
 
   /* const ret = await walletKitService.getTransaction({ txid: '443b1da316709e85f22008db449f47b37c028273176e931a59a104a7dab2109c' }).catch(e => {
     console.log(e.message)
   })
   console.log("🚀 ~ testLnd ~ ret:", ret) */
-
-
-
 }
-testLnd();
+testLnd()

@@ -1,4 +1,5 @@
-const NodeCache = require("node-cache");
-const wrapperCache = new NodeCache();
+const NodeCache = require("node-cache")
+
+const wrapperCache = new NodeCache()
 
 module.exports = wrapperCache

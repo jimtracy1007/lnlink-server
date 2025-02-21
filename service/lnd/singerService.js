@@ -1,33 +1,32 @@
+const { convertBuffers } = require("../../utils/index")
 
-const { convertBuffers } = require('../../utils/index')
-const walletKitService = (client) => {
+function walletKitService(client) {
   const signMessage = (request) => {
     return new Promise((resolve, reject) => {
-      client.signMessage(request, function (err, response) {
+      client.signMessage(request, (err, response) => {
         if (err) {
           reject(err)
           return
         }
         resolve(convertBuffers(response))
-      });
+      })
     })
   }
 
   const verifyMessage = (request) => {
     return new Promise((resolve, reject) => {
-      client.verifyMessage(request, function (err, response) {
+      client.verifyMessage(request, (err, response) => {
         if (err) {
           reject(err)
           return
         }
         resolve(convertBuffers(response))
-      });
+      })
     })
   }
   return {
     signMessage,
-    verifyMessage
+    verifyMessage,
   }
-
 }
 module.exports = walletKitService

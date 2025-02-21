@@ -1,3 +1,4 @@
-const EventEmitter = require('events');
-const wrapperEvent = new EventEmitter();
+const EventEmitter = require("node:events")
+
+const wrapperEvent = new EventEmitter()
 module.exports = wrapperEvent

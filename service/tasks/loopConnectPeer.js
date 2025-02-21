@@ -1,23 +1,24 @@
-const fs = require("fs");
-const { getConfigFilePath, getCacheMacaroon, sleep } = require("../../utils/index.js");
-const getWalletInstance = require("../walletUnlocker/instance");
-const { getLightningService } = require("../common/index");
-const { isConnectPeer } = require("../core/lndService.js");
-const dayjs = require("dayjs");
-const { executeWithRetry } = require("../../utils/executeWithRetry");
-const Logger = require("../../log4js.js");
-const logger = new Logger("connectPeer");
+const fs = require("node:fs")
+const dayjs = require("dayjs")
+const Logger = require("../../log4js.js")
+const { executeWithRetry } = require("../../utils/executeWithRetry")
+const { getConfigFilePath, getCacheMacaroon, sleep } = require("../../utils/index.js")
+const { getLightningService } = require("../common/index")
+const { isConnectPeer } = require("../core/lndService.js")
+const getWalletInstance = require("../walletUnlocker/instance")
+
+const logger = new Logger("connectPeer")
 const TASK_INTERVAL = 3 * 60 * 1000
-const connectPeer = async () => {
-  const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY;
-  const HOST = process.env.NOSTR_NODE_HOST;
+async function connectPeer() {
+  const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY
+  const HOST = process.env.NOSTR_NODE_HOST
   if (!process.env.NOSTR_NODE_NPUBKEY || !process.env.NOSTR_NODE_HOST) {
-    throw new Error("Remote peer info is not set yet.");
+    throw new Error("Remote peer info is not set yet.")
   }
-  const isConnected = await isConnectPeer({});
-  logger.info(`√ loopConnectPeer ~ isConnected:${!!isConnected}`);
+  const isConnected = await isConnectPeer({})
+  logger.info(`√ loopConnectPeer ~ isConnected:${!!isConnected}`)
   if (!isConnected) {
-    let lightningService = getLightningService();
+    const lightningService = getLightningService()
     await lightningService.connectPeer({
       addr: {
         pubkey: NODE_PUBKEY,
@@ -25,35 +26,36 @@ const connectPeer = async () => {
       },
       perm: true,
       timeout: 30,
-    });
-    logger.info(`√Task LoopConnectPeer succes.`);
-    //return ret;
-  } else {
-    logger.info(`√ Remote peer is connected,will recheck after 1 min`);
-    //return true
+    })
+    logger.info(`√Task LoopConnectPeer succes.`)
+    // return ret;
   }
-
-};
-const loopConnectPeer = async (taskControl) => {
+  else {
+    logger.info(`√ Remote peer is connected,will recheck after 1 min`)
+    // return true
+  }
+}
+async function loopConnectPeer(taskControl) {
   try {
     while (taskControl.isRunningServerActiveTasks) {
       logger.info(
-        `->✅ Task loopConnectPeer at ${dayjs().format("YYYY-MM-DD HH:mm:ss")} `
-      );
-      if (!taskControl.isRunningServerActiveTasks) break;
-      await connectPeer();
-      await sleep(TASK_INTERVAL);
+        `->✅ Task loopConnectPeer at ${dayjs().format("YYYY-MM-DD HH:mm:ss")} `,
+      )
+      if (!taskControl.isRunningServerActiveTasks)
+        break
+      await connectPeer()
+      await sleep(TASK_INTERVAL)
     }
-
-  } catch (e) {
+  }
+  catch (e) {
     logger.error(
       `-> Task loopConnectPeer at ${dayjs().format("YYYY-MM-DD HH:mm:ss")},${e.message
-      } `
-    );
+      } `,
+    )
     await sleep(5000)
-    loopConnectPeer(taskControl);
+    loopConnectPeer(taskControl)
   }
-  //executeWithRetry(connectPeer, [], "connectPeer", 1, 60 * 1000, logger);
-};
+  // executeWithRetry(connectPeer, [], "connectPeer", 1, 60 * 1000, logger);
+}
 
-module.exports = loopConnectPeer;
+module.exports = loopConnectPeer

@@ -1,47 +1,47 @@
+const { convertBuffers } = require("../../utils/index")
 
-const { convertBuffers } = require('../../utils/index')
-const walletKitService = (client) => {
+function walletKitService(client) {
   const getTransaction = (request) => {
     return new Promise((resolve, reject) => {
-      client.listAddresses(request, function (err, response) {
+      client.listAddresses(request, (err, response) => {
         if (err) {
           reject(err)
         }
         resolve(convertBuffers(response))
-      });
+      })
     })
   }
 
   const deriveKey = (request) => {
     return new Promise((resolve, reject) => {
-      client.deriveKey(request, function (err, response) {
+      client.deriveKey(request, (err, response) => {
         if (err) {
           reject(err)
         }
         resolve(convertBuffers(response))
-      });
+      })
     })
   }
 
   const listUnspent = (request) => {
     return new Promise((resolve, reject) => {
-      client.listUnspent(request, function (err, response) {
+      client.listUnspent(request, (err, response) => {
         if (err) {
           reject(err)
         }
         resolve(convertBuffers(response))
-      });
+      })
     })
   }
 
   const importPublicKey = (request) => {
     return new Promise((resolve, reject) => {
-      client.importPublicKey(request, function (err, response) {
+      client.importPublicKey(request, (err, response) => {
         if (err) {
           reject(err)
         }
         resolve(convertBuffers(response))
-      });
+      })
     })
   }
 
@@ -49,8 +49,7 @@ const walletKitService = (client) => {
     getTransaction,
     deriveKey,
     importPublicKey,
-    listUnspent
+    listUnspent,
   }
-
 }
 module.exports = walletKitService

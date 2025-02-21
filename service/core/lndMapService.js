@@ -1,5 +1,14 @@
-const { getLightningService, getWalletService } = require("../common/index.js");
+const { getLightningService, getWalletService } = require("../common/index.js")
 
+const {
+  getLightSparkBalance,
+  lightsparkAddFunds,
+  lightsparkWithdraw,
+  lightsparkSend,
+  lightsparkReceive,
+  generateTestWithdrawAddr,
+  generateTestSendInvoice,
+} = require("./lightsparkService.js")
 const {
   send,
   receive,
@@ -28,7 +37,15 @@ const {
   nstVerifyMessage,
   bakeLoopMacaroon,
   nstGetTransactions,
-} = require("./lndService.js");
+} = require("./lndService.js")
+
+const {
+  generateLnlink,
+  getLnlinkInfo,
+  getLnlinkUserList,
+  updateLnlinkUserStatus,
+} = require("./nwcService.js")
+
 // taprootassets
 const {
   listAssets,
@@ -43,55 +60,38 @@ const {
   addInvoice: addTprInvoice,
   sendPayment: sendTprPayment,
   queryRateTick,
-} = require("./tprService.js");
+} = require("./tprService.js")
 
-const {
-  generateLnlink,
-  getLnlinkInfo,
-  getLnlinkUserList,
-  updateLnlinkUserStatus,
-} = require("./nwcService.js");
-
-const {
-  getLightSparkBalance,
-  lightsparkAddFunds,
-  lightsparkWithdraw,
-  lightsparkSend,
-  lightsparkReceive,
-  generateTestWithdrawAddr,
-  generateTestSendInvoice,
-} = require("./lightsparkService.js");
-
-const checkWallet = async () => {
-  const { walletStateService } = getWalletService();
-  const ret = await walletStateService.getState();
+async function checkWallet() {
+  const { walletStateService } = getWalletService()
+  const ret = await walletStateService.getState()
   if (!Number(ret?.state)) {
-    throw new Error("You need to initwallet first.");
+    throw new Error("You need to initwallet first.")
   }
-};
+}
 
-const withCheckWallet = (method) => {
+function withCheckWallet(method) {
   return async (...args) => {
-    await checkWallet();
-    return await method(...args);
-  };
-};
+    await checkWallet()
+    return await method(...args)
+  }
+}
 
-const lndMethodMap = () => {
+function lndMethodMap() {
   return {
     unlock: async () => {
       return {
         method: nstUnlock,
         argNames: ["wallet_password"],
         readonly: false,
-      };
+      }
     },
     unlockforce: async () => {
       return {
         method: nstUnlockForce,
         argNames: ["wallet_password", "recovery_window"],
         readonly: false,
-      };
+      }
     },
 
     getchaninfo: withCheckWallet(() => {
@@ -99,7 +99,7 @@ const lndMethodMap = () => {
         method: getLightningService().getChanInfo,
         argNames: ["chan_id"],
         readonly: true,
-      };
+      }
     }),
 
     lookupinvoice: withCheckWallet(() => {
@@ -107,7 +107,7 @@ const lndMethodMap = () => {
         method: getLightningService().lookupInvoice,
         argNames: ["r_hash"],
         readonly: true,
-      };
+      }
     }),
     listinvoices: withCheckWallet(() => {
       return {
@@ -121,7 +121,7 @@ const lndMethodMap = () => {
           "creation_date_end",
         ],
         readonly: true,
-      };
+      }
     }),
 
     listpayments: withCheckWallet(() => {
@@ -136,35 +136,35 @@ const lndMethodMap = () => {
           "creation_date_start",
         ],
         readonly: true,
-      };
+      }
     }),
     channelbalance: withCheckWallet(() => {
       return {
         method: getLightningService().channelBalance,
         argNames: [],
         readonly: true,
-      };
+      }
     }),
     walletbalance: withCheckWallet(() => {
       return {
         method: getLightningService().walletBalance,
         argNames: [],
         readonly: true,
-      };
+      }
     }),
     pendingchannels: withCheckWallet(() => {
       return {
         method: getLightningService().pendingChannels,
         argNames: ["include_raw_tx"],
         readonly: true,
-      };
+      }
     }),
     newaddress: withCheckWallet(() => {
       return {
         method: getLightningService().newAddress,
         argNames: ["type"],
         readonly: true,
-      };
+      }
     }),
 
     addinvoice: withCheckWallet(() => {
@@ -172,21 +172,21 @@ const lndMethodMap = () => {
         method: getLightningService().addInvoice,
         argNames: ["invoice"],
         readonly: false,
-      };
+      }
     }),
     decodepayreq: withCheckWallet(() => {
       return {
         method: getLightningService().decodePayReq,
         argNames: ["pay_req"],
         readonly: true,
-      };
+      }
     }),
     sendpayment: withCheckWallet(() => {
       return {
         method: getLightningService().sendPaymentSync,
         argNames: ["payment_request"],
         readonly: false,
-      };
+      }
     }),
     openchannel: withCheckWallet(() => {
       return {
@@ -203,7 +203,7 @@ const lndMethodMap = () => {
           "close_address",
         ],
         readonly: false,
-      };
+      }
     }),
     closechannel: withCheckWallet(() => {
       return {
@@ -216,7 +216,7 @@ const lndMethodMap = () => {
           "sat_per_vbyte",
         ],
         readonly: false,
-      };
+      }
     }),
     batchopenchannel: withCheckWallet(() => {
       return {
@@ -230,49 +230,49 @@ const lndMethodMap = () => {
           "label",
         ],
         readonly: false,
-      };
+      }
     }),
     bakemacarnoon: withCheckWallet(() => {
       return {
         method: lightningService().bakeMacaroon,
         argNames: ["permissions", "root_key_id", "allow_external_permissions"],
         readonly: false,
-      };
+      }
     }),
     listpermissions: withCheckWallet(() => {
       return {
         method: lightningService().listPermissions,
         argNames: [],
         readonly: true,
-      };
+      }
     }),
     listchannels: withCheckWallet(() => {
       return {
         method: lightningService().listChannels,
         argNames: [],
         readonly: true,
-      };
+      }
     }),
     listpeers: withCheckWallet(() => {
       return {
         method: lightningService().listPeers,
         argNames: [],
         readonly: true,
-      };
+      }
     }),
     connectpeer: withCheckWallet(() => {
       return {
         method: nstConnectPeer,
         argNames: ["pubkey", "host", "perm", "timeout"],
         readonly: false,
-      };
+      }
     }),
     getnodeinfo: withCheckWallet(() => {
       return {
         method: lightningService().getNodeInfo,
         argNames: ["pub_key"],
         readonly: true,
-      };
+      }
     }),
 
     // send to nostrassets
@@ -281,7 +281,7 @@ const lndMethodMap = () => {
         method: send,
         argNames: ["invoice"],
         readonly: false,
-      };
+      }
     }),
     // receive from nostrassets
     receive: withCheckWallet(() => {
@@ -289,35 +289,35 @@ const lndMethodMap = () => {
         method: receive,
         argNames: ["memo", "value"],
         readonly: false,
-      };
+      }
     }),
     getnstinfo: async () => {
       return {
         method: getNSTNodeInfo,
         argNames: [],
         readonly: true,
-      };
+      }
     },
     getnstchannels: async () => {
       return {
         method: getNSTChannelList,
         argNames: [],
         readonly: true,
-      };
+      }
     },
     getnstpendingchannels: async () => {
       return {
         method: getNSTPendingChannelList,
         argNames: [],
         readonly: true,
-      };
+      }
     },
     getnstclosedchannels: async () => {
       return {
         method: getNSTClosedChannelList,
         argNames: [],
         readonly: true,
-      };
+      }
     },
     nstopenchannel: async () => {
       return {
@@ -333,91 +333,91 @@ const lndMethodMap = () => {
           "fund_max",
         ],
         readonly: false,
-      };
+      }
     },
     nstnodeconfig: async () => {
       return {
         method: getNSTNodeConfig,
         argNames: [],
         readonly: true,
-      };
+      }
     },
     nstgenseed: async () => {
       return {
         method: nstGenseed,
         argNames: [],
         readonly: false,
-      };
+      }
     },
     nstinitwallet: async () => {
       return {
         method: nstInitWallet,
         argNames: ["password", "withinfo", "cipher_seed_mnemonic"],
         readonly: false,
-      };
+      }
     },
     nstsendcoins: async () => {
       return {
         method: nstSendCoins,
         argNames: ["addr", "amount", "sat_per_vbyte", "send_all"],
         readonly: false,
-      };
+      }
     },
     nstenableloop: async () => {
       return {
         method: bakeLoopMacaroon,
         argNames: ["secret", "origin_secret"],
         readonly: false,
-      };
+      }
     },
     nstgetloopinfo: async () => {
       return {
         method: nstGetLoopInfo,
         argNames: [],
         readonly: true,
-      };
+      }
     },
     nstgetloopinquote: async () => {
       return {
         method: nstGetLoopInQuote,
         argNames: ["amt"],
         readonly: true,
-      };
+      }
     },
     nstgetloopoutquote: async () => {
       return {
         method: nstGetLoopOutQuote,
         argNames: ["amt"],
         readonly: true,
-      };
+      }
     },
     nstloopin: async () => {
       return {
         method: nstLoopIn,
         argNames: ["amt"],
         readonly: false,
-      };
+      }
     },
     nstloopout: async () => {
       return {
         method: nstLoopOut,
         argNames: ["amt", "dest"],
         readonly: false,
-      };
+      }
     },
     nstsignmessage: async () => {
       return {
         method: nstSignMessage,
         argNames: ["msg"],
         readonly: false,
-      };
+      }
     },
     nstverifymessage: async () => {
       return {
         method: nstVerifyMessage,
         argNames: ["msg", "signature"],
         readonly: false,
-      };
+      }
     },
 
     // nstgetchanneldepositaddr: async () => {
@@ -440,21 +440,21 @@ const lndMethodMap = () => {
         method: nstBakeNode,
         argNames: [],
         readonly: false,
-      };
+      }
     },
     nstrestorenode: async () => {
       return {
         method: nstRestoreNode,
         argNames: [],
         readonly: false,
-      };
+      }
     },
     nstrestorechannels: async () => {
       return {
         method: nstRestoreChannels,
         argNames: [],
         readonly: false,
-      };
+      }
     },
     // taprootassets
     nstenabletpr: async () => {
@@ -462,21 +462,21 @@ const lndMethodMap = () => {
         method: bakeTaprootMacaroon,
         argNames: ["secret", "origin_secret"],
         readonly: false,
-      };
+      }
     },
     nsttprinfo: async () => {
       return {
         method: getTprInfo,
         argNames: [],
         readonly: true,
-      };
+      }
     },
     nstuniverseinfo: async () => {
       return {
         method: getUniverseInfo,
         argNames: [],
         readonly: true,
-      };
+      }
     },
 
     nsttprsyncuniverse: async () => {
@@ -484,56 +484,56 @@ const lndMethodMap = () => {
         method: syncUniverse,
         argNames: [],
         readonly: false,
-      };
+      }
     },
     nsttprlistassets: async () => {
       return {
         method: listAssets,
         argNames: [],
         readonly: true,
-      };
+      }
     },
     nsttprbalances: async () => {
       return {
         method: listTprBalances,
         argNames: [],
         readonly: true,
-      };
+      }
     },
     nstnewtpraddr: async () => {
       return {
         method: newTprAddr,
         argNames: ["asset_id", "amt"],
         readonly: false,
-      };
+      }
     },
     nstsendtprasset: async () => {
       return {
         method: sendTprAsset,
         argNames: ["tap_addrs", "fee_rate"],
         readonly: false,
-      };
+      }
     },
     nstcreatetprchannel: async () => {
       return {
         method: fundChannel,
         argNames: ["asset_amount", "asset_id"],
         readonly: false,
-      };
+      }
     },
     nstaddtprinvoice: async () => {
       return {
         method: addTprInvoice,
         argNames: ["asset_amount", "asset_id"],
         readonly: false,
-      };
+      }
     },
     nstsendtprpayment: async () => {
       return {
         method: sendTprPayment,
         argNames: ["asset_amount", "asset_id", "payment_request"],
         readonly: false,
-      };
+      }
     },
     nstqueryratetick: async () => {
       return {
@@ -544,14 +544,14 @@ const lndMethodMap = () => {
           "subject_asset_mount",
         ],
         readonly: true,
-      };
+      }
     },
     nstgetlnlinkinfo: async () => {
       return {
         method: getLnlinkInfo,
         argNames: [],
         readonly: true,
-      };
+      }
     },
     nstgenratelnlink: async () => {
       return {
@@ -565,73 +565,73 @@ const lndMethodMap = () => {
           "expire_time",
         ],
         readonly: false,
-      };
+      }
     },
     nstgetlnlinkuserlist: async () => {
       return {
         method: getLnlinkUserList,
         argNames: ["page", "pageSize"],
         readonly: true,
-      };
+      }
     },
     nstchangelineuserstatus: async () => {
       return {
         method: updateLnlinkUserStatus,
         argNames: ["id", "status"],
         readonly: false,
-      };
+      }
     },
     nstgettransactions: async () => {
       return {
         method: nstGetTransactions,
         argNames: [],
         readonly: true,
-      };
+      }
     },
     getlightningsparkbalance: async () => {
       return {
         method: getLightSparkBalance,
         argNames: [],
         readonly: true,
-      };
+      }
     },
     lightsparkaddfunds: async () => {
       return {
         method: lightsparkAddFunds,
         argNames: [],
         readonly: false,
-      };
+      }
     },
     lightsparkwithdraw: async () => {
       return {
         method: lightsparkWithdraw,
         argNames: ["withdraw_sats_amt", "to_address"],
         readonly: false,
-      };
+      }
     },
     lightningsparkreceive: async () => {
       return {
         method: lightsparkReceive,
         argNames: ["sats_amt"],
         readonly: true,
-      };
+      }
     },
     lightningsparksend: async () => {
       return {
         method: lightsparkSend,
         argNames: ["invoice"],
         readonly: false,
-      };
+      }
     },
     getlightningsparktestinvoice: async () => {
       return {
         method: generateTestSendInvoice,
         argNames: ["sats_amt"],
         readonly: true,
-      };
+      }
     },
-  };
-};
+  }
+}
 module.exports = {
   lndMethodMap,
-};
+}

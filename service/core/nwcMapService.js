@@ -1,11 +1,17 @@
-const { getLightningService, combineResult } = require("../common/index");
+const dayjs = require("dayjs")
+const Decimal = require("decimal.js")
 const {
   NWC_PERMISSIONS,
   INVOICE_STATUS,
   PAYMENT_STATUS,
   SATS_ID,
   WHITE_PUBKEY_LIST,
-} = require("../../constants/index.js");
+} = require("../../constants/index.js")
+
+const { satsToTaprootAssetByRate } = require("../../utils/index.js")
+const wrapperCache = require("../../utils/nodeCache.js")
+
+const { getLightningService, combineResult } = require("../common/index")
 const {
   insertTransaction,
   getTransactions,
@@ -13,9 +19,20 @@ const {
   getLnlinkUser,
   updateTransactionByFilter,
   getAvailableUserSumAuthLimit,
-} = require("../db/lndSqliteService.js");
+} = require("../db/lndSqliteService.js")
+const {
+  get_buy_flash_account_info,
+  buy_flash_account,
+  get_mine_flash_account,
+  get_mine_transaction,
+} = require("./buyFlashAccountService.js")
+const { getCacheNodeInfo, getOpenedChannelList } = require("./lndService.js")
 
-const { getCacheNodeInfo, getOpenedChannelList } = require("./lndService.js");
+const {
+  generateLnlink,
+  getLnlinkUserList,
+  updateLnlinkUserStatus,
+} = require("./nwcService.js")
 const {
   addInvoice,
   sendPayment,
@@ -23,116 +40,103 @@ const {
   queryRateTick,
   getAssetDecimal,
   listAssets,
-} = require("./tprService.js");
+} = require("./tprService.js")
 
-const {
-  generateLnlink,
-  getLnlinkUserList,
-  updateLnlinkUserStatus,
-} = require("./nwcService.js");
-const Decimal = require("decimal.js");
-const dayjs = require("dayjs");
-const wrapperCache = require("../../utils/nodeCache.js");
-
-const {
-  get_buy_flash_account_info,
-  buy_flash_account,
-  get_mine_flash_account,
-  get_mine_transaction,
-} = require("./buyFlashAccountService.js");
-const { satsToTaprootAssetByRate } = require("../../utils/index.js");
-const getBalance = async (lnlinkUser) => {
+async function getBalance(lnlinkUser) {
   try {
     const { list: incomingTxns } = await getTransactionsByFilter({
       link_user_id: lnlinkUser.id,
       status: INVOICE_STATUS.SETTLED,
       type: "incoming",
-    });
+    })
 
     const { list: outgoingTxns } = await getTransactionsByFilter({
       link_user_id: lnlinkUser.id,
       status: PAYMENT_STATUS.SUCCEEDED,
       type: "outgoing",
-    });
+    })
 
     const incomingBalance = incomingTxns.reduce(
       (acc, item) => new Decimal(acc).plus(item.amount).toString(),
-      0
-    );
+      0,
+    )
     const outgoingBalance = outgoingTxns.reduce((acc, item) => {
-      const feesPaid = 0; // TODO
-      return new Decimal(acc).plus(item.amount).plus(feesPaid).toString();
-    }, 0);
-    let assetName = "";
+      const feesPaid = 0 // TODO
+      return new Decimal(acc).plus(item.amount).plus(feesPaid).toString()
+    }, 0)
+    let assetName = ""
     const sumChildAuthLimit = await getAvailableUserSumAuthLimit(
       lnlinkUser.asset_id,
-      lnlinkUser.pubkey
-    );
-    const tokenDecimal = await getAssetDecimal(lnlinkUser.asset_id);
+      lnlinkUser.pubkey,
+    )
+    const tokenDecimal = await getAssetDecimal(lnlinkUser.asset_id)
 
     const balance = new Decimal(lnlinkUser.auth_limit)
       .minus(sumChildAuthLimit)
       .plus(incomingBalance)
       .minus(outgoingBalance)
       .toDecimalPlaces(0, Decimal.ROUND_DOWN)
-      .toNumber();
+      .toNumber()
 
-    //console.log('--->balance-------', balance, lnlinkUser.auth_limit, sumChildAuthLimit, incomingBalance, outgoingBalance)
+    // console.log('--->balance-------', balance, lnlinkUser.auth_limit, sumChildAuthLimit, incomingBalance, outgoingBalance)
     if (lnlinkUser?.asset_id !== SATS_ID) {
       const rpcListBalances = await listTprBalances({
         asset_id: lnlinkUser.asset_id,
-      });
-      const rpcAssetBalance = rpcListBalances[lnlinkUser.asset_id];
-      assetName = rpcAssetBalance?.asset_genesis?.name;
-    } else {
-      assetName = "sats";
+      })
+      const rpcAssetBalance = rpcListBalances[lnlinkUser.asset_id]
+      assetName = rpcAssetBalance?.asset_genesis?.name
+    }
+    else {
+      assetName = "sats"
     }
     return {
       balance: new Decimal(balance).lt(0) ? 0 : balance.toString(),
-      incomingBalance: incomingBalance,
-      outgoingBalance: outgoingBalance,
+      incomingBalance,
+      outgoingBalance,
       assetName,
-    };
-  } catch (e) {
-    console.log("❌~ get_balance: ~ e", e.message);
-    throw new Error(e.message);
+    }
   }
-};
+  catch (e) {
+    console.log("❌~ get_balance: ~ e", e.message)
+    throw new Error(e.message)
+  }
+}
 
-const getBestOutgoingChainId = async (assetId) => {
-  console.log("assetId----->", assetId);
-  const channelList = await getOpenedChannelList();
+async function getBestOutgoingChainId(assetId) {
+  console.log("assetId----->", assetId)
+  const channelList = await getOpenedChannelList()
   if (assetId === SATS_ID) {
     const filterChannelList = channelList.filter((item) => {
       return (
-        item.commitment_type.indexOf("TAPROOT") === -1 && item.active === true
-      );
-    });
+        !item.commitment_type.includes("TAPROOT") && item.active === true
+      )
+    })
     if (filterChannelList.length > 0) {
       return filterChannelList.sort((a, b) => {
-        return Number(b.local_balance) - Number(a.local_balance);
-      })[0].channel_id;
-    }
-  } else {
-    const filterChannelList = channelList.filter((item) => {
-      const itemAsset = item?.custom_channel_data?.assets?.[0];
-      //console.log('itemAsset--->', itemAsset)
-      return (
-        item.commitment_type.indexOf("TAPROOT") > -1 &&
-        item.active === true &&
-        itemAsset?.asset_utxo?.asset_genesis?.asset_id === assetId
-      );
-    });
-    //console.log('filterChannelList--->', filterChannelList)
-    if (filterChannelList.length > 0) {
-      return filterChannelList.sort((a, b) => {
-        return Number(b.local_balance) - Number(a.local_balance);
-      })[0].channel_id;
+        return Number(b.local_balance) - Number(a.local_balance)
+      })[0].channel_id
     }
   }
-};
+  else {
+    const filterChannelList = channelList.filter((item) => {
+      const itemAsset = item?.custom_channel_data?.assets?.[0]
+      // console.log('itemAsset--->', itemAsset)
+      return (
+        item.commitment_type.includes("TAPROOT")
+        && item.active === true
+        && itemAsset?.asset_utxo?.asset_genesis?.asset_id === assetId
+      )
+    })
+    // console.log('filterChannelList--->', filterChannelList)
+    if (filterChannelList.length > 0) {
+      return filterChannelList.sort((a, b) => {
+        return Number(b.local_balance) - Number(a.local_balance)
+      })[0].channel_id
+    }
+  }
+}
 
-/* 
+/*
   get_info:: done
   make_invoice::done
   pay_invoice::done
@@ -142,32 +146,32 @@ const getBestOutgoingChainId = async (assetId) => {
 
 */
 
-const nwcMethodMap = () => {
+function nwcMethodMap() {
   return {
     get_info: async (params = {}) => {
       try {
-        const { lnlinkUser } = params;
-        const nodeInfo = await getCacheNodeInfo(false);
+        const { lnlinkUser } = params
+        const nodeInfo = await getCacheNodeInfo(false)
 
-        const { outgoingBalance, balance, incomingBalance, assetName } =
-          await getBalance(lnlinkUser);
+        const { outgoingBalance, balance, incomingBalance, assetName }
+          = await getBalance(lnlinkUser)
 
         if (nodeInfo) {
-          const rateRet =
-            lnlinkUser.asset_id === SATS_ID
+          const rateRet
+            = lnlinkUser.asset_id === SATS_ID
               ? 1
               : await queryRateTick({
-                  transaction_type: 1,
-                  subject_asset_id: lnlinkUser.asset_id,
-                  subject_asset_mount: 1,
-                }).catch((e) => {
-                  console.log("❌~ queryRateTick: ~ e", e.message);
-                });
+                transaction_type: 1,
+                subject_asset_id: lnlinkUser.asset_id,
+                subject_asset_mount: 1,
+              }).catch((e) => {
+                console.log("❌~ queryRateTick: ~ e", e.message)
+              })
 
-          const decimal =
-            lnlinkUser.asset_id === SATS_ID
+          const decimal
+            = lnlinkUser.asset_id === SATS_ID
               ? 0
-              : await getAssetDecimal(lnlinkUser.asset_id);
+              : await getAssetDecimal(lnlinkUser.asset_id)
 
           const result = {
             alias: nodeInfo.alias,
@@ -194,64 +198,67 @@ const nwcMethodMap = () => {
               asset_name: assetName,
               asset_id: lnlinkUser.asset_id,
               rate: rateRet?.ok?.asset_rates?.subjectAssetRate,
-              decimal: decimal,
+              decimal,
               node_state: wrapperCache.get("walletState"),
             },
-          };
+          }
 
-          return combineResult({ result_type: "get_info", result });
+          return combineResult({ result_type: "get_info", result })
         }
-      } catch (e) {
+      }
+      catch (e) {
         return combineResult({
           result_type: "get_info",
           error: { code: "INTERNAL", message: e.message },
-        });
+        })
       }
     },
     get_balance: async (params = {}) => {
-      //msats
+      // msats
       try {
-        const { lnlinkUser } = params;
-        const authLimit = lnlinkUser.auth_limit;
+        const { lnlinkUser } = params
+        const authLimit = lnlinkUser.auth_limit
 
-        const { balance } = await getBalance(lnlinkUser);
+        const { balance } = await getBalance(lnlinkUser)
 
-        const msatsBalance = balance * 1000 < 0 ? 0 : balance * 1000;
+        const msatsBalance = balance * 1000 < 0 ? 0 : balance * 1000
 
         return combineResult({
           result_type: "get_balance",
           result: {
-            //msats
+            // msats
             balance: msatsBalance,
           },
-        });
-      } catch (e) {
-        console.log("🚀 ~ get_balance: ~ e", e.message);
+        })
+      }
+      catch (e) {
+        console.log("🚀 ~ get_balance: ~ e", e.message)
         return combineResult({
           result_type: "get_balance",
           error: { code: "INTERNAL", message: e.message },
-        });
+        })
       }
     },
     get_taproot_balance: async (params = {}) => {
       try {
-        const { lnlinkUser, asset_id } = params;
-        const authLimit = lnlinkUser.auth_limit;
-        const { balance } = await getBalance(lnlinkUser);
+        const { lnlinkUser, asset_id } = params
+        const authLimit = lnlinkUser.auth_limit
+        const { balance } = await getBalance(lnlinkUser)
 
         return combineResult({
           result_type: "get_taproot_balance",
           result: {
-            balance: balance,
-            asset_id: asset_id,
+            balance,
+            asset_id,
           },
-        });
-      } catch (e) {
-        console.log("🚀 ~ get_balance: ~ e", e.message);
+        })
+      }
+      catch (e) {
+        console.log("🚀 ~ get_balance: ~ e", e.message)
         return combineResult({
           result_type: "get_taproot_balance",
           error: { code: "INTERNAL", message: e.message },
-        });
+        })
       }
     },
     make_taproot_invoice: async (params = {}) => {
@@ -263,34 +270,34 @@ const nwcMethodMap = () => {
           description_hash,
           expiry,
           lnlinkUser,
-        } = params;
-        const asset_id = lnlinkUser.asset_id;
+        } = params
+        const asset_id = lnlinkUser.asset_id
 
         if (!amount) {
           return combineResult({
             result_type: "make_taproot_invoice",
             error: { code: "OTHER", message: "amount is required" },
-          });
+          })
         }
         if (!asset_id) {
           return combineResult({
             result_type: "make_taproot_invoice",
             error: { code: "OTHER", message: "asset_id is required" },
-          });
+          })
         }
-        const decimal = await getAssetDecimal(asset_id);
-        const create_at = Math.floor(Date.now() / 1000);
-        const expire_at = create_at + expiry ?? 5 * 60;
-        //const decimalAmount = new Decimal(amount).mul(10 ** decimal).toNumber();
+        const decimal = await getAssetDecimal(asset_id)
+        const create_at = Math.floor(Date.now() / 1000)
+        const expire_at = create_at + expiry ?? 5 * 60
+        // const decimalAmount = new Decimal(amount).mul(10 ** decimal).toNumber();
         const invoice = await addInvoice({
           asset_amount: amount,
-          asset_id: asset_id,
-          description: description,
-          description_hash: description_hash,
-          expiry: expiry,
-          event_id: event_id,
-          lnlinkUser: lnlinkUser,
-        });
+          asset_id,
+          description,
+          description_hash,
+          expiry,
+          event_id,
+          lnlinkUser,
+        })
 
         if (invoice) {
           return combineResult({
@@ -300,39 +307,40 @@ const nwcMethodMap = () => {
               asset_id,
               create_at,
               expire_at,
-              amount: amount,
+              amount,
             },
-          });
+          })
         }
-      } catch (e) {
+      }
+      catch (e) {
         return combineResult({
           result_type: "make_taproot_invoice",
           error: { code: "INTERNAL", message: e.message },
-        });
+        })
       }
     },
     make_invoice: async (params = {}) => {
       try {
-        const { amount, event_id, lnlinkUser, expiry } = params;
+        const { amount, event_id, lnlinkUser, expiry } = params
         if (!amount) {
           return combineResult({
             result_type: "make_invoice",
             error: { code: "OTHER", message: "amount is required" },
-          });
+          })
         }
-        const lightningService = getLightningService();
+        const lightningService = getLightningService()
         // const expiry = expiry || 5 * 60;
-        const create_at = Math.floor(Date.now() / 1000);
-        const expire_at = create_at + expiry ?? 5 * 60;
+        const create_at = Math.floor(Date.now() / 1000)
+        const expire_at = create_at + expiry ?? 5 * 60
         const invoice = await lightningService.addInvoice({
           value: new Decimal(amount).div(1000).toNumber(),
-          expiry: expiry,
+          expiry,
           memo: lnlinkUser?.pubkey,
-        });
+        })
         if (invoice) {
-          const now = dayjs().unix();
+          const now = dayjs().unix()
           const transaction = {
-            event_id: event_id,
+            event_id,
             amount: new Decimal(amount).div(1000).toNumber(),
             type: "incoming",
             invoice: invoice.payment_request,
@@ -347,8 +355,8 @@ const nwcMethodMap = () => {
             fees_paid: null,
             settled_at: null,
             add_index: invoice.add_index,
-          };
-          await insertTransaction(transaction);
+          }
+          await insertTransaction(transaction)
           return combineResult({
             result_type: "make_invoice",
             result: {
@@ -358,30 +366,31 @@ const nwcMethodMap = () => {
               amount,
               fees_paid: invoice.fees_paid,
             },
-          });
+          })
         }
-      } catch (e) {
+      }
+      catch (e) {
         return combineResult({
           result_type: "make_invoice",
           error: { code: "INTERNAL", message: e.message },
-        });
+        })
       }
     },
     pay_taproot_invoice: async (params = {}) => {
-      const { invoice, event_id, lnlinkUser } = params;
-      let tempPaymentHash = "";
+      const { invoice, event_id, lnlinkUser } = params
+      const tempPaymentHash = ""
       try {
         if (!invoice) {
           return combineResult({
             result_type: "pay_taproot_invoice",
             error: { code: "OTHER", message: "Invoice is required" },
-          });
+          })
         }
 
         // get transaction by payment_hash
         const transaction = await getTransactionsByFilter({
-          invoice: invoice,
-        });
+          invoice,
+        })
         if (transaction.list.length > 0) {
           return combineResult({
             result_type: "pay_taproot_invoice",
@@ -389,23 +398,23 @@ const nwcMethodMap = () => {
               code: "PAYMENT_FAILED",
               message: "Payment already exists.",
             },
-          });
+          })
         }
-        const lightningService = getLightningService();
+        const lightningService = getLightningService()
 
         const outgoing_chan_id = await getBestOutgoingChainId(
-          lnlinkUser?.asset_id
+          lnlinkUser?.asset_id,
         ).catch((e) => {
-          console.log("❌~ getBestOutgoingChainId: ~ e", e.message);
-          return false;
-        });
+          console.log("❌~ getBestOutgoingChainId: ~ e", e.message)
+          return false
+        })
         if (!outgoing_chan_id) {
-          throw new Error("There is no suitable channel available");
+          throw new Error("There is no suitable channel available")
         }
-        console.log("outgoind_chan_id----->", outgoing_chan_id);
+        console.log("outgoind_chan_id----->", outgoing_chan_id)
         const decodeInvoice = await lightningService.decodePayReq({
           pay_req: invoice,
-        });
+        })
         /* const destination = decodeInvoice.destination;
         const NETWORK = process.env.NETWORK;
         const destinationPubkeys = WHITE_PUBKEY_LIST[NETWORK];
@@ -419,31 +428,31 @@ const nwcMethodMap = () => {
         ) {
           throw new Error("Invoice is not supported.");
         } */
-        const now = dayjs().unix();
-        const invoiceAmount = decodeInvoice.num_satoshis;
+        const now = dayjs().unix()
+        const invoiceAmount = decodeInvoice.num_satoshis
 
         const rateRet = await queryRateTick({
           transaction_type: 1,
           subject_asset_id: lnlinkUser.asset_id,
           subject_asset_mount: 1,
-        });
-        const feeRate = rateRet?.ok?.asset_rates?.subjectAssetRate;
-        const decimal = await getAssetDecimal(lnlinkUser.asset_id);
+        })
+        const feeRate = rateRet?.ok?.asset_rates?.subjectAssetRate
+        const decimal = await getAssetDecimal(lnlinkUser.asset_id)
         const estimateAssetAmount = satsToTaprootAssetByRate(
           decodeInvoice.num_satoshis,
-          feeRate
-        );
+          feeRate,
+        )
 
-        const { balance } = await getBalance(lnlinkUser);
+        const { balance } = await getBalance(lnlinkUser)
 
         if (new Decimal(balance).lt(new Decimal(estimateAssetAmount))) {
-          throw new Error("Insufficient balance.");
+          throw new Error("Insufficient balance.")
         }
         const addTransaction = {
-          event_id: event_id,
+          event_id,
           amount: estimateAssetAmount,
           type: "outgoing",
-          invoice: invoice,
+          invoice,
           payment_hash: decodeInvoice.payment_hash,
           create_at: now,
           expire_at: null,
@@ -453,32 +462,32 @@ const nwcMethodMap = () => {
           fees_paid: 0,
           settled_at: null,
           add_index: null,
-        };
+        }
 
-        await insertTransaction(addTransaction);
+        await insertTransaction(addTransaction)
 
         const payment = await sendPayment({
           asset_id: lnlinkUser.asset_id,
           payment_request: invoice,
-          outgoing_chan_id: outgoing_chan_id,
-        });
-        console.log("payment---->", payment);
+          outgoing_chan_id,
+        })
+        console.log("payment---->", payment)
         if (!payment?.payment_result) {
           await updateTransactionByFilter({
             type: "outgoing",
             payment_hash: decodeInvoice.payment_hash,
             status: PAYMENT_STATUS.FAILED,
             amount: estimateAssetAmount,
-          });
-          throw new Error(payment?.failure_reason);
+          })
+          throw new Error(payment?.failure_reason)
         }
 
-        const bidRate = payment?.assepted_sell_order?.bid_asset_rate;
+        const bidRate = payment?.assepted_sell_order?.bid_asset_rate
 
         const assetsAmount = satsToTaprootAssetByRate(
           payment?.payment_result?.value_sat,
-          bidRate
-        );
+          bidRate,
+        )
 
         if (payment?.payment_result?.status !== "SUCCEEDED") {
           await updateTransactionByFilter({
@@ -486,33 +495,33 @@ const nwcMethodMap = () => {
             payment_hash: decodeInvoice.payment_hash,
             status: PAYMENT_STATUS.FAILED,
             amount: assetsAmount || estimateAssetAmount,
-          });
+          })
           throw new Error(
-            payment?.failure_reason || payment?.payment_result?.failure_reason
-          );
+            payment?.failure_reason || payment?.payment_result?.failure_reason,
+          )
         }
         if (payment?.payment_result?.payment_hash) {
           const paymentList = await lightningService.listPayments({
             creation_date_start: now,
             include_incomplete: true,
-          });
+          })
           const retPayment = paymentList.payments.find(
-            (item) => item.payment_hash === payment?.payment_result.payment_hash
-          );
-          const feeSatAmount = retPayment?.fee_sat || 0;
+            item => item.payment_hash === payment?.payment_result.payment_hash,
+          )
+          const feeSatAmount = retPayment?.fee_sat || 0
           const feeAssetAmount = satsToTaprootAssetByRate(
             feeSatAmount,
-            bidRate
-          );
+            bidRate,
+          )
 
           const transaction = {
-            event_id: event_id,
+            event_id,
             amount: assetsAmount,
             type: "outgoing",
-            invoice: invoice,
+            invoice,
             payment_hash: payment?.payment_result?.payment_hash,
             create_at: retPayment?.creation_time_ns
-              ? parseInt(retPayment?.creation_time_ns / 1000000000)
+              ? Number.parseInt(retPayment?.creation_time_ns / 1000000000)
               : now,
             expire_at: null,
             status: PAYMENT_STATUS[retPayment?.status],
@@ -521,10 +530,10 @@ const nwcMethodMap = () => {
               payment?.payment_result?.payment_preimage?.toString("hex"),
             fees_paid: feeAssetAmount,
             settled_at: retPayment?.creation_time_ns
-              ? parseInt(retPayment?.creation_time_ns / 1000000000)
+              ? Number.parseInt(retPayment?.creation_time_ns / 1000000000)
               : now,
             add_index: retPayment?.payment_index,
-          };
+          }
 
           await updateTransactionByFilter({
             type: "outgoing",
@@ -536,7 +545,7 @@ const nwcMethodMap = () => {
             settled_at: transaction.settled_at,
             create_at: transaction.create_at,
             fees_paid: transaction.fees_paid,
-          });
+          })
           if (payment?.payment_result?.payment_preimage) {
             return combineResult({
               result_type: "pay_invoice",
@@ -545,49 +554,50 @@ const nwcMethodMap = () => {
                 payment_hash: payment?.payment_result?.payment_hash,
                 asset_id: lnlinkUser.asset_id,
               },
-            });
+            })
           }
         }
-      } catch (e) {
+      }
+      catch (e) {
         return combineResult({
           result_type: "pay_invoice",
           error: { code: "PAYMENT_FAILED", message: e.message },
-        });
+        })
       }
     },
     pay_invoice: async (params = {}) => {
-      const { invoice, event_id, lnlinkUser } = params;
+      const { invoice, event_id, lnlinkUser } = params
       try {
         if (!invoice) {
           return combineResult({
             result_type: "pay_invoice",
             error: { code: "OTHER", message: "Invoice is required" },
-          });
+          })
         }
-        const lightningService = getLightningService();
-        const { balance } = await getBalance(lnlinkUser);
+        const lightningService = getLightningService()
+        const { balance } = await getBalance(lnlinkUser)
         const decodeInvoice = await lightningService.decodePayReq({
           pay_req: invoice,
-        });
-        const destination = decodeInvoice.destination;
-        const NETWORK = process.env.NETWORK;
-        const destinationPubkeys = WHITE_PUBKEY_LIST[NETWORK];
+        })
+        const destination = decodeInvoice.destination
+        const NETWORK = process.env.NETWORK
+        const destinationPubkeys = WHITE_PUBKEY_LIST[NETWORK]
         console.log(
           "🚀 ~ pay_invoice: ~ destinationPubkeys:",
-          destinationPubkeys
-        );
+          destinationPubkeys,
+        )
         if (
-          destinationPubkeys.length > 0 &&
-          !destinationPubkeys.includes(destination)
+          destinationPubkeys.length > 0
+          && !destinationPubkeys.includes(destination)
         ) {
-          throw new Error("Invoice is not supported.");
+          throw new Error("Invoice is not supported.")
         }
-        const invoicePaymentHash = decodeInvoice.payment_hash;
+        const invoicePaymentHash = decodeInvoice.payment_hash
         // get transaction by payment_hash
         const transaction = await getTransactionsByFilter({
           paymentHash: invoicePaymentHash,
-        });
-        //console.log('transaction', transaction)
+        })
+        // console.log('transaction', transaction)
         if (transaction.list.length > 0) {
           return combineResult({
             result_type: "pay_invoice",
@@ -595,10 +605,10 @@ const nwcMethodMap = () => {
               code: "PAYMENT_FAILED",
               message: "Payment already exists.",
             },
-          });
+          })
         }
 
-        const invoiceAmount = decodeInvoice.num_satoshis;
+        const invoiceAmount = decodeInvoice.num_satoshis
         if (new Decimal(balance).lt(invoiceAmount)) {
           return combineResult({
             result_type: "pay_invoice",
@@ -606,24 +616,24 @@ const nwcMethodMap = () => {
               code: "INSUFFICIENT_BALANCE",
               message: "Insufficient balance.",
             },
-          });
+          })
         }
         const outgoing_chan_id = await getBestOutgoingChainId(
-          lnlinkUser?.asset_id
+          lnlinkUser?.asset_id,
         ).catch((e) => {
-          console.log("❌~ getBestOutgoingChainId: ~ e", e.message);
-          return false;
-        });
+          console.log("❌~ getBestOutgoingChainId: ~ e", e.message)
+          return false
+        })
         if (!outgoing_chan_id) {
-          throw new Error("There is no suitable channel available");
+          throw new Error("There is no suitable channel available")
         }
-        const now = dayjs().unix();
+        const now = dayjs().unix()
 
         const addTransaction = {
-          event_id: event_id,
+          event_id,
           amount: Number(invoiceAmount),
           type: "outgoing",
-          invoice: invoice,
+          invoice,
           payment_hash: decodeInvoice.payment_hash,
           create_at: now,
           expire_at: null,
@@ -633,15 +643,15 @@ const nwcMethodMap = () => {
           fees_paid: 0,
           settled_at: null,
           add_index: null,
-        };
+        }
 
-        await insertTransaction(addTransaction);
+        await insertTransaction(addTransaction)
 
         const payment = await lightningService.sendPaymentSync({
           payment_request: invoice,
           allow_self_payment: true,
           outgoing_chan_id: Number(outgoing_chan_id),
-        });
+        })
 
         // console.log("payment---->", payment);
         if (payment?.payment_error) {
@@ -649,26 +659,26 @@ const nwcMethodMap = () => {
             type: "outgoing",
             payment_hash: payment?.payment_hash,
             status: PAYMENT_STATUS.FAILED,
-          });
-          throw new Error(payment?.payment_error);
+          })
+          throw new Error(payment?.payment_error)
         }
         if (payment?.payment_hash) {
           const paymentList = await lightningService.listPayments({
             creation_date_start: now,
             include_incomplete: true,
-          });
+          })
           const retPayment = paymentList.payments.find(
-            (item) => item.payment_hash === payment.payment_hash
-          );
-          //console.log("retPayment", retPayment);
+            item => item.payment_hash === payment.payment_hash,
+          )
+          // console.log("retPayment", retPayment);
           const transaction = {
-            event_id: event_id,
+            event_id,
             amount: retPayment?.value_msat ? retPayment?.value_msat / 1000 : 0,
             type: "outgoing",
-            invoice: invoice,
+            invoice,
             payment_hash: payment?.payment_hash,
             create_at: retPayment?.creation_time_ns
-              ? parseInt(retPayment?.creation_time_ns / 1000000000)
+              ? Number.parseInt(retPayment?.creation_time_ns / 1000000000)
               : now,
             expire_at: null,
             status: PAYMENT_STATUS[retPayment?.status],
@@ -676,10 +686,10 @@ const nwcMethodMap = () => {
             preimage: payment?.payment_preimage?.toString("hex"),
             fees_paid: retPayment?.fee_sat,
             settled_at: retPayment?.creation_time_ns
-              ? parseInt(retPayment?.creation_time_ns / 1000000000)
+              ? Number.parseInt(retPayment?.creation_time_ns / 1000000000)
               : now,
             add_index: retPayment?.payment_index,
-          };
+          }
           await updateTransactionByFilter({
             type: "outgoing",
             add_index: transaction?.add_index,
@@ -690,7 +700,7 @@ const nwcMethodMap = () => {
             settled_at: transaction.settled_at,
             create_at: transaction.create_at,
             fees_paid: transaction.fees_paid,
-          });
+          })
           if (payment?.payment_preimage) {
             return combineResult({
               result_type: "pay_invoice",
@@ -698,28 +708,29 @@ const nwcMethodMap = () => {
                 preimage: payment?.payment_preimage,
                 payment_hash: payment?.payment_hash,
               },
-            });
+            })
           }
         }
-      } catch (e) {
+      }
+      catch (e) {
         return combineResult({
           result_type: "pay_invoice",
           error: { code: "PAYMENT_FAILED", message: e.message },
-        });
+        })
       }
     },
     lookup_invoice: async (params = {}) => {
       try {
-        const { payment_hash } = params;
+        const { payment_hash } = params
 
-        const lightningService = getLightningService();
+        const lightningService = getLightningService()
 
         const retInvoice = await lightningService.lookupInvoice({
           r_hash: payment_hash,
-        });
-        //console.log("🚀 ~ lookup_invoice: ~ retInvoice:", retInvoice)
+        })
+        // console.log("🚀 ~ lookup_invoice: ~ retInvoice:", retInvoice)
         if (!retInvoice) {
-          throw new Error("invoice not found");
+          throw new Error("invoice not found")
         }
         if (retInvoice) {
           const result = {
@@ -736,14 +747,15 @@ const nwcMethodMap = () => {
             settled_at:
               Number(retInvoice.settle_date) > 0 ? retInvoice.settle_date : "", // invoice/payment settlement time, optional if unpaid
             metadata: {},
-          };
-          return combineResult({ result_type: "lookup_invoice", result });
+          }
+          return combineResult({ result_type: "lookup_invoice", result })
         }
-      } catch (e) {
+      }
+      catch (e) {
         return combineResult({
           result_type: "lookup_invoice",
           error: { code: "INTERNAL", message: e.message },
-        });
+        })
       }
     },
     list_transactions: async (params = {}) => {
@@ -756,93 +768,96 @@ const nwcMethodMap = () => {
         type,
         lnlinkUser,
         asset_id,
-      } = params;
+      } = params
       try {
-        const lightningService = getLightningService();
-        let total = 0;
+        const lightningService = getLightningService()
+        let total = 0
 
         const getTransactions = async () => {
-          const { list: allList, total: allTotal } =
-            await getTransactionsByFilter({
+          const { list: allList, total: allTotal }
+            = await getTransactionsByFilter({
               limit,
               from,
               until,
               offset,
               unpaid,
-              type: type,
+              type,
               link_user_id: lnlinkUser.id,
               asset_id,
-            });
-          total = allTotal;
-          return allList.map((item) => ({
+            })
+          total = allTotal
+          return allList.map(item => ({
             ...item,
             amount_sats: item.amount,
             user_pubkey: lnlinkUser.pubkey,
-          }));
-        };
+          }))
+        }
 
-        const transactions = await getTransactions();
+        const transactions = await getTransactions()
 
         return combineResult({
           result_type: "list_transactions",
-          result: { transactions: transactions, total },
-        });
-      } catch (e) {
+          result: { transactions, total },
+        })
+      }
+      catch (e) {
         return {
           result_type: "list_transactions",
           error: { code: "INTERNAL", message: e.message },
-        };
+        }
       }
     },
     sign_message: async (params = {}) => {
       try {
-        const msg = params.msg;
+        const msg = params.msg
         if (!msg) {
-          throw new Error("msg is required");
+          throw new Error("msg is required")
         }
-        const lightningService = getLightningService();
+        const lightningService = getLightningService()
         const signRet = await lightningService.signMessage({
           msg: Buffer.from(msg),
-        });
+        })
         return combineResult({
           result_type: "sign_message",
           result: {
             signature: signRet.signature,
           },
-        });
-      } catch (e) {
+        })
+      }
+      catch (e) {
         return combineResult({
           result_type: "sign_message",
           error: { code: "INTERNAL", message: e.message },
-        });
+        })
       }
     },
     verify_message: async (params = {}) => {
       try {
-        const { msg, signature } = params;
+        const { msg, signature } = params
         if (!msg) {
-          throw new Error("msg is required.");
+          throw new Error("msg is required.")
         }
         if (!signature) {
-          throw new Error("signature is required.");
+          throw new Error("signature is required.")
         }
-        const lightningService = getLightningService();
+        const lightningService = getLightningService()
         const verifyRet = await lightningService.verifyMessage({
           msg: Buffer.from(msg),
-          signature: signature,
-        });
+          signature,
+        })
         return combineResult({
           result_type: "verify_message",
           result: {
             valid: verifyRet.valid,
             pubkey: verifyRet.pubkey,
           },
-        });
-      } catch (e) {
+        })
+      }
+      catch (e) {
         return combineResult({
           result_type: "verify_message",
           error: { code: "INTERNAL", message: e.message },
-        });
+        })
       }
     },
     create_flash_account: async (params = {}) => {
@@ -855,17 +870,17 @@ const nwcMethodMap = () => {
           expire_time,
           name,
           lnlinkUser,
-        } = params;
+        } = params
 
         if (auth_limit > lnlinkUser.authLimit) {
           throw new Error(
-            `auth_limit cannot greater than ${lnlinkUser.authLimit}`
-          );
+            `auth_limit cannot greater than ${lnlinkUser.authLimit}`,
+          )
         }
         if (expire_time > lnlinkUser.expireTime) {
           throw new Error(
-            `expire_time cannot greater than ${lnlinkUser.expireTime}`
-          );
+            `expire_time cannot greater than ${lnlinkUser.expireTime}`,
+          )
         }
         const ret = await generateLnlink({
           permissions,
@@ -876,19 +891,20 @@ const nwcMethodMap = () => {
           name,
           asset_id: lnlinkUser.asset_id,
           parent_pubkey: lnlinkUser.pubkey,
-        });
-        //const { connectStr } = ret;
+        })
+        // const { connectStr } = ret;
         return combineResult({
           result_type: "create_flash_account",
           result: {
             ...ret,
           },
-        });
-      } catch (e) {
+        })
+      }
+      catch (e) {
         return combineResult({
           result_type: "create_flash_account",
           error: { code: "INTERNAL", message: e.message },
-        });
+        })
       }
     },
     list_flash_accounts: async (params = {}) => {
@@ -900,26 +916,27 @@ const nwcMethodMap = () => {
           only_runing = false,
           lnlinkUser,
           search = "",
-        } = params;
+        } = params
         const retSubAccounts = await getLnlinkUserList({
-          page: page,
+          page,
           pageSize,
           type,
-          only_runing: only_runing,
+          only_runing,
           parent_pubkey: lnlinkUser.pubkey,
           search,
-        });
+        })
         return combineResult({
           result_type: "list_flash_accounts",
           result: {
             sub_accounts: retSubAccounts,
           },
-        });
-      } catch (e) {
+        })
+      }
+      catch (e) {
         return combineResult({
           result_type: "list_flash_accounts",
           error: { code: "INTERNAL", message: e.message },
-        });
+        })
       }
     },
     toggle_enable_flash_account: async (params = {}) => {
@@ -933,7 +950,7 @@ const nwcMethodMap = () => {
           only_runing = false,
           lnlinkUser,
           search = "",
-        } = params;
+        } = params
         const retSubAccount = await updateLnlinkUserStatus({
           id,
           status,
@@ -943,45 +960,47 @@ const nwcMethodMap = () => {
           only_runing,
           parent_pubkey: lnlinkUser.pubkey,
           search,
-        });
+        })
 
         return combineResult({
           result_type: "toggle_enable_sub_account",
           result: {
             ...retSubAccount,
           },
-        });
-      } catch (e) {
+        })
+      }
+      catch (e) {
         return combineResult({
           result_type: "toggle_enable_sub_account",
           error: { code: "INTERNAL", message: e.message },
-        });
+        })
       }
     },
     get_assets: async (params = {}) => {
       try {
-        const assets = await listAssets({});
-        const mapAssets = assets.map((asset) => ({
+        const assets = await listAssets({})
+        const mapAssets = assets.map(asset => ({
           asset_id: asset.asset_id,
           asset_name: asset.asset_name,
           amount: asset.balance,
           decimal: asset.decimal,
-        }));
+        }))
         return combineResult({
           result_type: "get_assets",
           result: mapAssets,
-        });
-      } catch (e) {
+        })
+      }
+      catch (e) {
         return combineResult({
           result_type: "get_assets",
           error: { code: "INTERNAL", message: e.message },
-        });
+        })
       }
     },
     get_buy_flash_account_info,
     buy_flash_account,
     get_mine_flash_account,
     get_mine_transaction,
-  };
-};
-module.exports = nwcMethodMap;
+  }
+}
+module.exports = nwcMethodMap

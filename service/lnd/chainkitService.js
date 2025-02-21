@@ -1,22 +1,20 @@
+const { convertBuffers } = require("../../utils/index")
 
-const { convertBuffers } = require('../../utils/index')
-const chainkitService = (client) => {
+function chainkitService(client) {
   const getBestBlock = (request) => {
     return new Promise((resolve, reject) => {
-      client.getBestBlock(request, function (err, response) {
+      client.getBestBlock(request, (err, response) => {
         if (err) {
           reject(err)
           return
         }
         resolve(convertBuffers(response))
-      });
+      })
     })
   }
 
-
   return {
-    getBestBlock
+    getBestBlock,
   }
-
 }
 module.exports = chainkitService
