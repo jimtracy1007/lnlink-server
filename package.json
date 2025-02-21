@@ -10,11 +10,11 @@
   },
   "lint-staged": {
     "*.ts": [
-      "eslint --fix",
+      "eslint . --fix",
       "git add"
     ],
     "*.js": [
-      "eslint --fix",
+      "eslint . --fix",
       "git add"
     ]
   },
