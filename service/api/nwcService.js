@@ -1,4 +1,4 @@
-const axios = require("axios");
+const axios = require("axios")
 
 const baseURL = process.env.LNFI_NODE_API_BASE_URL
 const request = axios.create({

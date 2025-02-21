@@ -1,6 +1,6 @@
 import antfu from "@antfu/eslint-config"
 export default antfu({
-  typescript: true,
+  typescript: false,
   jsonc: false,
   yaml: false,
   stylistic: {
@@ -10,6 +10,7 @@ export default antfu({
   rules: {
     "no-console": "off",
     "node/prefer-global/process": "off",
+    "no-unused-vars":"off"
     // "max-len": [
     //   "error",
     //   {

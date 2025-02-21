@@ -1,3 +1,4 @@
+const { Buffer } = require("node:buffer")
 const fs = require("node:fs")
 const path = require("node:path")
 const {
@@ -660,7 +661,7 @@ async function nstGenseed(args) {
   }
   const genSeedRet = await walletUnlockerService.genSeed({})
   if (genSeedRet?.cipher_seed_mnemonic) {
-    cipher_seed_mnemonic = genSeedRet?.cipher_seed_mnemonic
+    const cipher_seed_mnemonic = genSeedRet?.cipher_seed_mnemonic
     wrapperCache.set("cipherSeedMnemonic", cipher_seed_mnemonic)
     return { cipherSeedMnemonic: cipher_seed_mnemonic }
   }
@@ -785,7 +786,7 @@ async function nstConnectPeer(args) {
   }
   else {
     logger.info("start reconnect peer")
-    const res = await lightningService
+    await lightningService
       .connectPeer({
         addr: {
           pubkey: NODE_PUBKEY,

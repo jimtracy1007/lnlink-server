@@ -1,4 +1,3 @@
-const fs = require("node:fs")
 const dayjs = require("dayjs")
 const { nip19 } = require("nostr-tools")
 const { WALLET_STATE_CODE } = require("../../constants/index")

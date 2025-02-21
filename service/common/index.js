@@ -90,7 +90,7 @@ async function checkWalletState(expectState = WALLET_STATE_CODE.SERVER_ACTIVE) {
   return true
 }
 async function checkTprEnabled() {
-  const { taprootMacaroonPath, originTaprootMacaroonPath }
+  const { originTaprootMacaroonPath }
     = getConfigFilePath()
   const state = await getWalletState()
   const { taprootMacaroon } = getCacheMacaroon()
