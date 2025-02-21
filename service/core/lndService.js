@@ -170,7 +170,7 @@ async function getNSTChannelList() {
     waiting_close_channels,
     pending_force_closing_channels,
   } = channelPendingListRet
-  // console.log("🚀 ~ getNSTChannelList ~ waiting_close_channels:", waiting_close_channels)
+  // console.log("🚀 ~ getNSTChannelList ~ waiting_close_channels : ", waiting_close_channels)
 
   const mapPendingOpenChannels = pending_open_channels?.map(covertChannel)
   const mapPendingClosingChannels
