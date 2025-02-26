@@ -210,6 +210,12 @@ async function isLndInitialized() {
   const { adminMacaroon } = getCacheMacaroon()
   return state === WALLET_STATE_CODE.SERVER_ACTIVE && adminMacaroon
 }
+async function isTapdInitialized() {
+  const state = await getWalletState(false)
+  const { taprootMacaroon } = getCacheMacaroon()
+  const { originTaprootMacaroonPath } = getConfigFilePath()
+  return state === WALLET_STATE_CODE.SERVER_ACTIVE && taprootMacaroon && originTaprootMacaroonPath
+}
 
 module.exports = {
   writeLNDConfig,
@@ -231,4 +237,5 @@ module.exports = {
   getAssetAmt,
   isLndInitialized,
   isLndRPCActive,
+  isTapdInitialized,
 }

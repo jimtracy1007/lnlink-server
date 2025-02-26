@@ -48,6 +48,7 @@ log4js.configure({
   },
   categories: {
     default: { appenders: ["lndLog", "console"], level: "debug" },
+    addFederation: { appenders: ["addFederationLog", "console"], level: "debug" },
     register: { appenders: ["regiterLog", "console"], level: "debug" },
     connectPeer: { appenders: ["connectPeerLog", "console"], level: "debug" },
     sendAtMsg: { appenders: ["sendAtMessageLog", "console"], level: "debug" },
