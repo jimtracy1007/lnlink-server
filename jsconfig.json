@@ -1,0 +1,29 @@
+{
+    "compilerOptions": {
+      "baseUrl": ".", 
+      "paths": {
+        "@api/*": ["api/*"],
+        "@constants/*": ["constants/*"],      
+        "@business/*": ["business/*"], 
+        "@nostr/*": ["nostr/*"],
+        "@package.json":["package.json"]
+      }
+    },
+    "include": [
+      "**/*.js",
+    ],
+    "exclude": [
+      "node_modules",
+      "**/*.spec.ts",
+      "**/*.test.ts",
+      "**/*.test.js",
+      "**/*.spec.js",
+      "**/*.d.ts",
+      "**/*.d.js",
+      "**/*.js.map",
+      "**/*.ts.map",
+      "**/*.json",
+      "public",
+      ".husky"
+    ]
+  }
