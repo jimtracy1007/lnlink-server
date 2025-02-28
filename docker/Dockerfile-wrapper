@@ -8,4 +8,4 @@ RUN yarn install --frozen-lockfile
 COPY ../ ./
 RUN ls -a
 
-CMD ["node","./bin/www"]
+CMD ["node","./app.js"]
