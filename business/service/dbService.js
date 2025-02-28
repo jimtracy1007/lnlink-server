@@ -2,6 +2,7 @@ const {
   EVENT_HANDLE_STATUS,
   INVOICE_STATUS,
   PAYMENT_STATUS,
+  ACCOUNT_TYPE,
 } = require("@constants/index.js")
 const dayjs = require("dayjs")
 const { db } = require("../utils/dbUtils.js")
@@ -118,6 +119,12 @@ async function getLnlinkUser({
   }
 
   const sql = `select id,name,pubkey,sk,node_pubkey,relay,account_type, social_id, auth_limit, permissions, expire_time,create_time,status,asset_id,parent_pubkey from "lnlink_users" where ${filter}`
+  const ret = await db.get(sql)
+  return ret
+}
+
+async function getLNDOwner() {
+  const sql = `select id,name,pubkey,sk,node_pubkey,relay,account_type, social_id, auth_limit, permissions, expire_time,create_time,status,asset_id,parent_pubkey from "lnlink_users" where account_type=${ACCOUNT_TYPE.OWNER}`
   const ret = await db.get(sql)
   return ret
 }
@@ -556,6 +563,7 @@ module.exports = {
   getLnLinkUserListByPage,
   statLnLinkUserData,
   getLnlinkUser,
+  getLNDOwner,
   insertLnlinkUser,
   updateLnlinkUser,
   insertTransaction,

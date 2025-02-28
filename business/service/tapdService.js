@@ -4,6 +4,7 @@ const {
   SATS_ID,
   INVOICE_STATUS,
 } = require("@constants/index.js")
+
 const Decimal = require("decimal.js")
 const {
   getTprService,
@@ -23,9 +24,9 @@ const {
 } = require("../utils/index.js")
 const Logger = require("../utils/log4js.js")
 const wrapperCache = require("../utils/wrapperCache.js")
-
 const {
   insertTransaction,
+  getLNDOwner,
 } = require("./dbService.js")
 
 const logger = new Logger("tapd")
@@ -271,8 +272,18 @@ const addInvoice = withChecks(async (args) => {
     event_id,
   } = args
   const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY
+  let linkUserId
+  if (lnlinkUser) {
+    linkUserId = lnlinkUser.id
+  }
+  else {
+    const lndOwner = await getLNDOwner()
+    if (!lndOwner) {
+      throw new Error("LND owner not found")
+    }
+    linkUserId = lndOwner.id
+  }
 
-  const linkUserId = lnlinkUser.id
   if (!NODE_PUBKEY) {
     throw new Error("NODE_PUBKEY is not set")
   }
@@ -286,7 +297,7 @@ const addInvoice = withChecks(async (args) => {
   const invoice = await tapChannelService.addInvoice({
     asset_amount: decimalAmount,
     asset_id: Buffer.from(asset_id, "hex"),
-
+    peer_pubkey: Buffer.from(NODE_PUBKEY, "hex"),
     invoice_request: {
       memo: description,
       expiry,

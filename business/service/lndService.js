@@ -3,7 +3,7 @@ const fs = require("node:fs")
 const path = require("node:path")
 const {
   WALLET_STATE_CODE,
-  NWC_ACCOUNT_TYPE,
+  ACCOUNT_TYPE,
   FLASH_REGISTER_PERMISSIONS,
 } = require("@constants/index.js")
 const {
@@ -26,6 +26,7 @@ const {
   checkWalletState,
   decryptNostrString,
   checkTprEnabled,
+  getOpenedChannelList,
 } = require("../common/index.js")
 const {
   getConfigFilePath,
@@ -65,40 +66,6 @@ async function getNSTClosedChannelList() {
       close_initiator: channel.close_initiator,
     }
 
-    return obj
-  })
-  const channelList = list
-  return channelList
-}
-async function getOpenedChannelList() {
-  const lightningService = getLightningService()
-  const channelListRet = await lightningService.listChannels({})
-  const list = channelListRet?.channels?.map((channel) => {
-    let tempCustomChannelData = ""
-    if (channel.custom_channel_data) {
-      tempCustomChannelData = JSON.parse(
-        Buffer.from(channel.custom_channel_data, "hex").toString("utf-8"),
-      )
-    }
-    const obj = {
-      channel_id: channel.chan_id,
-      remote_pubkey: channel.remote_pubkey,
-      channel_point: channel.channel_point,
-      capacity: channel.capacity,
-      local_balance: channel.local_balance,
-      remote_balance: channel.remote_balance,
-      active: channel.active,
-      local_chan_reserve_sat: channel.local_chan_reserve_sat,
-      remote_chan_reserve_sat: channel.remote_chan_reserve_sat,
-      commit_fee: channel.commit_fee,
-      commitment_type: channel.commitment_type,
-      custom_channel_data: tempCustomChannelData,
-      zero_conf: channel.zero_conf,
-      zero_conf_confirmed_scid: channel.zero_conf_confirmed_scid,
-    }
-    if (obj.zero_conf) {
-      obj.channel_id = channel.zero_conf_confirmed_scid
-    }
     return obj
   })
   const channelList = list
@@ -230,7 +197,6 @@ async function isConnectPeer({ node_pubkey }) {
 
 async function send(args) {
   const { invoice, withinfo, outgoing_chan_id = "" } = args
-  // console.log("sendinvoice:", invoice);
   const lightningService = getLightningService()
   const paymentRequest = {
     payment_request: invoice,
@@ -330,7 +296,7 @@ async function combineNodeInfoAsync() {
     const walletState = await walletService.walletStateService.getState()
     const { isMacaroonDecrypted } = getCacheMacaroon()
     let state = walletState?.state
-    logger.info(`combineNodeInfoAsync ~ state:${state}`)
+    logger.info(`LND lndService combineNodeInfoAsync state:${state}`)
     if (state > WALLET_STATE_CODE.UNLOCKED) {
       if (!isMacaroonDecrypted) {
         state = WALLET_STATE_CODE.LOCKED
@@ -353,15 +319,13 @@ async function combineNodeInfoAsync() {
         wrapperCache.set("nodeInfo", ret[0].value)
         const balance = ret[1].value
         const retListpeers = ret[2].value
-        logger.info(
-          `🚀 ~ Listpeers:${retListpeers?.peers?.map(item => item.pub_key)}`,
-        )
+
         const errors = ret
           ?.filter(p => p.status === "rejected")
           ?.map(p => p.reason)
         if (errors && errors.length > 0) {
           logger.error(
-            `combineNodeInfoAsync ~ errors:${JSON.stringify(errors)}`,
+            `Lnd lndService combineNodeInfoAsync ~ errors:${JSON.stringify(errors)}`,
           )
         }
         retInfo = {
@@ -379,14 +343,14 @@ async function combineNodeInfoAsync() {
         const balance = ret[0].value
         const retListpeers = ret[1].value
         logger.info(
-          `🚀 ~ Listpeers:${retListpeers?.peers?.map(item => item.pub_key)}`,
+          `LND lndService combineNodeInfoAsync peer:${retListpeers?.peers?.map(item => item.pub_key)}`,
         )
         const errors = ret
           ?.filter(p => p.status === "rejected")
           ?.map(p => p.reason)
         if (errors && errors.length > 0) {
           logger.error(
-            `combineNodeInfoAsync ~ errors:${JSON.stringify(errors)}`,
+            `LND lndService combineNodeInfoAsync peer error:${JSON.stringify(errors)}`,
           )
         }
 
@@ -412,7 +376,7 @@ async function combineNodeInfoAsync() {
     return retInfo
   }
   catch (e) {
-    logger.info(`❌combineNodeInfo err--->${e.message}`)
+    logger.error(`LND lndService combineNodeInfoAsync peer combineNodeInfo err--->${e.message}`)
   }
 }
 
@@ -435,7 +399,7 @@ async function getCacheNodeInfo(refresh = true) {
     return retInfo
   }
   catch (e) {
-    logger.info(`❌getCacheInfo err--->${e.message}`)
+    logger.error(`LND lndService getCacheInfo err--->${e.message}`)
   }
 }
 
@@ -480,43 +444,38 @@ async function registerLnd() {
     kind: 4,
     from: nip19.decode(wrapper).data,
   }).catch((e) => {
-    logger.info(`❌resite err,${e.message}`)
+    logger.error(`Lnd lndService registerLnd err,${e.message}`)
   })
   const flashResiter = getFlashAccountRegiter()
-  const insertFlashRegister = await insertLnlinkUser({
+  await insertLnlinkUser({
     name: "flash_register",
     pubkey: flashResiter.pk,
     sk: flashResiter.sk,
     node_pubkey: nip19.decode(user.nodeAddr).data,
     relay: user.relayUri,
     asset_id: null,
-    account_type: NWC_ACCOUNT_TYPE.FLASH_REGISTER,
+    account_type: ACCOUNT_TYPE.FLASH_REGISTER,
     social_id: null,
     auth_limit: 0,
     permissions: JSON.stringify(FLASH_REGISTER_PERMISSIONS),
     expire_time: Number.MAX_SAFE_INTEGER,
     parent_pubkey: null,
   })
-  const insertOwner = await insertLnlinkUser({
+  await insertLnlinkUser({
     name,
     pubkey: nip19.decode(owner).data,
     sk: null,
     node_pubkey: nip19.decode(user.nodeAddr).data,
     relay: user.relayUri,
     asset_id: null,
-    account_type: NWC_ACCOUNT_TYPE.OWNER,
+    account_type: ACCOUNT_TYPE.OWNER,
     social_id: null,
     auth_limit: Number.MAX_SAFE_INTEGER,
     permissions: JSON.stringify([]),
     expire_time: Number.MAX_SAFE_INTEGER,
     parent_pubkey: null,
   })
-  console.log(
-    "🚀 ~ callRegiste ~ registerRet:",
-    registerRet,
-    insertFlashRegister,
-    insertOwner,
-  )
+
   if (registerRet?.code === 0) {
     if (!user.registe) {
       user.registe = true
@@ -537,12 +496,12 @@ async function registerNode() {
       break
     }
     registerRet = await registerLnd().catch((e) => {
-      logger.warn(`Register node err--->${e.message}`)
+      logger.warn(`LND lndService registerNode error ${e.message}`)
     })
-    logger.info("🚀 ~ registerNode ~ registerRet:", registerRet)
+    logger.info(`LND lndService registerNode ${registerRet}`)
     if (registerRet && registerRet?.code !== 500) {
       if (!wrapperCache.get("hasRegistered")) {
-        logger.info(`register node success:${registerRet}`)
+        logger.info(`LND lndService registerNode success:${registerRet}`)
       }
       break
     }
@@ -588,10 +547,7 @@ async function bakeLoopMacaroon(args) {
   )
   if (bakeMacarnoonRet?.macaroon) {
     const bufferBakeMacaroon = Buffer.from(bakeMacarnoonRet?.macaroon, "hex")
-    console.log(
-      "🚀 ~ bufferBakeLoopMacaroon ~ bufferBakeLoopMacaroon:",
-      bufferBakeMacaroon?.length,
-    )
+
     storeEnctryptLoopMacaroon(bufferBakeMacaroon, password)
   }
 }
@@ -619,7 +575,7 @@ async function wrapperInitWallet(args) {
     stateless_init: process.env.DEBUG !== "true",
   })
   logger.info(
-    `Call initWallet RPC response ->macaroon length:${ret?.admin_macaroon?.length}`,
+    `LND lndService initWallet RPC response ->macaroon length:${ret?.admin_macaroon?.length}`,
   )
   if (ret?.admin_macaroon) {
     storeEnctryptAdminMacaroon(ret?.admin_macaroon, wallet_password)
@@ -695,7 +651,7 @@ async function nstInitWallet(args) {
 
 async function nstSendCoins(args) {
   const { addr, amount, sat_per_vbyte, send_all, withinfo } = args
-  console.log("🚀 ~ nstSendCoins ~ addr:", addr)
+
   const lightningService = getLightningService()
 
   const req = {
@@ -710,7 +666,7 @@ async function nstSendCoins(args) {
   if (send_all) {
     req.send_all = send_all
   }
-  // /console.log('sendcoins---->', req)
+
   const ret = await lightningService.sendCoins(req)
   if (withinfo) {
     const nodeinfo = await getNSTNodeInfo()
@@ -763,7 +719,7 @@ async function nstConnectPeer(args) {
     }
   }
   else {
-    logger.info("start reconnect peer")
+    logger.info("Lnd lndService nstConnectPeer")
     await lightningService
       .connectPeer({
         addr: {
@@ -774,9 +730,9 @@ async function nstConnectPeer(args) {
         timeout: timeout || 30,
       })
       .catch((e) => {
-        logger.info("❌connectPeer err--->", e.message)
+        logger.error(`Lnd lndService connectPeer error ${e.message}`)
       })
-    // logger.info("res", res);
+
     let cur = 0
     while (true) {
       cur++
@@ -857,12 +813,12 @@ async function nstUnlockForce(args) {
   const { walletUnlockerService } = getWalletService()
   const recovery_window_number = Number(recovery_window) || 2500
 
-  const ret = await walletUnlockerService.unlockWallet({
+  await walletUnlockerService.unlockWallet({
     wallet_password: Buffer.from(wallet_password),
     recovery_window: recovery_window_number,
     stateless_init: process.env.DEBUG !== "true",
   })
-  logger.info("ret--->", ret)
+
   setCacheMacaroon(wallet_password)
   return {
     msg: "Unlock success.",
@@ -922,7 +878,7 @@ async function nstRestoreNode(args) {
     logger.info('response', response) */
   // stop node
   await lightningService.stopDaemon({}).catch((e) => {
-    logger.info("❌stopDaemon err--->", e.message)
+    logger.error(`Lnd lndService stopDaemon error ${e.message}`)
   })
 
   const { basePath, targetNodeBackupPath } = getConfigFilePath()

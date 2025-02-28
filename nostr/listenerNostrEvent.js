@@ -22,7 +22,7 @@ const Logger = require("../business/utils/log4js.js")
 const {
   NWC_PERMISSIONS,
   EVENT_HANDLE_STATUS,
-  NWC_ACCOUNT_TYPE,
+  ACCOUNT_TYPE,
   SATS_ID,
 } = require("../constants/index.js")
 const {
@@ -53,6 +53,7 @@ async function getReplyByMessage(message, subFrom, eventId) {
   }
   const messageArr = message.replace(/\s+/g, " ").split(" ")
   const methodName = messageArr[1]
+
   if (!lndProxies[methodName]) {
     return "no command"
   }
@@ -157,9 +158,9 @@ async function preCallAuth(methodName, code, subFrom, social_args_id) {
 
   logger.info(`Nostr preCallAuth User ${subFrom} accountType ${account_type} social_id ${social_id} call ${methodName}`)
   if (
-    account_type === NWC_ACCOUNT_TYPE.NORMAL
-    || account_type === NWC_ACCOUNT_TYPE.FLASH
-    || account_type === NWC_ACCOUNT_TYPE.FLASH_REGISTER
+    account_type === ACCOUNT_TYPE.NWC
+    || account_type === ACCOUNT_TYPE.FLASH
+    || account_type === ACCOUNT_TYPE.FLASH_REGISTER
   ) {
     const jsonPermissions = JSON.parse(permissions)
     if (!jsonPermissions.includes(methodName)) {
@@ -178,8 +179,8 @@ async function preCallAuth(methodName, code, subFrom, social_args_id) {
     }
 
     if (
-      (account_type === NWC_ACCOUNT_TYPE.FLASH
-        || account_type === NWC_ACCOUNT_TYPE.FLASH_REGISTER)
+      (account_type === ACCOUNT_TYPE.FLASH
+        || account_type === ACCOUNT_TYPE.FLASH_REGISTER)
       && [
         "make_invoice",
         "pay_invoice",

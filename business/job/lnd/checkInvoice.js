@@ -1,6 +1,5 @@
 const { INVOICE_STATUS } = require("@constants/index")
 
-const dayjs = require("dayjs")
 const cron = require("node-cron")
 const { getLightningService, isLndInitialized } = require("../../common/index")
 const {
@@ -15,11 +14,7 @@ async function checkInvoice() {
   try {
     const lightningService = getLightningService()
     const openedMinInvoiceIndex = await getMinOpendInvoiveIndex()
-    logger.info(
-      `Job checkInvoice at ${dayjs().format(
-        "YYYY-MM-DD HH:mm:ss",
-      )} `,
-    )
+
     if (openedMinInvoiceIndex) {
       const listPendingInvoices = await lightningService.listInvoices({
         index_offset: openedMinInvoiceIndex - 1,
@@ -52,7 +47,7 @@ async function checkInvoice() {
     }
   }
   catch (e) {
-    logger.error(`Job checkInvoice err : ${e.message}`)
+    logger.error(`Job checkInvoice error : ${e.message}`)
   }
 }
 
@@ -61,7 +56,7 @@ function jobCheckInvoice() {
     try {
       const isInitialized = await isLndInitialized()
       if (isInitialized) {
-        logger.info("Job schedule isLndInitialized checkInvoice result: LND Initialized.")
+        logger.info("Job schedule isLndInitialized checkInvoice processing.")
         await checkInvoice()
       }
       else {

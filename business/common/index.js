@@ -203,7 +203,7 @@ async function getAssetAmt(assetId, satsAmt) {
 async function isLndRPCActive() {
   const state = await getWalletState(false)
   const { adminMacaroon } = getCacheMacaroon()
-  return state === WALLET_STATE_CODE.RPC_ACTIVE && adminMacaroon
+  return (state === WALLET_STATE_CODE.RPC_ACTIVE || state === WALLET_STATE_CODE.SERVER_ACTIVE) && adminMacaroon
 }
 async function isLndInitialized() {
   const state = await getWalletState(false)
@@ -231,6 +231,40 @@ async function isTapdInitialized() {
   }
   return state === WALLET_STATE_CODE.SERVER_ACTIVE && taprootMacaroon && originTaprootMacaroonPath
 }
+async function getOpenedChannelList() {
+  const lightningService = getLightningService()
+  const channelListRet = await lightningService.listChannels({})
+  const list = channelListRet?.channels?.map((channel) => {
+    let tempCustomChannelData = ""
+    if (channel.custom_channel_data) {
+      tempCustomChannelData = JSON.parse(
+        Buffer.from(channel.custom_channel_data, "hex").toString("utf-8"),
+      )
+    }
+    const obj = {
+      channel_id: channel.chan_id,
+      remote_pubkey: channel.remote_pubkey,
+      channel_point: channel.channel_point,
+      capacity: channel.capacity,
+      local_balance: channel.local_balance,
+      remote_balance: channel.remote_balance,
+      active: channel.active,
+      local_chan_reserve_sat: channel.local_chan_reserve_sat,
+      remote_chan_reserve_sat: channel.remote_chan_reserve_sat,
+      commit_fee: channel.commit_fee,
+      commitment_type: channel.commitment_type,
+      custom_channel_data: tempCustomChannelData,
+      zero_conf: channel.zero_conf,
+      zero_conf_confirmed_scid: channel.zero_conf_confirmed_scid,
+    }
+    if (obj.zero_conf) {
+      obj.channel_id = channel.zero_conf_confirmed_scid
+    }
+    return obj
+  })
+  const channelList = list
+  return channelList
+}
 
 module.exports = {
   writeLNDConfig,
@@ -253,4 +287,5 @@ module.exports = {
   isLndInitialized,
   isLndRPCActive,
   isTapdInitialized,
+  getOpenedChannelList,
 }

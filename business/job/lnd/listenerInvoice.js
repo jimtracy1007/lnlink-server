@@ -1,6 +1,6 @@
 const {
   INVOICE_STATUS,
-  NWC_ACCOUNT_TYPE,
+  ACCOUNT_TYPE,
   NWC_PERMISSIONS,
 } = require("@constants/index")
 const {
@@ -33,7 +33,7 @@ async function createFlashAccountForUser(invoice) {
     else {
       if (
         transactionUser.status === INVOICE_STATUS.SETTLED
-        && transactionUser.account_type === NWC_ACCOUNT_TYPE.FLASH_REGISTER
+        && transactionUser.account_type === ACCOUNT_TYPE.FLASH_REGISTER
       ) {
         const amount = transactionUser.amount
         const { id: asset_id } = await getBuyFlashAccountAsset()
@@ -41,7 +41,7 @@ async function createFlashAccountForUser(invoice) {
         const { pubkey, flash_account_url } = await generateLnlink({
           asset_id,
           permissions: NWC_PERMISSIONS,
-          account_type: NWC_ACCOUNT_TYPE.FLASH,
+          account_type: ACCOUNT_TYPE.FLASH,
           social_id: memoSocialIdAndName,
           decimal_auth_limit: amount,
           expire_time: dayjs().add(1, "month").unix(),

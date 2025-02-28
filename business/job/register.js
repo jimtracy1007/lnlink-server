@@ -11,7 +11,7 @@ function jobRegister() {
       const isRPCActive = await isLndRPCActive()
 
       if (isRPCActive) {
-        logger.info("Job registerLnd isRPCActive")
+        logger.info("Job registerLnd processing...")
         await registerLnd()
       }
       else {

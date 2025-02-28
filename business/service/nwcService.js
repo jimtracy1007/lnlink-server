@@ -1,6 +1,6 @@
 const { Buffer } = require("node:buffer")
 const {
-  NWC_ACCOUNT_TYPE,
+  ACCOUNT_TYPE,
   EXPIRE_TIME_MAP,
   AUTH_LIMIT_MAP,
   NWC_PERMISSIONS,
@@ -173,7 +173,7 @@ async function generateLnlink(args) {
     asset_id,
     parent_pubkey,
   } = args
-  if (Number(account_type) === NWC_ACCOUNT_TYPE.FLASH && !social_id) {
+  if (Number(account_type) === ACCOUNT_TYPE.FLASH && !social_id) {
     throw new Error("SocialId is required for flash account")
   }
   const lndConfig = getLNDConfigJson()
@@ -197,7 +197,7 @@ async function generateLnlink(args) {
   const skSalt = `${social_id}${name}${nodeAddr}${dayjs().unix()}`
   const skBuffer = stringToFixedBytes(skSalt, 32)
   const sk
-    = Number(account_type) === NWC_ACCOUNT_TYPE.NORMAL
+    = Number(account_type) === ACCOUNT_TYPE.NWC
       ? generatePrivateKey()
       : Buffer.from(skBuffer).toString("hex")
   const pubkey = getPublicKey(sk)
@@ -255,7 +255,7 @@ async function getLnlinkUserList(args) {
 
   const mapUserList = ret?.list?.map((item) => {
     const temItem = { ...item }
-    if (Number(item.account_type) === NWC_ACCOUNT_TYPE.FLASH) {
+    if (Number(item.account_type) === ACCOUNT_TYPE.FLASH) {
       temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${process.env.OFFICAL_RELAY_URI}&secret=${item.sk}`
       temItem.flash_account_url = `${process.env.FLASH_SITE_BASE_URI}?lnlink=${temItem.connect_str}`
     }
@@ -288,7 +288,7 @@ async function updateLnlinkUserStatus(args) {
   })
   const mapUserList = retList?.list?.map((item) => {
     const temItem = { ...item }
-    if (Number(item.account_type) === NWC_ACCOUNT_TYPE.FLASH) {
+    if (Number(item.account_type) === ACCOUNT_TYPE.FLASH) {
       temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${process.env.OFFICAL_RELAY_URI}&secret=${item.sk}`
       temItem.flash_account_url = `${process.env.FLASH_SITE_BASE_URI}?lnlink=${temItem.connect_str}`
     }
