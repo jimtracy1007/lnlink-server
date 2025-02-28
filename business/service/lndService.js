@@ -6,6 +6,9 @@ const {
   NWC_ACCOUNT_TYPE,
   FLASH_REGISTER_PERMISSIONS,
 } = require("@constants/index.js")
+const {
+  execSendMessageAndReturn,
+} = require("@nostr/nostrPool.js")
 const packageJSON = require("@package.json")
 const {
   nip19,
@@ -13,6 +16,7 @@ const {
   generatePrivateKey,
   getPublicKey,
 } = require("nostr-tools")
+
 const {
   getWalletService,
   getWalletState,
@@ -23,7 +27,6 @@ const {
   decryptNostrString,
   checkTprEnabled,
 } = require("../common/index.js")
-
 const {
   getConfigFilePath,
   sleep,
@@ -33,9 +36,6 @@ const {
   storeEnctryptLoopMacaroon,
 } = require("../utils/index.js")
 const { getFlashAccountRegiter } = require("../utils/lnlink.js")
-const {
-  execSendMessageAndReturn,
-} = require("../utils/nostrPool.js")
 const wrapperCache = require("../utils/wrapperCache.js")
 const wrapperEvent = require("../utils/wrapperEvent.js")
 

@@ -317,7 +317,7 @@ async function parseEvent(event, sk) {
     }
   }
   catch (e) {
-    console.log("❌ ListenerEvent::: ~ handleEvent ~ e.message:", e)
+    logger.error(`parseEvent error : ${e.message}`)
     updateEvent(event.id, {
       status: EVENT_HANDLE_STATUS.ERROR,
       replayErr: e?.message,
@@ -330,7 +330,7 @@ async function processSingleEvent(event, sk) {
     await parseEvent(event, sk)
   }
   catch (e) {
-    console.error("Error processing event:", e)
+    logger.error(`Error processing event: ${e.message}`)
   }
 }
 async function intervalParseEvent() {
@@ -343,7 +343,7 @@ async function intervalParseEvent() {
         for (const event of unhandledEvents) {
           await sleep(300)
           processSingleEvent(event, sk).catch(e =>
-            console.error("Promise error in processSingleEvent:", e),
+            logger.error(`Promise error in processSingleEvent: ${e.message}`),
           )
         }
       }
@@ -361,7 +361,7 @@ async function intervalParseEvent() {
 
 async function getWhitelistAddrs(owner) {
   const nwcList = await getNWCList().catch((e) => {
-    console.log("❌getNWCList error", e.message)
+    logger.error(`getWhitelistAddrs error: ${e.message}`)
     return []
   })
   const decodeOwner = nip19.decode(owner).data
@@ -385,25 +385,25 @@ async function intervalPing() {
     })
   }
   catch (e) {
-    console.log("❌intervalPing error", e.message)
+    logger.error(`intervalPing error: ${e.message}`)
   }
 }
 
-async function listenerEvent() {
+async function listenerNostrEvent() {
   const { lndConfigFilePath } = getConfigFilePath()
-  console.log("Start listener wrapper nostr event...")
+  logger.info("listenerNostrEvent start")
   if (!fs.existsSync(lndConfigFilePath)) {
-    console.log(
-      `Listener wrapper nostr event fail,${lndConfigFilePath} not found`,
+    logger.info(
+      `listenerNostrEvent: Listener wrapper nostr event fail,${lndConfigFilePath} not found`,
     )
-    console.log(`
-          click 'http://127.0.0.1:${process.env.PORT}' to init wallet if you have not init wallet.
+    logger.info(`
+          listenerNostrEvent: click 'http://127.0.0.1:${process.env.PORT}' to init wallet if you have not init wallet.
         `)
     return
   }
   const lndConfig = getLNDConfigJson()
   await sendInfo(lndConfig.wrappersk).catch((e) => {
-    console.log("❌sendInfo error", e.message)
+    logger.error(`listenerNostrEvent->sendInfo error: ${e.message}`)
   })
   const p = nip19.decode(lndConfig.nodeAddr).data
 
@@ -414,10 +414,10 @@ async function listenerEvent() {
         const subFromArr = await getWhitelistAddrs(lndConfig.owner)
         if (subFromArr.includes(event.pubkey)) {
           const ret = await insertEvent(event).catch((e) => {
-            console.error(`❌insertEvent ${event.id} error`, e.message)
+            logger.error(`listenerNostrEvent->insertEvent ${event.id} error: ${e.message}`)
           })
-          console.log(
-            `🚀 ~ onevent:${event.id} ~store ${ret > 0 ? "success" : "failed"}:`,
+          logger.info(
+            `listenerNostrEvent-> onevent:${event.id} ~store ${ret > 0 ? "success" : "failed"}`,
           )
         }
       }
@@ -441,13 +441,13 @@ async function listenerEvent() {
     currentSubscription.on("event", eventHandler)
   }
   await relayConnect().catch((e) => {
-    console.log("relayConnect error", e.message)
+    logger.error(`listenerNostrEvent->relayConnect error :${e.message}`)
   })
   monitorRelays(pool, relays, relayConnect)
-  executeWithRetry(intervalPing, [], "intervalPing", 1, 20 * 1000, logger)
+  executeWithRetry(intervalPing, [], "intervalPing", 20 * 1000, logger)
   intervalParseEvent()
 }
 
 module.exports = {
-  listenerEvent,
+  listenerNostrEvent,
 }

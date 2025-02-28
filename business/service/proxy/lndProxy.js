@@ -7,7 +7,7 @@ const {
   lightsparkSend,
   lightsparkReceive,
   generateTestSendInvoice,
-} = require("./lightsparkService.js")
+} = require("../lightsparkService.js")
 
 const {
   send,
@@ -25,14 +25,14 @@ const {
   nstSignMessage,
   nstVerifyMessage,
   nstGetTransactions,
-} = require("./lndService.js")
+} = require("../lndService.js")
 
 const {
   generateLnlink,
   getLnlinkInfo,
   getLnlinkUserList,
   updateLnlinkUserStatus,
-} = require("./nwcService.js")
+} = require("../nwcService.js")
 
 // taprootassets
 const {
@@ -44,7 +44,7 @@ const {
   addInvoice: addTprInvoice,
   sendPayment: sendTprPayment,
   queryRateTick,
-} = require("./tprService.js")
+} = require("../tapdService.js")
 
 async function checkWallet() {
   const { walletStateService } = getWalletService()

@@ -1,14 +1,20 @@
 const { Buffer } = require("node:buffer")
 const { execSendMessage } = require("@nostr/nostrPool")
+const dayjs = require("dayjs")
 const cron = require("node-cron")
 const { nip19 } = require("nostr-tools")
-const { isLndRPCActive, getLNDConfigJson } = require("../common/index")
 
+const { isLndRPCActive, getLNDConfigJson } = require("../common/index")
 const { getNSTNodeInfo } = require("../service/lndService")
 const Logger = require("../utils/log4js")
 
-const logger = new Logger("sendAtMsg")
+const logger = new Logger("job")
 async function sendAtMessage() {
+  logger.info(
+    `Start Job sendAtMessage at ${dayjs().format(
+      "YYYY-MM-DD HH:mm:ss",
+    )} `,
+  )
   const nodeInfo = await getNSTNodeInfo()
   const lndConfig = getLNDConfigJson()
   const to = nip19.decode(lndConfig.officialAddr).data
@@ -35,25 +41,25 @@ async function sendAtMessage() {
     kind,
     robotPrivatekey: sk,
   })
-  logger.info(`✅ Task SendAtMessageToOfficial success`)
+  logger.info(`Job SendAtMessageToOfficial result: success`)
 }
 
-function executeSendAtMessageJob() {
+function jobSendAtMessage() {
   cron.schedule("*/5 * * * *", async () => {
     try {
       const isRPCActive = await isLndRPCActive()
 
       if (isRPCActive) {
-        logger.info("LND Initialized. Executing task send at message...")
+        logger.info("Executing job sendAtMessage result: LND Initialized.")
         await sendAtMessage()
       }
       else {
-        console.log("LND not initialized yet. Skipping task send at message...")
+        logger.warn("Skipping job sendAtMessage reason: LND not initialized yet.")
       }
     }
     catch (error) {
-      console.error("Error checking LND initialization:", error)
+      logger.error(`Executing job sendAtMessage error: ${error.message}`)
     }
   })
 }
-module.exports = executeSendAtMessageJob
+module.exports = jobSendAtMessage

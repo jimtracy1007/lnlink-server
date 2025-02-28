@@ -5,7 +5,7 @@ const {
   getCacheMacaroon,
 } = require("@business/utils/index")
 const { REISTE_ROBOT_ADDR } = require("@constants/index")
-const { listenerEvent } = require("@nostr/listenerNostrEvent")
+const { listenerNostrEvent } = require("@nostr/listenerNostrEvent")
 const { setProfile } = require("@nostr/nostrPool.js")
 
 const { nip19, getPublicKey, generatePrivateKey } = require("nostr-tools")
@@ -67,7 +67,7 @@ async function init(username, password, owner, officialAddr) {
     })
     console.log("Init success,will register node async")
     registerNode()
-    listenerEvent()
+    listenerNostrEvent()
     const ret = {
       username,
       owner,
@@ -127,7 +127,7 @@ async function initOwner(username, owner, officialAddr, nodeType, miningRate) {
     nodeType,
     miningRate,
   }
-  listenerEvent()
+  listenerNostrEvent()
   return ret
 }
 

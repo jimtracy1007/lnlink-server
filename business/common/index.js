@@ -2,8 +2,9 @@ const { Buffer } = require("node:buffer")
 const fs = require("node:fs")
 const { WALLET_STATE_CODE } = require("@constants/index.js")
 const { nip04, getPublicKey } = require("nostr-tools")
-const LndInstance = require("../lnd/instance.js")
-const TaprootAssetsInstance = require("../taprootAssets/instance.js")
+const LndInstance = require("../service/rpc/lnd/instance.js")
+const TaprootAssetsInstance = require("../service/rpc/taprootAssets/instance.js")
+const getWalletInstance = require("../service/rpc/walletUnlocker/instance.js")
 const {
   getConfigFilePath,
   decyptWrapperSK,
@@ -12,8 +13,7 @@ const {
   getCacheMacaroon,
   satsToTaprootAssetByRate,
 } = require("../utils/index")
-const wrapperCache = require("../utils/nodeCache")
-const getWalletInstance = require("../walletUnlocker/instance.js")
+const wrapperCache = require("../utils/wrapperCache")
 
 function getLNDConfigJson() {
   const { lndConfigFilePath } = getConfigFilePath()
@@ -208,12 +208,27 @@ async function isLndRPCActive() {
 async function isLndInitialized() {
   const state = await getWalletState(false)
   const { adminMacaroon } = getCacheMacaroon()
+  if (state !== WALLET_STATE_CODE.SERVER_ACTIVE) {
+    throw new Error("LND is not server-active yet.")
+  }
+  if (!adminMacaroon) {
+    throw new Error("LND is locked, please unlock first.")
+  }
   return state === WALLET_STATE_CODE.SERVER_ACTIVE && adminMacaroon
 }
 async function isTapdInitialized() {
   const state = await getWalletState(false)
   const { taprootMacaroon } = getCacheMacaroon()
   const { originTaprootMacaroonPath } = getConfigFilePath()
+  if (state !== WALLET_STATE_CODE.SERVER_ACTIVE) {
+    throw new Error("LND is not server-active yet.")
+  }
+  if (!originTaprootMacaroonPath) {
+    throw new Error("TaprootAssets not enabled")
+  }
+  if (!taprootMacaroon) {
+    throw new Error("LND is locked, please unlock first.")
+  }
   return state === WALLET_STATE_CODE.SERVER_ACTIVE && taprootMacaroon && originTaprootMacaroonPath
 }
 

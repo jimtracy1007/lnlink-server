@@ -1,12 +1,12 @@
 const timersMap = new Map()
-async function executeWithRetry(fn, args = [], taskName, delay = 60 * 1000, logger) {
+async function executeWithRetry(fn, args = [], funcName, delay = 60 * 1000, logger) {
   const retry = async () => {
     try {
       await fn(...args)
-      logger.info(`✅ Attempt ${taskName} succeeded`)
+      logger.info(`Attempt ${funcName} succeeded`)
     }
     catch (e) {
-      logger.warn(`Attempt ${taskName} failed with: ${e.message}, retrying in ${delay / 1000} seconds`)
+      logger.error(`Attempt ${funcName} failed with: ${e.message}, retrying in ${delay / 1000} seconds`)
     }
     finally {
       setTimeout(retry, delay) // Schedule next call after delay

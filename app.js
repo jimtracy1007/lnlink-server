@@ -5,7 +5,9 @@ const express = require("express")
 
 const createError = require("http-errors")
 const logger = require("morgan")
-const lndRouter = require("./routes/lnd.js")
+require("module-alias/register")
+const lndRouter = require("./api/index.js")
+const init = require("./business/init/index.js")
 
 const app = express()
 
@@ -88,6 +90,7 @@ function onListening() {
     ? `pipe ${addr}`
     : `port ${addr.port}`
   debug(`Listening on ${bind}`)
+  init()
 }
 server.listen(port)
 server.on("error", onError)

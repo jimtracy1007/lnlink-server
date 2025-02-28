@@ -21,7 +21,7 @@ const {
   storeEnctryptTaprMacaroon,
   isHex,
 } = require("../utils/index.js")
-const wrapperCache = require("../utils/nodeCache.js")
+const wrapperCache = require("../utils/wrapperCache.js")
 const {
   insertTransaction,
 } = require("./dbService.js")

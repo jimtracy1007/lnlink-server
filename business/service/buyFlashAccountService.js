@@ -5,16 +5,15 @@ const {
   getLightningService,
   getAssetAmt,
 } = require("../common/index.js")
-const {
-  getLnlinkUserByInvoiceAndOrder,
-  getTransactionByInvoice,
-} = require("../db/lndSqliteService.js")
+
 const {
   insertTransaction,
-} = require("../db/lndSqliteService.js")
+  getLnlinkUserByInvoiceAndOrder,
+  getTransactionByInvoice,
+} = require("./dbService.js")
 const { getNodeOwnerBalanceByAssetId } = require("./nwcService.js")
 
-const { addInvoice, listAssets, queryRateTick } = require("./tprService.js")
+const { addInvoice, listAssets, queryRateTick } = require("./tapdService.js")
 
 async function getBuyFlashAccountAsset() {
   const NETWORK = process.env.NETWORK

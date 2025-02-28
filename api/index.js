@@ -1,7 +1,7 @@
 const express = require("express")
 
 const router = express.Router()
-const { init, initOwner, initWallet, getInfo, register } = require("@business/service/proxy/apiProxy")
+const { init, initOwner, initWallet, getInfo, register } = require("@business/service/proxy/apiProxy.js")
 
 const {
   sendResponse,

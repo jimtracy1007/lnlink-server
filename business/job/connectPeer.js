@@ -1,10 +1,11 @@
+const dayjs = require("dayjs")
 // jobs/lndJob.js
 const cron = require("node-cron")
 const { isLndInitialized, getLightningService } = require("../common/index")
 const { isConnectPeer } = require("../service/lndService")
 const Logger = require("../utils/log4js")
 
-const logger = new Logger("connectPeer")
+const logger = new Logger("job")
 async function connectPeer() {
   const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY
   const HOST = process.env.NOSTR_NODE_HOST
@@ -12,7 +13,11 @@ async function connectPeer() {
     throw new Error("Remote peer info is not set yet.")
   }
   const isConnected = await isConnectPeer({})
-  logger.info(`√ loopConnectPeer ~ isConnected:${!!isConnected}`)
+  logger.info(
+    `Start Job connectPeer at ${dayjs().format(
+      "YYYY-MM-DD HH:mm:ss",
+    )} `,
+  )
   if (!isConnected) {
     const lightningService = getLightningService()
     await lightningService.connectPeer({
@@ -23,10 +28,10 @@ async function connectPeer() {
       perm: true,
       timeout: 30,
     })
-    logger.info(`√Task LoopConnectPeer success.`)
+    logger.info(`Job connectPeer success.`)
   }
   else {
-    logger.info(`√ Remote peer is connected,will recheck after 1 min`)
+    logger.info(`Job connectPeer success.`)
   }
 }
 
@@ -36,15 +41,15 @@ function executeConnectPeerJob() {
       const isInitialized = await isLndInitialized()
 
       if (isInitialized) {
-        console.log("LND Initialized. Executing task...")
+        logger.info("Executing job connectPeer result: LND Initialized")
         await connectPeer()
       }
       else {
-        console.log("LND not initialized yet. Skipping task...")
+        logger.info("Skipping job connectPeer reason: LND not initialized yet.")
       }
     }
     catch (error) {
-      console.error("Error checking LND initialization:", error)
+      logger.warn(`Executing job checkInvoice warn: ${error.message}`)
     }
   })
 }
