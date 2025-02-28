@@ -23,7 +23,7 @@ function getLNDConfigJson() {
   if (wrapperCache.get("lndConfig")) {
     return wrapperCache.get("lndConfig")
   }
-  console.log("!!!Read lndconfig from file")
+
   const retObj = JSON.parse(fs.readFileSync(lndConfigFilePath, "utf-8"))
   if (retObj) {
     if (retObj.wrappersk) {

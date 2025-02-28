@@ -8,7 +8,7 @@ const { bakeTaprootMacaroon } = require("../../service/tapdService.js")
 
 function listenerBakeTaprootEvent() {
   wrapperEvent.on("bakeTaprMacaroon", async (password) => {
-    logger.info("Job Start listener BakeTaprootEvent")
+    logger.info("Job bakeTaprMacaroon start listener")
     terminateableRetryExecute(
       bakeTaprootMacaroon,
       { origin_secret: password },
@@ -21,7 +21,7 @@ function listenerBakeTaprootEvent() {
 }
 function listenerBakeLoopEvent() {
   wrapperEvent.on("bakeLoopMacaroon", async (password) => {
-    logger.info("Job Start listener BakeLoopEvent")
+    logger.info("Job bakeLoopMacaroon Start listener")
     terminateableRetryExecute(
       bakeLoopMacaroon,
       { origin_secret: password },

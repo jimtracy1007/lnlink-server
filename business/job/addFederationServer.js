@@ -1,4 +1,3 @@
-const dayjs = require("dayjs")
 const cron = require("node-cron")
 const { isTapdInitialized, getUniverseService } = require("../common/index")
 const Logger = require("../utils/log4js")
@@ -9,11 +8,7 @@ async function addFederationServer() {
   try {
     const isInitialized = await isTapdInitialized()
     if (isInitialized) {
-      logger.info(
-        `Start Job loopAddFederationServer at ${dayjs().format(
-          "YYYY-MM-DD HH:mm:ss",
-        )} `,
-      )
+      logger.info(`Job addFederationServer start`)
       const universeService = getUniverseService()
       const listUniverses = await universeService.listFederationServers({})
       const isAdded = listUniverses?.servers?.find(
@@ -21,7 +16,7 @@ async function addFederationServer() {
       )
       if (isAdded) {
         logger.info(
-          `Job addFederationServer retult:${!!isAdded}`,
+          `Job addFederationServer ret:${!!isAdded}`,
         )
       }
       else {
@@ -66,15 +61,15 @@ function executeAddFederationJob() {
       const isInitialized = await isTapdInitialized()
 
       if (isInitialized) {
-        logger.info("Executing job addFederationServer result: LND Initialized.")
+        logger.info("Job addFederationServer isInitialized")
         await addFederationServer()
       }
       else {
-        logger.warn("Skipping job addFederationServer reason: LND not initialized yet.")
+        logger.warn("Job addFederationServer skip reason: LND not initialized yet.")
       }
     }
     catch (error) {
-      logger.warn(`Executing job addFederationServer warn: ${error.message}`)
+      logger.warn(`Job addFederationServer schedule error: ${error.message}`)
     }
   })
 }

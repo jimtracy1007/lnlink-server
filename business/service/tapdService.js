@@ -21,11 +21,14 @@ const {
   storeEnctryptTaprMacaroon,
   isHex,
 } = require("../utils/index.js")
+const Logger = require("../utils/log4js.js")
 const wrapperCache = require("../utils/wrapperCache.js")
+
 const {
   insertTransaction,
 } = require("./dbService.js")
 
+const logger = new Logger("tapd")
 const syncUniverse = withChecks(async (args) => {
   const {
     universe_host = process.env.UNISERVE_SERVER_HOST,
@@ -50,7 +53,6 @@ async function bakeTaprootMacaroon(args) {
   }
   const password = origin_secret || await decryptNostrString(secret)
 
-  // console.log("password", password);
   if (checkStateRet) {
     const lightningService = getLightningService()
     const permissions = [
@@ -111,15 +113,13 @@ async function bakeTaprootMacaroon(args) {
     const bakeMacarnoonRet = await lightningService
       .bakeMacaroon(bakeMacaroonRequest)
       .catch((e) => {
-        console.log("bakeMacaroonRet e", e.message)
+        logger.error(`TapdService.bakeMacaroon error:${e.message}`)
         enabled = false
       })
     if (bakeMacarnoonRet?.macaroon) {
       const bufferBakeMacaroon = Buffer.from(bakeMacarnoonRet?.macaroon, "hex")
-      console.log(
-        "🚀 ~ bakeTaprootMacaroon ~ bufferBakeMacaroon:",
-        bufferBakeMacaroon?.length,
-      )
+
+      logger.info(`TapdService bufferBakeMacaroon length:${bufferBakeMacaroon?.length}`)
       storeEnctryptTaprMacaroon(bufferBakeMacaroon, `${password}`)
       if (bufferBakeMacaroon.length) {
         enabled = true
@@ -166,14 +166,13 @@ const getAssetDecimal = withChecks(async (assetId) => {
       }
     }
     catch (e) {
-      console.log(e, decodeMetaData)
+      logger.error(`TapdService.fetchAssetMeta error:${e.message}`)
     }
   }
 
   const decimal = assetItem?.decimal || assetItem?.decimal_display || 0
   cacheAssetMate[assetId] = decimal
   wrapperCache.set("assetDecimal", cacheAssetMate)
-  // console.log('assetInfo------>', { ...assetItem, assetId })
   return decimal
 })
 
@@ -209,7 +208,7 @@ const listTprBalances = withChecks(async (args) => {
 
 const sendTprAsset = withChecks(async (args) => {
   const tprService = getTprService()
-  // console.log("🚀 ~ sendTprAsset ~ args:", args);
+
   const { tap_addrs, fee_rate } = args
   const retSendAsset = await tprService.sendAsset({
     tap_addrs,
@@ -354,7 +353,7 @@ const sendPayment = withChecks(async (args) => {
     peer_pubkey: peerPubkey,
     payment_request: paymentRequest,
   }
-  console.log("paymentRequest------->>", sendParams)
+
   const retSendPayment = await tapChannelService.sendPayment(sendParams)
   return retSendPayment
 })
@@ -402,7 +401,7 @@ const listAssets = withChecks(
           },
         })
         .catch((e) => {
-          console.log("queryAssetRoots USDT Error---->", e)
+          logger.error(`TapdService listAssets error:${e.message}`)
         })
       const retBORGUR = await universeService
         .queryAssetRoots({
@@ -414,14 +413,14 @@ const listAssets = withChecks(
           },
         })
         .catch((e) => {
-          console.log("queryAssetRoots USDL Error---->", e)
+          logger.error(`TapdService listAssets queryAssetRoots error:${e.message}`)
         })
 
       const assetsList = [retUSDT, retBORGUR].map(async (item) => {
         const universeRoot = item.issuance_root
         const assetId = universeRoot.id?.asset_id
         const decimal = await getAssetDecimal(assetId)
-        console.log("🚀 ~ assetsList ~ decimal:", decimal)
+
         return {
           id: universeRoot.id?.asset_id,
           asset_name: universeRoot?.asset_name,
@@ -471,7 +470,7 @@ const listAssets = withChecks(
       retAssetsList.forEach((asset) => {
         cacheAssetMate[asset.id] = asset.decimal
       })
-      // console.log("retAssetsList--->", retAssetsList);
+
       wrapperCache.set("assetDecimal", cacheAssetMate)
       return retAssetsList
     }

@@ -17,9 +17,9 @@ const { addInvoice, listAssets, queryRateTick } = require("./tapdService.js")
 
 async function getBuyFlashAccountAsset() {
   const NETWORK = process.env.NETWORK
-  // const assetName = NETWORK === "mainnet" ? "USDT" : "USDL";
+
   const assetRet = await listAssets({})
-  // console.log("🚀 ~ getBuyFlashAccountAsset ~ assetRet:", assetRet);
+
   let asset = {}
   if (NETWORK === "mainnet") {
     asset = await assetRet.find(item => item.asset_name === "USDT")
@@ -47,7 +47,7 @@ async function get_buy_flash_account_info() {
           subject_asset_id: asset_id,
           subject_asset_mount: 1,
         }).catch((e) => {
-          console.log("❌~ queryRateTick: ~ e", e.message)
+          console.error("❌~ queryRateTick: ~ e", e.message)
         })
 
     const feeRate = rateRet?.ok?.asset_rates?.subjectAssetRate
@@ -134,7 +134,6 @@ async function buy_flash_account(args) {
     }
   }
   catch (e) {
-    console.error(e.message)
     return combineResult({
       result_type: "buy_flash_account",
       error: { code: "INTERNAL", message: e.message },

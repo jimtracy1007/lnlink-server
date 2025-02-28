@@ -28,7 +28,7 @@ async function createFlashAccountForUser(invoice) {
       invoice: invoice.payment_request,
     })
     if (!transactionUser) {
-      console.log("transactionID, add_index:", invoice.add_index)
+      logger.info(`Job listenerInvoice add_index: ${invoice.add_index}`)
     }
     else {
       if (
@@ -74,23 +74,22 @@ async function createFlashAccountForUser(invoice) {
                     `✅createFlashAccountForUser success :${sendTwitterRet?.data?.data}`,
                   )
                 } */
-              console.log(`✅createFlashAccountForUser success:${tweetText}`)
+
+              logger.info(`Job listenerInvoice createFlashAccountForUser success:${tweetText}`)
             }
             else {
-              console.log(`✅createFlashAccountForUser success:${tweetText}`)
+              logger.info(`Job listenerInvoice createFlashAccountForUser success:${tweetText}`)
             }
           }
         }
       }
       else {
-        console.log(
-          `transactionInvoice: ${invoice.payment_request} is not paid yet`,
-        )
+        logger.warn(`Job listenerInvoice createFlashAccountForUser transactionInvoice: ${invoice.payment_request} is not paid yet`)
       }
     }
   }
   catch (e) {
-    console.error("createFlashAccountForUser error:", e.message)
+    logger.error(`Job listenerInvoice createFlashAccountForUser error:${e.message}`)
   }
 }
 async function listenerInvoice(taskControl) {
@@ -102,7 +101,6 @@ async function listenerInvoice(taskControl) {
       const lightningService = getLightningService()
       const invoiceStream = lightningService.subscribeInvoices({})
       invoiceStream.on("data", async (invoice) => {
-        console.log("listener new invoice--->:", invoice.add_index)
         const transactionType = "incoming"
         const updateParams = {
           add_index: invoice.add_index,
@@ -118,19 +116,18 @@ async function listenerInvoice(taskControl) {
         }
 
         await updateTransactionByFilter(updateParams).catch((e) => {
-          console.log("updateTransactionByFilter error:", e.message)
+          logger.error(`Job listenerInvoice updateTransactionByFilter error: ${e.message}`)
         })
         await createFlashAccountForUser(invoice)
       })
-      invoiceStream.on("status", async (status) => {
-        console.log("status--->:", status)
-      })
+      // invoiceStream.on("status", async (status) => {
+      //   console.log("status--->:", status)
+      // })
       invoiceStream.on("end", async () => {
-        console.log("listenerInvoice end")
         await listenerInvoice()
       })
       invoiceStream.on("error", async (error) => {
-        console.log("listenerInvoice error:", error.message)
+        logger.error(`Job listenerInvoice error:${error.message}`)
         await sleep(5000)
         await listenerInvoice()
       })
@@ -147,11 +144,7 @@ async function listenerInvoice(taskControl) {
     }
   }
   catch (e) {
-    logger.error(
-      `-> Job listenerInvoice at ${dayjs().format(
-        "YYYY-MM-DD HH:mm:ss",
-      )} Err:${e.message} `,
-    )
+    logger.error(`Job listenerInvoice error:${e.message},will retry after 5s`)
     await sleep(5 * 1000)
   }
 }

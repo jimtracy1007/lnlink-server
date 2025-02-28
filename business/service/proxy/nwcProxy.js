@@ -12,6 +12,7 @@ const {
 const { getLightningService, combineResult } = require("../../common/index")
 const { satsToTaprootAssetByRate } = require("../../utils/index.js")
 
+const Logger = require("../../utils/log4js")
 const wrapperCache = require("../../utils/wrapperCache.js")
 const {
   get_buy_flash_account_info,
@@ -25,13 +26,14 @@ const {
   updateTransactionByFilter,
   getAvailableUserSumAuthLimit,
 } = require("../dbService.js")
-const { getCacheNodeInfo, getOpenedChannelList } = require("../lndService.js")
 
+const { getCacheNodeInfo, getOpenedChannelList } = require("../lndService.js")
 const {
   generateLnlink,
   getLnlinkUserList,
   updateLnlinkUserStatus,
 } = require("../nwcService.js")
+
 const {
   addInvoice,
   sendPayment,
@@ -41,6 +43,7 @@ const {
   listAssets,
 } = require("../tapdService.js")
 
+const logger = new Logger("nwc")
 async function getBalance(lnlinkUser) {
   try {
     const { list: incomingTxns } = await getTransactionsByFilter({
@@ -68,7 +71,6 @@ async function getBalance(lnlinkUser) {
       lnlinkUser.asset_id,
       lnlinkUser.pubkey,
     )
-    // const tokenDecimal = await getAssetDecimal(lnlinkUser.asset_id)
 
     const balance = new Decimal(lnlinkUser.auth_limit)
       .minus(sumChildAuthLimit)
@@ -77,7 +79,6 @@ async function getBalance(lnlinkUser) {
       .toDecimalPlaces(0, Decimal.ROUND_DOWN)
       .toNumber()
 
-    // console.log('--->balance-------', balance, lnlinkUser.auth_limit, sumChildAuthLimit, incomingBalance, outgoingBalance)
     if (lnlinkUser?.asset_id !== SATS_ID) {
       const rpcListBalances = await listTprBalances({
         asset_id: lnlinkUser.asset_id,
@@ -96,13 +97,12 @@ async function getBalance(lnlinkUser) {
     }
   }
   catch (e) {
-    console.log("❌~ get_balance: ~ e", e.message)
+    logger.error(`nwcProxy getBalance error: ${e.message}`)
     throw new Error(e.message)
   }
 }
 
 async function getBestOutgoingChainId(assetId) {
-  console.log("assetId----->", assetId)
   const channelList = await getOpenedChannelList()
   if (assetId === SATS_ID) {
     const filterChannelList = channelList.filter((item) => {
@@ -119,14 +119,14 @@ async function getBestOutgoingChainId(assetId) {
   else {
     const filterChannelList = channelList.filter((item) => {
       const itemAsset = item?.custom_channel_data?.assets?.[0]
-      // console.log('itemAsset--->', itemAsset)
+
       return (
         item.commitment_type.includes("TAPROOT")
         && item.active === true
         && itemAsset?.asset_utxo?.asset_genesis?.asset_id === assetId
       )
     })
-    // console.log('filterChannelList--->', filterChannelList)
+
     if (filterChannelList.length > 0) {
       return filterChannelList.sort((a, b) => {
         return Number(b.local_balance) - Number(a.local_balance)
@@ -221,7 +221,6 @@ function nwcProxy() {
         })
       }
       catch (e) {
-        console.log("🚀 ~ get_balance: ~ e", e.message)
         return combineResult({
           result_type: "get_balance",
           error: { code: "INTERNAL", message: e.message },
@@ -231,7 +230,7 @@ function nwcProxy() {
     get_taproot_balance: async (params = {}) => {
       try {
         const { lnlinkUser, asset_id } = params
-        // const authLimit = lnlinkUser.auth_limit
+
         const { balance } = await getBalance(lnlinkUser)
 
         return combineResult({
@@ -243,7 +242,6 @@ function nwcProxy() {
         })
       }
       catch (e) {
-        console.log("🚀 ~ get_balance: ~ e", e.message)
         return combineResult({
           result_type: "get_taproot_balance",
           error: { code: "INTERNAL", message: e.message },
@@ -392,14 +390,12 @@ function nwcProxy() {
 
         const outgoing_chan_id = await getBestOutgoingChainId(
           lnlinkUser?.asset_id,
-        ).catch((e) => {
-          console.log("❌~ getBestOutgoingChainId: ~ e", e.message)
+        ).catch(() => {
           return false
         })
         if (!outgoing_chan_id) {
           throw new Error("There is no suitable channel available")
         }
-        console.log("outgoind_chan_id----->", outgoing_chan_id)
         const decodeInvoice = await lightningService.decodePayReq({
           pay_req: invoice,
         })
@@ -447,7 +443,6 @@ function nwcProxy() {
           payment_request: invoice,
           outgoing_chan_id,
         })
-        console.log("payment---->", payment)
         if (!payment?.payment_result) {
           await updateTransactionByFilter({
             type: "outgoing",
@@ -558,10 +553,7 @@ function nwcProxy() {
         const destination = decodeInvoice.destination
         const NETWORK = process.env.NETWORK
         const destinationPubkeys = WHITE_PUBKEY_LIST[NETWORK]
-        console.log(
-          "🚀 ~ pay_invoice: ~ destinationPubkeys:",
-          destinationPubkeys,
-        )
+
         if (
           destinationPubkeys.length > 0
           && !destinationPubkeys.includes(destination)
@@ -573,7 +565,7 @@ function nwcProxy() {
         const transaction = await getTransactionsByFilter({
           paymentHash: invoicePaymentHash,
         })
-        // console.log('transaction', transaction)
+
         if (transaction.list.length > 0) {
           return combineResult({
             result_type: "pay_invoice",
@@ -596,8 +588,7 @@ function nwcProxy() {
         }
         const outgoing_chan_id = await getBestOutgoingChainId(
           lnlinkUser?.asset_id,
-        ).catch((e) => {
-          console.log("❌~ getBestOutgoingChainId: ~ e", e.message)
+        ).catch(() => {
           return false
         })
         if (!outgoing_chan_id) {
@@ -629,7 +620,6 @@ function nwcProxy() {
           outgoing_chan_id: Number(outgoing_chan_id),
         })
 
-        // console.log("payment---->", payment);
         if (payment?.payment_error) {
           await updateTransactionByFilter({
             type: "outgoing",
@@ -646,7 +636,7 @@ function nwcProxy() {
           const retPayment = paymentList.payments.find(
             item => item.payment_hash === payment.payment_hash,
           )
-          // console.log("retPayment", retPayment);
+
           const transaction = {
             event_id,
             amount: retPayment?.value_msat ? retPayment?.value_msat / 1000 : 0,
@@ -704,7 +694,6 @@ function nwcProxy() {
         const retInvoice = await lightningService.lookupInvoice({
           r_hash: payment_hash,
         })
-        // console.log("🚀 ~ lookup_invoice: ~ retInvoice:", retInvoice)
         if (!retInvoice) {
           throw new Error("invoice not found")
         }

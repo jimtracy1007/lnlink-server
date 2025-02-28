@@ -1,4 +1,3 @@
-const dayjs = require("dayjs")
 const cron = require("node-cron")
 const { isLndRPCActive } = require("../common/index")
 const { registerLnd } = require("../service/lndService")
@@ -12,19 +11,15 @@ function jobRegister() {
       const isRPCActive = await isLndRPCActive()
 
       if (isRPCActive) {
-        logger.info(
-          `Start Job registerLnd at ${dayjs().format(
-            "YYYY-MM-DD HH:mm:ss",
-          )} `,
-        )
+        logger.info("Job registerLnd isRPCActive")
         await registerLnd()
       }
       else {
-        logger.warn("Skipping job registerLnd reason: LND not initialized yet.")
+        logger.warn(`Job registerLnd isRPCActive: ${isRPCActive}`)
       }
     }
     catch (error) {
-      logger.error(`Executing job registerLnd error: ${error.message}`)
+      logger.warn(`Job registerLnd schedule error: ${error.message}`)
     }
   })
 }

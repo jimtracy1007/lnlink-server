@@ -11,6 +11,7 @@ const Decimal = require("decimal.js")
 const { nip19, getPublicKey, generatePrivateKey } = require("nostr-tools")
 const { getLNDConfigJson } = require("../common/index.js")
 const { stringToFixedBytes } = require("../utils/lnlink.js")
+
 const Logger = require("../utils/log4js.js")
 const {
   getLnlinkUser,
@@ -24,7 +25,7 @@ const {
 const { getOpenedChannelList } = require("./lndService.js")
 const { getAssetDecimal } = require("./tapdService.js")
 
-const logger = new Logger("default")
+const logger = new Logger("nwc")
 
 async function getLnlinkInfo(args) {
   const permissions = NWC_PERMISSIONS
@@ -141,14 +142,7 @@ async function isEnoughBalance(assetId, formatAuthLimit, parent_pubkey) {
       }, 0)
     }
     const n = new Decimal(usedAmount).plus(formatAuthLimit).toNumber()
-    console.log(
-      "🚀 ~ isEnoughBalance ~channelsBalance n---:",
-      channelsBalance,
-      n,
-      new Decimal(channelsBalance).gte(n),
-    )
-    // channelsBalance = channelsBalance * 0.95
-    // left 5% use to fee
+
     return new Decimal(channelsBalance).gte(n)
   }
   else {
@@ -162,13 +156,7 @@ async function isEnoughBalance(assetId, formatAuthLimit, parent_pubkey) {
         ?.total) || 0
 
     const n = new Decimal(usedAmount).plus(formatAuthLimit).toNumber()
-    console.log(
-      "🚀 ~ isEnoughBalance ~parent n---:",
-      parent_pubkey,
-      parentAuthLimit,
-      n,
-      new Decimal(parentAuthLimit).gt(n),
-    )
+
     return new Decimal(parentAuthLimit).gt(n)
   }
 }
@@ -230,7 +218,7 @@ async function generateLnlink(args) {
   }
 
   const retInsert = await insertLnlinkUser(generateParams).catch((e) => {
-    logger.info(e.message)
+    logger.info(`NWC: Get nwc error ${e.message}`)
     throw new Error(`Get nwc error ${e.message}`)
   })
 
@@ -238,7 +226,7 @@ async function generateLnlink(args) {
     throw new Error("Get nwc error")
   }
   else {
-    logger.info("insert new nwc success.")
+    logger.info("NWC: generateLnlink success")
     const connect_str = `nostr+walletconnect://${p}?relay=${relay}&secret=${sk}`
     return {
       pubkey,
@@ -264,7 +252,7 @@ async function getLnlinkUserList(args) {
     parent_pubkey,
     search,
   })
-  // console.log('ret', ret)
+
   const mapUserList = ret?.list?.map((item) => {
     const temItem = { ...item }
     if (Number(item.account_type) === NWC_ACCOUNT_TYPE.FLASH) {

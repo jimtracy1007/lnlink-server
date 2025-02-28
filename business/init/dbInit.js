@@ -5,7 +5,7 @@ const dbPath = getDbPath()
 const Logger = require("../utils/log4js.js")
 
 const logger = new Logger("init")
-// 将 SQLite 的 run 方法封装成 Promise 形式
+
 function runQuery(db, query, params = []) {
   return new Promise((resolve, reject) => {
     db.run(query, params, function (err) {
@@ -22,10 +22,10 @@ function runQuery(db, query, params = []) {
 async function initDb() {
   const db = new sqlite3.Database(dbPath, (err) => {
     if (err) {
-      console.error(err.message)
+      logger.error(`Dbinit initDb error:${err.message}`)
       throw new Error("Failed to connect to SQLite database.")
     }
-    console.log("Connected to the SQLite database.")
+    logger.info("Connected to the SQLite database.")
   })
 
   const sql_create_table_events = `
@@ -129,9 +129,6 @@ async function initDb() {
     db.close((err) => {
       if (err) {
         logger.error(`Error during close database setup:${err.message}`)
-      }
-      else {
-        logger.info("Closed the database connection.")
       }
     })
   }

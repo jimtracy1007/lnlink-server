@@ -1,6 +1,5 @@
 const { Buffer } = require("node:buffer")
 const { execSendMessage } = require("@nostr/nostrPool")
-const dayjs = require("dayjs")
 const cron = require("node-cron")
 const { nip19 } = require("nostr-tools")
 
@@ -10,11 +9,7 @@ const Logger = require("../utils/log4js")
 
 const logger = new Logger("job")
 async function sendAtMessage() {
-  logger.info(
-    `Start Job sendAtMessage at ${dayjs().format(
-      "YYYY-MM-DD HH:mm:ss",
-    )} `,
-  )
+  logger.info(`Job SendAtMessageToOfficial start`)
   const nodeInfo = await getNSTNodeInfo()
   const lndConfig = getLNDConfigJson()
   const to = nip19.decode(lndConfig.officialAddr).data
@@ -50,15 +45,15 @@ function jobSendAtMessage() {
       const isRPCActive = await isLndRPCActive()
 
       if (isRPCActive) {
-        logger.info("Executing job sendAtMessage result: LND Initialized.")
+        logger.info("Job sendAtMessage result: LND Initialized.")
         await sendAtMessage()
       }
       else {
-        logger.warn("Skipping job sendAtMessage reason: LND not initialized yet.")
+        logger.warn("Job sendAtMessage skip reason: LND not initialized yet.")
       }
     }
     catch (error) {
-      logger.error(`Executing job sendAtMessage error: ${error.message}`)
+      logger.error(`Job sendAtMessage schedule error: ${error.message}`)
     }
   })
 }

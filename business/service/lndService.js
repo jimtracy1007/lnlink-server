@@ -47,7 +47,7 @@ const {
 const exec = require("node:child_process").exec
 const Logger = require("../utils/log4js.js")
 
-const logger = new Logger("default")
+const logger = new Logger("lnd")
 
 async function getNSTClosedChannelList() {
   const lightningService = getLightningService()

@@ -29,7 +29,7 @@ async function setClientIdAndSecret(args) {
     }
   }
   catch (e) {
-    console.error(e.message)
+    console.error(e)
     return {
       connected: false,
       error: "Could not connect to Lightspark.",

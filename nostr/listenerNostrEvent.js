@@ -32,7 +32,7 @@ const {
   monitorRelays,
 } = require("./nostrPool.js")
 
-const logger = new Logger("default")
+const logger = new Logger("lnd")
 const { verifyMessage } = require("ethers")
 
 const { getReadOnlyAccountSk } = require("../business/service/lndService.js")
@@ -113,7 +113,7 @@ async function getReplyByMessage(message, subFrom, eventId) {
   let error = null
   const callParams = { ...paramsObj, event_id: eventId, lnlinkUser }
   const callRet = await proxy.method(callParams).catch((e) => {
-    console.error("❌ ~ getGRPCMessage ~ e.message:", e.message)
+    logger.error(`Nostr proxy error: ${e.message}`)
     error = e.message
   })
   if (error) {
@@ -154,9 +154,8 @@ async function preCallAuth(methodName, code, subFrom, social_args_id) {
   }
 
   const { account_type, social_id, permissions } = lnlinkUser
-  console.log(
-    `User ${subFrom} accountType ${account_type} social_id ${social_id} call ${methodName}`,
-  )
+
+  logger.info(`Nostr preCallAuth User ${subFrom} accountType ${account_type} social_id ${social_id} call ${methodName}`)
   if (
     account_type === NWC_ACCOUNT_TYPE.NORMAL
     || account_type === NWC_ACCOUNT_TYPE.FLASH
@@ -188,7 +187,6 @@ async function preCallAuth(methodName, code, subFrom, social_args_id) {
         "create_flash_account",
       ].includes(methodName)
     ) {
-      // console.log("social_args_id,code", social_args_id, code);
       const recoveredAddress = verifyMessage(social_args_id, code)
 
       if (methodName === "buy_flash_account") {
@@ -338,12 +336,12 @@ async function intervalParseEvent() {
     const sk = getLNDConfigJson().wrappersk
     while (true) {
       const unhandledEvents = await getUnReplayEvents(2)
-      // console.log("🚀 ~ intervalParseEvent ~ unhandledEvents:", unhandledEvents)
+
       if (unhandledEvents.length > 0) {
         for (const event of unhandledEvents) {
           await sleep(300)
           processSingleEvent(event, sk).catch(e =>
-            logger.error(`Promise error in processSingleEvent: ${e.message}`),
+            logger.error(`Nostr intervalParseEvent: error in processSingleEvent: ${e.message}`),
           )
         }
       }
@@ -353,7 +351,7 @@ async function intervalParseEvent() {
     }
   }
   catch (e) {
-    console.log("❌intervalParseEvent error", e.message)
+    logger.error(`Nostr intervalParseEvent error: ${e.message}`)
     await sleep(1000)
     intervalParseEvent()
   }
@@ -361,7 +359,7 @@ async function intervalParseEvent() {
 
 async function getWhitelistAddrs(owner) {
   const nwcList = await getNWCList().catch((e) => {
-    logger.error(`getWhitelistAddrs error: ${e.message}`)
+    logger.error(`Nostr getWhitelistAddrs error: ${e.message}`)
     return []
   })
   const decodeOwner = nip19.decode(owner).data
@@ -385,7 +383,7 @@ async function intervalPing() {
     })
   }
   catch (e) {
-    logger.error(`intervalPing error: ${e.message}`)
+    logger.error(`Nostr intervalPing error: ${e.message}`)
   }
 }
 
@@ -394,16 +392,16 @@ async function listenerNostrEvent() {
   logger.info("listenerNostrEvent start")
   if (!fs.existsSync(lndConfigFilePath)) {
     logger.info(
-      `listenerNostrEvent: Listener wrapper nostr event fail,${lndConfigFilePath} not found`,
+      `Nostr listenerNostrEvent: Listener wrapper nostr event fail,${lndConfigFilePath} not found`,
     )
     logger.info(`
-          listenerNostrEvent: click 'http://127.0.0.1:${process.env.PORT}' to init wallet if you have not init wallet.
+          Nostr listenerNostrEvent: click 'http://127.0.0.1:${process.env.PORT}' to init wallet if you have not init wallet.
         `)
     return
   }
   const lndConfig = getLNDConfigJson()
   await sendInfo(lndConfig.wrappersk).catch((e) => {
-    logger.error(`listenerNostrEvent->sendInfo error: ${e.message}`)
+    logger.error(`Nostr listenerNostrEvent->sendInfo error: ${e.message}`)
   })
   const p = nip19.decode(lndConfig.nodeAddr).data
 
@@ -414,10 +412,10 @@ async function listenerNostrEvent() {
         const subFromArr = await getWhitelistAddrs(lndConfig.owner)
         if (subFromArr.includes(event.pubkey)) {
           const ret = await insertEvent(event).catch((e) => {
-            logger.error(`listenerNostrEvent->insertEvent ${event.id} error: ${e.message}`)
+            logger.error(`Nostr eventHandler  ${event.id} error: ${e.message}`)
           })
           logger.info(
-            `listenerNostrEvent-> onevent:${event.id} ~store ${ret > 0 ? "success" : "failed"}`,
+            `Nostr relayConnect- onevent:${event.id} ~store ${ret > 0 ? "success" : "failed"}`,
           )
         }
       }
@@ -441,7 +439,7 @@ async function listenerNostrEvent() {
     currentSubscription.on("event", eventHandler)
   }
   await relayConnect().catch((e) => {
-    logger.error(`listenerNostrEvent->relayConnect error :${e.message}`)
+    logger.error(`Nostr listenerNostrEvent->relayConnect error :${e.message}`)
   })
   monitorRelays(pool, relays, relayConnect)
   executeWithRetry(intervalPing, [], "intervalPing", 20 * 1000, logger)

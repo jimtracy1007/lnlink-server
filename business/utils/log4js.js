@@ -3,9 +3,39 @@ const log4js = require("log4js")
 const logLevel = process.env.NETWORK === "mainnet" ? "info" : "debug"
 log4js.configure({
   appenders: {
-    lndLog: {
+    lnd: {
       type: "dateFile",
       filename: `logs/lnd.log`, // Prefix for the log files
+      pattern: "yyyy-MM-dd.log", // Date pattern to append to the file name
+      alwaysIncludePattern: true,
+      keepFileExt: true,
+      maxLogSize: 1 * 1024 * 1024, // Maximum file size (5MB)
+      numBackups: 5, // Set to 0 to disable old log file backups (overwrite mode)
+      compress: true, // Set this to true if you want to compress the old log files
+    },
+    tapd: {
+      type: "dateFile",
+      filename: `logs/tapd.log`, // Prefix for the log files
+      pattern: "yyyy-MM-dd.log", // Date pattern to append to the file name
+      alwaysIncludePattern: true,
+      keepFileExt: true,
+      maxLogSize: 1 * 1024 * 1024, // Maximum file size (5MB)
+      numBackups: 5, // Set to 0 to disable old log file backups (overwrite mode)
+      compress: true, // Set this to true if you want to compress the old log files
+    },
+    nostr: {
+      type: "dateFile",
+      filename: `logs/nostr.log`, // Prefix for the log files
+      pattern: "yyyy-MM-dd.log", // Date pattern to append to the file name
+      alwaysIncludePattern: true,
+      keepFileExt: true,
+      maxLogSize: 1 * 1024 * 1024, // Maximum file size (5MB)
+      numBackups: 5, // Set to 0 to disable old log file backups (overwrite mode)
+      compress: true, // Set this to true if you want to compress the old log files
+    },
+    nwc: {
+      type: "dateFile",
+      filename: `logs/nwc.log`, // Prefix for the log files
       pattern: "yyyy-MM-dd.log", // Date pattern to append to the file name
       alwaysIncludePattern: true,
       keepFileExt: true,
@@ -33,15 +63,18 @@ log4js.configure({
       numBackups: 5, // Set to 0 to disable old log file backups (overwrite mode)
       compress: true, // Set this to true if you want to compress the old log files
     },
-
     console: {
       type: "console",
     },
   },
   categories: {
-    default: { appenders: ["lndLog", "console"], level: logLevel },
+    default: { appenders: ["lnd", "console"], level: logLevel },
+    lnd: { appenders: ["lnd", "console"], level: logLevel },
+    tapd: { appenders: ["tapd", "console"], level: logLevel },
     job: { appenders: ["job", "console"], level: logLevel },
     init: { appenders: ["init", "console"], level: logLevel },
+    nostr: { appenders: ["nostr", "console"], level: logLevel },
+    nwc: { appenders: ["nwc", "console"], level: logLevel },
   },
 })
 class Logger {

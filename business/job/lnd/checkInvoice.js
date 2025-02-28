@@ -16,7 +16,7 @@ async function checkInvoice() {
     const lightningService = getLightningService()
     const openedMinInvoiceIndex = await getMinOpendInvoiveIndex()
     logger.info(
-      `Start Job checkInvoice at ${dayjs().format(
+      `Job checkInvoice at ${dayjs().format(
         "YYYY-MM-DD HH:mm:ss",
       )} `,
     )
@@ -45,7 +45,7 @@ async function checkInvoice() {
           }
 
           await updateTransactionByFilter(updateParams).catch((e) => {
-            console.log("updateTransactionByFilter error:", e.message)
+            logger.error(`Job checkInvoice updateTransactionByFilter error: ${e.message}`)
           })
         }
       }
@@ -61,15 +61,15 @@ function jobCheckInvoice() {
     try {
       const isInitialized = await isLndInitialized()
       if (isInitialized) {
-        logger.info("Executing job checkInvoice result: LND Initialized.")
+        logger.info("Job schedule isLndInitialized checkInvoice result: LND Initialized.")
         await checkInvoice()
       }
       else {
-        logger.warn("Skipping job checkInvoice reason: LND not initialized yet.")
+        logger.warn("Job schedule Skipping job checkInvoice reason: LND not initialized yet.")
       }
     }
     catch (error) {
-      logger.warn(`Executing job checkInvoice warn: ${error.message}`)
+      logger.warn(`Job checkInvoice schedule error: ${error.message}`)
     }
   })
 }

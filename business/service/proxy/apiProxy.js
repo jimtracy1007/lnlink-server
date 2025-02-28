@@ -65,7 +65,6 @@ async function init(username, password, owner, officialAddr) {
     }).catch((e) => {
       console.log(`setProfile error: ${e.message}`)
     })
-    console.log("Init success,will register node async")
     registerNode()
     listenerNostrEvent()
     const ret = {
