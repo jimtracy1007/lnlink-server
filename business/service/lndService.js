@@ -437,6 +437,7 @@ async function registerLnd() {
   const sendTo = nip19.decode(user.officialAddr).data
   const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
 
+  console.log("🚀 ~ registerLnd ~ message:", message)
   const registerRet = await execSendMessageAndReturn({
     message,
     sendToNostrAddress: sendTo,
@@ -446,6 +447,7 @@ async function registerLnd() {
   }).catch((e) => {
     logger.error(`Lnd lndService registerLnd err,${e.message}`)
   })
+  logger.info(`LND lndService register result: ${registerRet ? JSON.stringify(registerRet) : registerRet}`)
   const flashResiter = getFlashAccountRegiter()
   await insertLnlinkUser({
     name: "flash_register",
