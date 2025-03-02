@@ -1,0 +1,164 @@
+name: lnnode-${LIT_NETWORK}
+services:
+  lit:
+    image: lnnode-image:latest
+    build:
+      dockerfile: ./Dockerfile
+    environment:
+      SERVICENAME: ${LIT_NAME:-lightning}
+      GRPC_HOST: ${GRPC_HOST:-${LIT_NAME}-litd-${LIT_NETWORK}:10009}
+      CERT_FILE_PATH: ${CERT_FILE_PATH:-/lnd/tls.cert}
+      MACAROON_FILE_PATH: ${MACAROON_FILE_PATH}
+      NOSTR_RELAY_URI: ${NOSTR_RELAY_URI:-wss://relay.lnfi.network}
+      NETWORK: ${LIT_NETWORK}
+      PORT: ${PORT}
+      DEBUG: ${DEBUG}
+      NOSTR_NODE_HOST: ${NOSTR_NODE_HOST}
+      NOSTR_NODE_NPUBKEY: ${NOSTR_NODE_NPUBKEY}
+      NO_TLS: ${NO_TLS:-1}
+      OFFICAL_RELAY_URI: ${OFFICAL_RELAY_URI:-wss://relay.lnfi.network}
+      LNFI_NODE_API_BASE_URL: ${LNFI_NODE_API_BASE_URL}
+      UNISERVE_SERVER_HOST: ${UNISERVE_SERVER_HOST}
+      ORACLE_SERVER_HOST: ${ORACLE_SERVER_HOST}
+      FLASH_SITE_BASE_URI: ${FLASH_SITE_BASE_URI}
+      LIT_NETWORK: ${LIT_NETWORK}
+      LIT_TLSEXTRADOMAIN: ${LIT_TLSEXTRADOMAIN}
+      LIT_TLSEXTRAIP: ${LIT_TLSEXTRAIP}
+      TAPD_TLSEXTRADOMAIN: ${TAPD_TLSEXTRADOMAIN}
+      TAPD_TLSEXTRAIP: ${TAPD_TLSEXTRAIP}
+      LIT_UI_PASSWORD: ${LIT_UI_PASSWORD}
+      LND_ALIAS: ${LND_ALIAS}
+      LND_EXTERNALIP: ${LND_EXTERNALIP}
+      BITCOIND_RPCHOST: ${BITCOIND_RPCHOST}
+      BITCOIND_RPCUSER: ${BITCOIND_RPCUSER}
+      BITCOIND_RPCPASS: ${BITCOIND_RPCPASS}
+      BITCOIND_ZMQBLOCK: ${BITCOIND_ZMQBLOCK}
+      BITCOIND_ZMQRAWTX: ${BITCOIND_ZMQRAWTX}
+      TOR_SOCKS: ${TOR_SOCKS}
+      TOR_CONTROL: ${TOR_CONTROL}
+      LOOP_SERVER: ${LOOP_SERVER}
+      LIT_PORT_HTTPS: ${LIT_PORT_HTTPS}
+      LIT_PORT_LND: ${LIT_PORT_LND}
+      LIT_DATA_PATH: ${LIT_DATA_PATH}
+      TOR_PATH: ${TOR_PATH}
+    container_name: ${LIT_NAME}-litd-${LIT_NETWORK}
+    hostname: ${LIT_NAME}-litd-${LIT_NETWORK}
+    restart: always
+    volumes:
+      - ${LIT_DATA_PATH}/${LIT_NAME}/lit:/root/.lit
+      # - ./lit.conf:/root/.lit/lit.conf
+      - ${LIT_DATA_PATH}/${LIT_NAME}/lnd:/root/.lnd
+      - ${LIT_DATA_PATH}/${LIT_NAME}/loop:/root/.loop
+      - ${LIT_DATA_PATH}/${LIT_NAME}/tapd:/root/.tapd
+      - ${TOR_PATH}:/root/.tor
+      - ${LIT_DATA_PATH}/${LIT_NAME}/lnd:/lnd
+      - ${LIT_DATA_PATH}/${LIT_NAME}/tapd:/tapd
+      - ${LIT_DATA_PATH}/${LIT_NAME}/wrapper:/wrapper
+    expose:
+      - "9735"
+      - "8443"
+      # - "8442"
+      - "10009"
+      # - "10010"
+      # - "10029"
+    ports:
+      - "${LIT_PORT_HTTPS}:8443"
+      - "${LIT_PORT_LND}:10009"
+      - "8090:8090"
+    # command:
+    #   - "litd"
+    #   - "--httpslisten=0.0.0.0:8443"
+    #   - "--insecure-httplisten=0.0.0.0:8442"
+    #   - "--uipassword=${LIT_UI_PASSWORD}"
+    #   - "--network=${LIT_NETWORK}"
+    #   - "--tlsextradomain=${LIT_TLSEXTRADOMAIN}"
+    #   - "--tlsextradomain=${LIT_NAME}-litd-${LIT_NETWORK}"
+    #   - "--tlsextradomain=${TAPD_TLSEXTRADOMAIN}"
+    #   - "--tlsextraip=${LIT_TLSEXTRAIP}"
+    #   - "--tlsextraip=127.0.0.1"
+
+    #   - "--lnd-mode=integrated"
+    #   - "--lnd.bitcoin.active"
+    #   - "--lnd.bitcoin.${LIT_NETWORK}"
+    #   - "--lnd.bitcoin.node=bitcoind"
+    #   - "--lnd.alias=${LND_ALIAS}"
+    #   - "--lnd.tlsextradomain=${LIT_TLSEXTRADOMAIN}"
+    #   - "--lnd.tlsextradomain=${LIT_NAME}-litd-${LIT_NETWORK}"
+    #   - "--lnd.tlsextradomain=${TAPD_TLSEXTRADOMAIN}"
+    #   - "--lnd.tlsextradomain=localhost"
+    #   - "--lnd.tlsextraip=${LIT_TLSEXTRAIP}"
+    #   - "--lnd.tlsextraip=127.0.0.1"
+    #   - "--lnd.externalip=${LND_EXTERNALIP}"
+    #   - "--lnd.rpclisten=0.0.0.0:10009"
+    #   - "--lnd.listen=0.0.0.0:9735"
+    #   - "--lnd.debuglevel=debug"
+    #   - "--lnd.rpcmiddleware.enable"
+    #   - "--lnd.protocol.wumbo-channels"
+    #   - "--lnd.maxpendingchannels=10"
+    #   - "--lnd.protocol.option-scid-alias"
+    #   - "--lnd.protocol.zero-conf"
+    #   - "--lnd.protocol.simple-taproot-chans"
+    #   - "--lnd.protocol.simple-taproot-overlay-chans"
+    #   - "--lnd.protocol.custom-message=17"
+    #   - "--lnd.allow-circular-route"
+    #   - "--lnd.accept-keysend"
+    #   - "--lnd.addpeer=${NOSTR_NODE_NPUBKEY}@${NOSTR_NODE_HOST}"
+
+    #   - "--lnd.bitcoind.rpchost=${BITCOIND_RPCHOST}"
+    #   - "--lnd.bitcoind.rpcuser=${BITCOIND_RPCUSER}"
+    #   - "--lnd.bitcoind.rpcpass=${BITCOIND_RPCPASS}"
+    #   - "--lnd.bitcoind.zmqpubrawblock=${BITCOIND_ZMQBLOCK}"
+    #   - "--lnd.bitcoind.zmqpubrawtx=${BITCOIND_ZMQRAWTX}"
+
+    #   # - "--lnd.tor.active"
+    #   # - "--lnd.tor.v3"
+    #   # - "--lnd.tor.skip-proxy-for-clearnet-targets"
+    #   # - "--lnd.tor.dns=nodes.lightning.directory"
+    #   # - "--lnd.tor.socks=${TOR_SOCKS}"
+    #   # - "--lnd.tor.control=${TOR_CONTROL}"
+
+    #   - "--autopilot.disable"
+
+    #   - "--taproot-assets-mode=integrated"
+    #   # - "--taproot-assets.rpclisten=0.0.0.0:10029"
+    #   # - "--taproot-assets.restlisten=0.0.0.0:8089"
+    #   - "--taproot-assets.tlsextradomain=${TAPD_TLSEXTRADOMAIN}"
+    #   - "--taproot-assets.tlsextraip=${TAPD_TLSEXTRAIP}"
+    #   - "--taproot-assets.tlsextraip=127.0.0.1"
+    #   - "--taproot-assets.universe.public-access=r"
+    #   - "--taproot-assets.universe.sync-all-assets"
+    #   - "--taproot-assets.allow-public-uni-proof-courier"
+    #   - "--taproot-assets.allow-public-stats"
+    #   - "--taproot-assets.experimental.rfq.priceoracleaddress=rfqrpc://${ORACLE_SERVER_HOST}"
+    #   # - "--taproot-assets.experimental.rfq.skipacceptquotepricecheck"
+    #   # - "--taproot-assets.experimental.rfq.mockoraclesatsperasset=10"
+    #   # - "--taproot-assets.tapddir=/root/.lit/tapd"
+    #   # - "--taproot-assets.tlskeypath=/root/.lit/tls.key"
+    #   # - "--taproot-assets.tlscertpath=/root/.lit/tls.cert"
+
+    #   - "--faraday-mode=disable"
+    #   - "--faraday.min_monitored=24h"
+    #   - "--faraday.connect_bitcoin"
+    #   - "--faraday.bitcoin.host=${BITCOIND_RPCHOST}"
+    #   - "--faraday.bitcoin.user=${BITCOIND_RPCUSER}"
+    #   - "--faraday.bitcoin.password=${BITCOIND_RPCPASS}"
+    #   - "--faraday.debuglevel=info"
+
+    #   - "--loop-mode=disable"
+    #   - "--loop.network=${LIT_NETWORK}"
+    #   - "--loop.tlsautorefresh"
+    #   - "--loop.server.host=${LOOP_SERVER}"
+    #   - "--loop.server.notls"
+
+    #   - "--pool-mode=disable"
+    networks:
+      - lnfi_network
+    logging:
+      driver: "json-file"
+      options:
+        max-file: "3" # number of files or file count
+        max-size: "50m" # file size
+
+networks:
+  lnfi_network:
+    external: true
