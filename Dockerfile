@@ -3,6 +3,9 @@ FROM lightninglabs/lightning-terminal:v0.14.0-alpha
 
 # 更新 apk 索引并安装 Node.js 和 npm
 RUN apk update && apk add --no-cache nodejs npm
+RUN apk --no-cache add tor
+
+RUN adduser -D -u 1000 toruser
 
 # 设置工作目录
 WORKDIR /app
