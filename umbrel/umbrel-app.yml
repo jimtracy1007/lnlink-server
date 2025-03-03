@@ -1,0 +1,30 @@
+manifestVersion: 1
+id: lnfi-node-wrapper
+category: Wrapper
+name: Azel Lightning Node Wrapper v2
+version: "1.0.0"
+tagline: Your Gateway to Lightning Network and LightningFi
+description: >
+  LN Node is a next-generation Bitcoin Lightning Network node that mines while processing transactions. It’s the first-ever node with built-in mining rewards, turning your Lightning node into a high-yield virtual mining machine — no extra hardware or technical knowledge needed!
+  With zero technical setup, LN Node makes it simple for anyone to run a Lightning node, earn passive income, and take full control of their assets. It’s designed for true self-custody, empowering users to own their digital identity and contribute to a decentralized Lightning Network.
+
+website: "https://devoflnfi.unift.xyz/"
+dependencies: []
+repo: "https://github.com/lnfi-network/nostr-wrapper"
+support: "https://github.com/lnfi-network/nostr-wrapper/issues"
+port: 8090
+ports:
+  - 10009
+  - 8090
+  - 8443
+gallery:
+  - 1.jpg
+  - 2.jpg
+  - 3.jpg
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+releaseNotes: ""
+developer: Azel
+submitter: Umbrel
+submission: https://github.com/getumbrel/umbrel-apps/pull/1106
