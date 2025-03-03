@@ -1,6 +1,17 @@
 #!/bin/sh
-node app.js & tor &
-exec litd \
+
+# 启动Tor服务
+tor &
+TOR_PID=$!
+
+# 等待Tor的SOCKS端口就绪
+echo "等待Tor启动..."
+while ! nc -z localhost 9050; do
+  sleep 1
+done
+
+# 启动litd服务（去掉exec改为后台运行）
+litd \
   --httpslisten=0.0.0.0:8443 \
   --insecure-httplisten=0.0.0.0:8442 \
   --uipassword="${LIT_UI_PASSWORD}" \
@@ -77,4 +88,19 @@ exec litd \
   --loop.server.host="${LOOP_SERVER}" \
   --loop.server.notls \
   \
-  --pool-mode=disable
+  --pool-mode=disable &
+LITD_PID=$!
+
+
+echo "Wating litd start..."
+while ! nc -z localhost 8443; do
+  sleep 1
+done
+
+
+echo "Runing Link"
+node app.js
+
+
+
+wait $TOR_PID $LITD_PID
