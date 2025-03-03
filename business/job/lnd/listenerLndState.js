@@ -1,7 +1,7 @@
 const { getWalletService } = require("../../common/index.js")
 const { sleep } = require("../../utils/index.js")
+const linkCache = require("../../utils/linkCache.js")
 const Logger = require("../../utils/log4js.js")
-const wrapperCache = require("../../utils/wrapperCache.js")
 
 const logger = new Logger("job")
 async function listenerLndState() {
@@ -10,7 +10,7 @@ async function listenerLndState() {
     const stateStream = walletStateService.subscribeState({})
     stateStream.on("data", async (response) => {
       logger.info(`Job listenerLndState Received state event: ${response.state}`)
-      wrapperCache.set("walletState", response.state)
+      linkCache.set("walletState", response.state)
     })
     stateStream.on("status", (status) => {
       logger.error(`State stream status--->${status}`)

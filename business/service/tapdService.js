@@ -22,8 +22,8 @@ const {
   storeEnctryptTaprMacaroon,
   isHex,
 } = require("../utils/index.js")
+const linkCache = require("../utils/linkCache.js")
 const Logger = require("../utils/log4js.js")
-const wrapperCache = require("../utils/wrapperCache.js")
 const {
   insertTransaction,
   getLNDOwner,
@@ -141,7 +141,7 @@ async function bakeTaprootMacaroon(args) {
   }
 }
 const getAssetDecimal = withChecks(async (assetId) => {
-  const cacheAssetMate = wrapperCache.get("assetDecimal") || {}
+  const cacheAssetMate = linkCache.get("assetDecimal") || {}
   if (cacheAssetMate[assetId]) {
     return cacheAssetMate[assetId]
   }
@@ -173,7 +173,7 @@ const getAssetDecimal = withChecks(async (assetId) => {
 
   const decimal = assetItem?.decimal || assetItem?.decimal_display || 0
   cacheAssetMate[assetId] = decimal
-  wrapperCache.set("assetDecimal", cacheAssetMate)
+  linkCache.set("assetDecimal", cacheAssetMate)
   return decimal
 })
 
@@ -441,11 +441,11 @@ const listAssets = withChecks(
         }
       })
       const retAssetsList = (await Promise.all(assetsList)) || []
-      const cacheAssetMate = wrapperCache.get("assetDecimal") || {}
+      const cacheAssetMate = linkCache.get("assetDecimal") || {}
       retAssetsList.forEach((asset) => {
         cacheAssetMate[asset.id] = asset.decimal
       })
-      wrapperCache.set("assetDecimal", cacheAssetMate)
+      linkCache.set("assetDecimal", cacheAssetMate)
       return retAssetsList
     }
     else {
@@ -477,12 +477,12 @@ const listAssets = withChecks(
         .filter(item => item.status === "fulfilled")
         .map(item => item.value)
 
-      const cacheAssetMate = wrapperCache.get("assetDecimal") || {}
+      const cacheAssetMate = linkCache.get("assetDecimal") || {}
       retAssetsList.forEach((asset) => {
         cacheAssetMate[asset.id] = asset.decimal
       })
 
-      wrapperCache.set("assetDecimal", cacheAssetMate)
+      linkCache.set("assetDecimal", cacheAssetMate)
       return retAssetsList
     }
   },

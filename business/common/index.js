@@ -13,15 +13,15 @@ const {
   getCacheMacaroon,
   satsToTaprootAssetByRate,
 } = require("../utils/index")
-const wrapperCache = require("../utils/wrapperCache")
+const linkCache = require("../utils/linkCache.js")
 
 function getLNDConfigJson() {
   const { lndConfigFilePath } = getConfigFilePath()
   if (!fs.existsSync(lndConfigFilePath)) {
     throw new Error("Link is not initialized yet")
   }
-  if (wrapperCache.get("lndConfig")) {
-    return wrapperCache.get("lndConfig")
+  if (linkCache.get("lndConfig")) {
+    return linkCache.get("lndConfig")
   }
 
   const retObj = JSON.parse(fs.readFileSync(lndConfigFilePath, "utf-8"))
@@ -29,7 +29,7 @@ function getLNDConfigJson() {
     if (retObj.wrappersk) {
       retObj.wrappersk = decyptWrapperSK(retObj.wrappersk)
     }
-    wrapperCache.set("lndConfig", retObj)
+    linkCache.set("lndConfig", retObj)
   }
   return retObj
 }
@@ -40,12 +40,12 @@ function writeLNDConfig(lndConfig) {
   const { wrappersk } = cloneLndConfig
   if (wrappersk) {
     if (isHex(wrappersk)) {
-      wrapperCache.set("lndConfig", cloneLndConfig)
+      linkCache.set("lndConfig", cloneLndConfig)
       cloneLndConfig.wrappersk = encryptWrapperSK(wrappersk)
     }
     else {
       cloneLndConfig.wrappersk = wrappersk
-      wrapperCache.set("lndConfig", {
+      linkCache.set("lndConfig", {
         ...cloneLndConfig,
         wrappersk: decyptWrapperSK(wrappersk),
       })
@@ -65,7 +65,7 @@ async function getWalletState(isFromCache = true) {
     const walletState = await walletStateService.getState()
     return walletState?.state || 0
   }
-  return wrapperCache.get("walletState")
+  return linkCache.get("walletState")
 }
 function getLightningService() {
   return LndInstance.getLightningService()

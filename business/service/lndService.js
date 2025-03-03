@@ -36,9 +36,9 @@ const {
   setCacheMacaroon,
   storeEnctryptLoopMacaroon,
 } = require("../utils/index.js")
+const linkCache = require("../utils/linkCache.js")
+const linkEvent = require("../utils/linkEvent.js")
 const { getFlashAccountRegiter } = require("../utils/lnlink.js")
-const wrapperCache = require("../utils/wrapperCache.js")
-const wrapperEvent = require("../utils/wrapperEvent.js")
 
 const { getTransactionsByNetwork, insertLnlinkUser } = require("./dbService.js")
 const {
@@ -141,12 +141,12 @@ async function getNSTChannelList() {
 }
 
 function getReadOnlyAccountSk() {
-  const cacheReadOnlyAccountSk = wrapperCache.get("readOnlyAccountSk")
+  const cacheReadOnlyAccountSk = linkCache.get("readOnlyAccountSk")
   if (cacheReadOnlyAccountSk) {
     return cacheReadOnlyAccountSk
   }
   const readOnlyAccountSk = generatePrivateKey()
-  wrapperCache.set("readOnlyAccount", readOnlyAccountSk)
+  linkCache.set("readOnlyAccount", readOnlyAccountSk)
   return readOnlyAccountSk
 }
 
@@ -309,14 +309,14 @@ async function combineNodeInfoAsync() {
       && state !== WALLET_STATE_CODE.WAITING_TO_START
     ) {
       const lightningService = getLightningService()
-      if (!wrapperCache.get("nodeInfo")) {
+      if (!linkCache.get("nodeInfo")) {
         const ret = await Promise.allSettled([
           lightningService.getInfo(),
           lightningService.walletBalance(),
           lightningService.listPeers({}),
         ])
         retInfo = ret[0].value
-        wrapperCache.set("nodeInfo", ret[0].value)
+        linkCache.set("nodeInfo", ret[0].value)
         const balance = ret[1].value
         const retListpeers = ret[2].value
 
@@ -339,7 +339,7 @@ async function combineNodeInfoAsync() {
           lightningService.walletBalance(),
           lightningService.listPeers({}),
         ])
-        retInfo = wrapperCache.get("nodeInfo")
+        retInfo = linkCache.get("nodeInfo")
         const balance = ret[0].value
         const retListpeers = ret[1].value
         logger.info(
@@ -383,12 +383,12 @@ async function combineNodeInfoAsync() {
 async function getNodeInfo() {
   const lightningService = getLightningService()
   const nodeInfo = await lightningService.getInfo()
-  wrapperCache.set("nodeInfo", nodeInfo)
+  linkCache.set("nodeInfo", nodeInfo)
   return nodeInfo
 }
 async function getCacheNodeInfo(refresh = true) {
   try {
-    const cacheInfo = wrapperCache.get("nodeInfo")
+    const cacheInfo = linkCache.get("nodeInfo")
     if (cacheInfo?.identity_pubkey) {
       if (refresh) {
         getNodeInfo()
@@ -483,7 +483,7 @@ async function registerLnd() {
       user.registe = true
       user.pubkey = nodepubkey
       writeLNDConfig(user)
-      wrapperCache.set("hasRegistered", true)
+      linkCache.set("hasRegistered", true)
     }
   }
   return registerRet
@@ -502,7 +502,7 @@ async function registerNode() {
     })
     logger.info(`LND lndService registerNode ${registerRet}`)
     if (registerRet && registerRet?.code !== 500) {
-      if (!wrapperCache.get("hasRegistered")) {
+      if (!linkCache.get("hasRegistered")) {
         logger.info(`LND lndService registerNode success:${registerRet}`)
       }
       break
@@ -561,13 +561,13 @@ async function wrapperInitWallet(args) {
     const genSeedRet = await walletUnlockerService.genSeed({})
     if (genSeedRet?.cipher_seed_mnemonic) {
       const seedMnemonic = genSeedRet?.cipher_seed_mnemonic
-      wrapperCache.set("cipherSeedMnemonic", seedMnemonic)
+      linkCache.set("cipherSeedMnemonic", seedMnemonic)
     }
   }
   else {
-    wrapperCache.set("cipherSeedMnemonic", cipher_seed_mnemonic)
+    linkCache.set("cipherSeedMnemonic", cipher_seed_mnemonic)
   }
-  const seed = wrapperCache.get("cipherSeedMnemonic")
+  const seed = linkCache.get("cipherSeedMnemonic")
   if (!seed) {
     throw new Error("Get seed error.")
   }
@@ -582,8 +582,8 @@ async function wrapperInitWallet(args) {
   if (ret?.admin_macaroon) {
     storeEnctryptAdminMacaroon(ret?.admin_macaroon, wallet_password)
     // if (process.env.NETWORK === 'mainnet') {
-    // wrapperEvent.emit('bakeLoopMacaroon', wallet_password)
-    // wrapperEvent.emit("bakeTaprMacaroon", wallet_password);
+    // linkEvent.emit('bakeLoopMacaroon', wallet_password)
+    // linkEvent.emit("bakeTaprMacaroon", wallet_password);
     // }
   }
   return ret
@@ -591,14 +591,14 @@ async function wrapperInitWallet(args) {
 
 async function nstGenseed() {
   const { walletUnlockerService } = getWalletService()
-  const cacheSeed = wrapperCache.get("cipherSeedMnemonic")
+  const cacheSeed = linkCache.get("cipherSeedMnemonic")
   if (cacheSeed) {
     return { cipherSeedMnemonic: cacheSeed }
   }
   const genSeedRet = await walletUnlockerService.genSeed({})
   if (genSeedRet?.cipher_seed_mnemonic) {
     const cipher_seed_mnemonic = genSeedRet?.cipher_seed_mnemonic
-    wrapperCache.set("cipherSeedMnemonic", cipher_seed_mnemonic)
+    linkCache.set("cipherSeedMnemonic", cipher_seed_mnemonic)
     return { cipherSeedMnemonic: cipher_seed_mnemonic }
   }
   throw new Error("Get seed error.")
@@ -640,7 +640,7 @@ async function nstInitWallet(args) {
   registerNode()
   lndConfig.hasInitWallet = true
   writeLNDConfig(lndConfig)
-  const cipherSeedMnemonic = wrapperCache.get("cipherSeedMnemonic")
+  const cipherSeedMnemonic = linkCache.get("cipherSeedMnemonic")
   const ret = {
     message: "Init wallet success.",
     cipherSeedMnemonic,
@@ -796,8 +796,8 @@ async function nstUnlock(args) {
         retChangePassword?.admin_macaroon,
         decodeWalletPassword,
       )
-      // wrapperEvent.emit('bakeLoopMacaroon', decodeWalletPassword);
-      wrapperEvent.emit("bakeTaprMacaroon", decodeWalletPassword)
+      // linkEvent.emit('bakeLoopMacaroon', decodeWalletPassword);
+      linkEvent.emit("bakeTaprMacaroon", decodeWalletPassword)
     }
   }
   const ret = {

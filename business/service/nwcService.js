@@ -193,7 +193,7 @@ async function generateLnlink(args) {
     throw new Error("Available balance is not enough")
   }
   const p = nip19.decode(nodeAddr).data
-  const relay = process.env.OFFICAL_RELAY_URI
+  const relay = process.env.OFFICIAL_RELAY_URI
   const skSalt = `${social_id}${name}${nodeAddr}${dayjs().unix()}`
   const skBuffer = stringToFixedBytes(skSalt, 32)
   const sk
@@ -256,7 +256,7 @@ async function getLnlinkUserList(args) {
   const mapUserList = ret?.list?.map((item) => {
     const temItem = { ...item }
     if (Number(item.account_type) === ACCOUNT_TYPE.FLASH) {
-      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${process.env.OFFICAL_RELAY_URI}&secret=${item.sk}`
+      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${process.env.OFFICIAL_RELAY_URI}&secret=${item.sk}`
       temItem.flash_account_url = `${process.env.FLASH_SITE_BASE_URI}?lnlink=${temItem.connect_str}`
     }
     return temItem
@@ -289,7 +289,7 @@ async function updateLnlinkUserStatus(args) {
   const mapUserList = retList?.list?.map((item) => {
     const temItem = { ...item }
     if (Number(item.account_type) === ACCOUNT_TYPE.FLASH) {
-      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${process.env.OFFICAL_RELAY_URI}&secret=${item.sk}`
+      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${process.env.OFFICIAL_RELAY_URI}&secret=${item.sk}`
       temItem.flash_account_url = `${process.env.FLASH_SITE_BASE_URI}?lnlink=${temItem.connect_str}`
     }
     return temItem

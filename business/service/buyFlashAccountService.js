@@ -151,7 +151,7 @@ async function get_mine_flash_account(args) {
     }
     const p = lnlink_user?.node_pubkey
     const sk = lnlink_user?.sk
-    const relay = process.env.OFFICAL_RELAY_URI
+    const relay = process.env.OFFICIAL_RELAY_URI
     const connect_str = `nostr+walletconnect://${p}?relay=${relay}&secret=${sk}`
     const social_id = lnlink_user?.social_id
     const ret = {

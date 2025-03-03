@@ -12,8 +12,8 @@ const {
 const { getLightningService, combineResult } = require("../../common/index")
 const { satsToTaprootAssetByRate } = require("../../utils/index.js")
 
+const linkCache = require("../../utils/linkCache.js")
 const Logger = require("../../utils/log4js")
-const wrapperCache = require("../../utils/wrapperCache.js")
 const {
   get_buy_flash_account_info,
   buy_flash_account,
@@ -188,7 +188,7 @@ function nwcProxy() {
               asset_id: lnlinkUser.asset_id,
               rate: rateRet?.ok?.asset_rates?.subjectAssetRate,
               decimal,
-              node_state: wrapperCache.get("walletState"),
+              node_state: linkCache.get("walletState"),
             },
           }
 

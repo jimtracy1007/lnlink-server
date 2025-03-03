@@ -1,6 +1,5 @@
 #!/bin/sh
-# 使用 shell 启动 litd 并传入所有参数
-node app.js & tor & 
+node app.js & tor &
 exec litd \
   --httpslisten=0.0.0.0:8443 \
   --insecure-httplisten=0.0.0.0:8442 \
@@ -44,6 +43,11 @@ exec litd \
   --lnd.bitcoind.rpcpass="${BITCOIND_RPCPASS}" \
   --lnd.bitcoind.zmqpubrawblock="${BITCOIND_ZMQBLOCK}" \
   --lnd.bitcoind.zmqpubrawtx="${BITCOIND_ZMQRAWTX}" \
+  \
+  --lnd.tor.active \
+  --lnd.tor.v3 \
+  --lnd.tor.socks="${TOR_SOCKS}" \
+  --lnd.tor.control="${TOR_CONTROL}" \
   \
   --autopilot.disable \
   \

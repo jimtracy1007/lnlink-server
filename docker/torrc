@@ -1,5 +1,5 @@
-SOCKSPort tor-service:9050
+SOCKSPort 127.0.0.1:9050
 Log notice stdout
-ControlPort tor-service:9051
+ControlPort 127.0.0.1:9051
 CookieAuthentication 1
 CookieAuthFileGroupReadable 1

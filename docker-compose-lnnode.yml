@@ -7,7 +7,7 @@ services:
     environment:
       SERVICENAME: ${LIT_NAME:-lightning}
       GRPC_HOST: ${GRPC_HOST:-${LIT_NAME}-litd-${LIT_NETWORK}:10009}
-      CERT_FILE_PATH: ${CERT_FILE_PATH:-/lnd/tls.cert}
+      CERT_FILE_PATH: ${CERT_FILE_PATH:-/root/.lnd/tls.cert}
       MACAROON_FILE_PATH: ${MACAROON_FILE_PATH}
       NOSTR_RELAY_URI: ${NOSTR_RELAY_URI:-wss://relay.lnfi.network}
       NETWORK: ${LIT_NETWORK}
@@ -16,7 +16,7 @@ services:
       NOSTR_NODE_HOST: ${NOSTR_NODE_HOST}
       NOSTR_NODE_NPUBKEY: ${NOSTR_NODE_NPUBKEY}
       NO_TLS: ${NO_TLS:-1}
-      OFFICAL_RELAY_URI: ${OFFICAL_RELAY_URI:-wss://relay.lnfi.network}
+      OFFICIAL_RELAY_URI: ${OFFICIAL_RELAY_URI:-wss://relay.lnfi.network}
       LNFI_NODE_API_BASE_URL: ${LNFI_NODE_API_BASE_URL}
       UNISERVE_SERVER_HOST: ${UNISERVE_SERVER_HOST}
       ORACLE_SERVER_HOST: ${ORACLE_SERVER_HOST}
@@ -50,9 +50,8 @@ services:
       - ${LIT_DATA_PATH}/${LIT_NAME}/loop:/root/.loop
       - ${LIT_DATA_PATH}/${LIT_NAME}/tapd:/root/.tapd
       - ${TOR_PATH}:/root/.tor
-      - ${LIT_DATA_PATH}/${LIT_NAME}/lnd:/lnd
-      - ${LIT_DATA_PATH}/${LIT_NAME}/tapd:/tapd
-      - ${LIT_DATA_PATH}/${LIT_NAME}/wrapper:/wrapper
+      - ./docker/torrc:/etc/tor/torrc
+      - ${LIT_DATA_PATH}/${LIT_NAME}/link:/root/.link
     expose:
       - "9735"
       - "8443"

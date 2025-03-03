@@ -1,13 +1,13 @@
 const Logger = require("@business/utils/log4js.js")
 const { terminateableRetryExecute } = require("../../utils/executeWithRetry")
-const wrapperEvent = require("../../utils/wrapperEvent")
+const linkEvent = require("../../utils/linkEvent")
 
 const logger = new Logger("job")
 const { bakeLoopMacaroon } = require("../../service/lndService.js")
 const { bakeTaprootMacaroon } = require("../../service/tapdService.js")
 
 function listenerBakeTaprootEvent() {
-  wrapperEvent.on("bakeTaprMacaroon", async (password) => {
+  linkEvent.on("bakeTaprMacaroon", async (password) => {
     logger.info("Job bakeTaprMacaroon start listener")
     terminateableRetryExecute(
       bakeTaprootMacaroon,
@@ -20,7 +20,7 @@ function listenerBakeTaprootEvent() {
   })
 }
 function listenerBakeLoopEvent() {
-  wrapperEvent.on("bakeLoopMacaroon", async (password) => {
+  linkEvent.on("bakeLoopMacaroon", async (password) => {
     logger.info("Job bakeLoopMacaroon Start listener")
     terminateableRetryExecute(
       bakeLoopMacaroon,

@@ -1,8 +1,8 @@
 const { Buffer } = require("node:buffer")
 const fs = require("node:fs")
 const { aesDecrypt, aesEncrypt } = require("./dataUtils")
+const linkCache = require("./linkCache")
 const { getConfigFilePath } = require("./path")
-const wrapperCache = require("./wrapperCache")
 
 function encryptWrapperSK(sk, secret = "link") {
   return aesEncrypt(sk, secret)
@@ -11,7 +11,7 @@ function decyptWrapperSK(cipherSk, secret = "link") {
   return aesDecrypt(cipherSk, secret)
 }
 function storeEnctryptAdminMacaroon(bufferMacaroon, secret) {
-  wrapperCache.set("adminMacaroon", bufferMacaroon)
+  linkCache.set("adminMacaroon", bufferMacaroon)
   const { macaroonPath } = getConfigFilePath()
   const encryptMacarron = aesEncrypt(
     bufferMacaroon.toString("base64"),
@@ -20,7 +20,7 @@ function storeEnctryptAdminMacaroon(bufferMacaroon, secret) {
   fs.writeFileSync(macaroonPath, encryptMacarron)
 }
 function storeEnctryptLoopMacaroon(bufferMacaroon, secret) {
-  wrapperCache.set("loopMacaroon", bufferMacaroon)
+  linkCache.set("loopMacaroon", bufferMacaroon)
   const { loopMacaroonPath } = getConfigFilePath()
   const encryptMacarron = aesEncrypt(
     bufferMacaroon.toString("base64"),
@@ -29,7 +29,7 @@ function storeEnctryptLoopMacaroon(bufferMacaroon, secret) {
   fs.writeFileSync(loopMacaroonPath, encryptMacarron)
 }
 function storeEnctryptTaprMacaroon(bufferMacaroon, secret) {
-  wrapperCache.set("taprootMacaroon", bufferMacaroon)
+  linkCache.set("taprootMacaroon", bufferMacaroon)
   const { taprootMacaroonPath } = getConfigFilePath()
   const encryptMacarron = aesEncrypt(
     bufferMacaroon.toString("base64"),
@@ -69,16 +69,16 @@ function setCacheMacaroon(secret) {
   const loopMacaroon = getLoopMacaroon(secret)
   const taprootMacaroon = getTaprMacaroon(secret)
 
-  wrapperCache.set("adminMacaroon", macaroon)
-  wrapperCache.set("loopMacaroon", loopMacaroon)
-  wrapperCache.set("taprootMacaroon", taprootMacaroon)
+  linkCache.set("adminMacaroon", macaroon)
+  linkCache.set("loopMacaroon", loopMacaroon)
+  linkCache.set("taprootMacaroon", taprootMacaroon)
 }
 function getCacheMacaroon() {
   const { lndConfigFilePath } = getConfigFilePath()
   const isInitOwner = fs.existsSync(lndConfigFilePath)
-  const adminMacaroon = wrapperCache.get("adminMacaroon")
-  const loopMacaroon = wrapperCache.get("loopMacaroon")
-  const taprootMacaroon = wrapperCache.get("taprootMacaroon")
+  const adminMacaroon = linkCache.get("adminMacaroon")
+  const loopMacaroon = linkCache.get("loopMacaroon")
+  const taprootMacaroon = linkCache.get("taprootMacaroon")
   return {
     isInitOwner,
     isMacaroonDecrypted: !!adminMacaroon?.toString("hex"),
