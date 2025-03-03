@@ -1,4 +1,4 @@
-# LND NOSTR WRAPPER
+# LND NOSTR Link
 It is an SDK library developed based on the NOSTR ASSET protocol
 
 ## install

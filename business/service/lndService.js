@@ -425,9 +425,9 @@ async function registerLnd() {
   }
   const sk = user.wrappersk
   const owner = user.owner
-  const wrapper = user.nodeAddr
+  const link = user.nodeAddr
   const name = user.username
-  const msgStr = `${nodepubkey}_${wrapper}_${owner}_${name}`
+  const msgStr = `${nodepubkey}_${link}_${owner}_${name}`
 
   const signatureRet = await lightningService.signMessage({
     msg: Buffer.from(msgStr),
@@ -435,14 +435,14 @@ async function registerLnd() {
   const signature = signatureRet?.signature
 
   const sendTo = nip19.decode(user.officialAddr).data
-  const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${wrapper}`
+  const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${link}`
 
   const registerRet = await execSendMessageAndReturn({
     message,
     sendToNostrAddress: sendTo,
     robotPrivatekey: sk,
     kind: 4,
-    from: nip19.decode(wrapper).data,
+    from: nip19.decode(link).data,
   }).catch((e) => {
     logger.error(`Lnd lndService registerLnd err,${e.message}`)
   })

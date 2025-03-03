@@ -393,7 +393,7 @@ async function listenerNostrEvent() {
   logger.info("listenerNostrEvent start")
   if (!fs.existsSync(lndConfigFilePath)) {
     logger.info(
-      `Nostr listenerNostrEvent: Listener wrapper nostr event fail,${lndConfigFilePath} not found`,
+      `Nostr listenerNostrEvent: Listener link nostr event fail,${lndConfigFilePath} not found`,
     )
     logger.info(`
           Nostr listenerNostrEvent: click 'http://127.0.0.1:${process.env.PORT}' to init wallet if you have not init wallet.

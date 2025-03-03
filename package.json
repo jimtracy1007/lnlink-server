@@ -1,5 +1,5 @@
 {
-  "name": "lnd-nostr-wrapper",
+  "name": "lnd-nostr-link",
   "version": "3.0.0",
   "private": true,
   "scripts": {
