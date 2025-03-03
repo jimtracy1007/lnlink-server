@@ -51,6 +51,13 @@ exec litd \
   \
   --autopilot.disable \
   \
+  --lnd.tor.active \
+  --lnd.tor.v3 \
+  --lnd.tor.skip-proxy-for-clearnet-targets \
+  --lnd.tor.dns=nodes.lightning.directory \
+  --lnd.tor.socks=${TOR_SOCKS} \
+  --lnd.tor.control=${TOR_CONTROL} \
+  \
   --taproot-assets-mode=integrated \
   --taproot-assets.tlsextradomain="${TAPD_TLSEXTRADOMAIN}" \
   --taproot-assets.tlsextraip="${TAPD_TLSEXTRAIP}" \
