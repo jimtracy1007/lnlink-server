@@ -51,7 +51,7 @@ services:
       - ${LIT_DATA_PATH}/${LIT_NAME}/tapd:/root/.tapd
       - ${TOR_PATH}:/root/.tor
       - ./docker/torrc:/etc/tor/torrc
-      - ${LIT_DATA_PATH}/${LIT_NAME}/link:/.link
+      - ${LIT_DATA_PATH}/${LIT_NAME}/link:/root/.link
     expose:
       - "9735"
       - "8443"

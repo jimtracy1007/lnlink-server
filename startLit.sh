@@ -44,11 +44,6 @@ exec litd \
   --lnd.bitcoind.zmqpubrawblock="${BITCOIND_ZMQBLOCK}" \
   --lnd.bitcoind.zmqpubrawtx="${BITCOIND_ZMQRAWTX}" \
   \
-  --lnd.tor.active \
-  --lnd.tor.v3 \
-  --lnd.tor.socks="${TOR_SOCKS}" \
-  --lnd.tor.control="${TOR_CONTROL}" \
-  \
   --autopilot.disable \
   \
   --lnd.tor.active \
