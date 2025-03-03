@@ -18,7 +18,7 @@ const wrapperCache = require("../utils/wrapperCache")
 function getLNDConfigJson() {
   const { lndConfigFilePath } = getConfigFilePath()
   if (!fs.existsSync(lndConfigFilePath)) {
-    throw new Error("Wrapper is not initialized yet")
+    throw new Error("Link is not initialized yet")
   }
   if (wrapperCache.get("lndConfig")) {
     return wrapperCache.get("lndConfig")

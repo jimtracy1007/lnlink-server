@@ -4,10 +4,10 @@ const { aesDecrypt, aesEncrypt } = require("./dataUtils")
 const { getConfigFilePath } = require("./path")
 const wrapperCache = require("./wrapperCache")
 
-function encryptWrapperSK(sk, secret = "wrapper") {
+function encryptWrapperSK(sk, secret = "link") {
   return aesEncrypt(sk, secret)
 }
-function decyptWrapperSK(cipherSk, secret = "wrapper") {
+function decyptWrapperSK(cipherSk, secret = "link") {
   return aesDecrypt(cipherSk, secret)
 }
 function storeEnctryptAdminMacaroon(bufferMacaroon, secret) {

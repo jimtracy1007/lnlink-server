@@ -114,7 +114,7 @@ services:
         max-file: "3" # number of files or file count
         max-size: "50m" # file size
 
-  wrapper:
+  link:
     environment:
       SERVICENAME: ${LIT_NAME:-lightning}
       GRPC_HOST: ${GRPC_HOST:-${LIT_NAME}-litd-${LIT_NETWORK}:10009}
@@ -134,17 +134,17 @@ services:
       FLASH_SITE_BASE_URI: ${FLASH_SITE_BASE_URI}
     stop_grace_period: 2m
     build:
-      dockerfile: ./docker/Dockerfile-wrapper
-    image: ${LIT_NAME}-wrapper
-    container_name: ${LIT_NAME}-wrapper
+      dockerfile: ./docker/Dockerfile-link
+    image: ${LIT_NAME}-link
+    container_name: ${LIT_NAME}-link
     networks:
       - lnfi_network
-    hostname: wrapper
+    hostname: link
     restart: always
     volumes:
       - ${LIT_DATA_PATH}/${LIT_NAME}/lnd:/lnd
       - ${LIT_DATA_PATH}/${LIT_NAME}/tapd:/tapd
-      - ${LIT_DATA_PATH}/${LIT_NAME}/wrapper:/wrapper
+      - ${LIT_DATA_PATH}/${LIT_NAME}/link:/link
     expose:
       - "${PORT}"
     ports:

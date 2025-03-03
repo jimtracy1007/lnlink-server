@@ -12,7 +12,7 @@ function stop() {
         echo "Stop containers with index: $i"
         # stop containers
         #docker stop na$i-lnd
-        docker stop na$i-wrapper
+        docker stop na$i-link
         #docker stop na$i-tor
     done
 }
@@ -29,7 +29,7 @@ function restart() {
         echo "Stop containers with index: $i"
         # stop containers
         #docker restart na$i-lnd
-        docker restart na$i-wrapper
+        docker restart na$i-link
         #docker restart na$i-tor
     done
 }
@@ -69,7 +69,7 @@ function build() {
         sed -i '' "s/{GRPC_PORT}/$((10009))/g" $env_file
 
         # Start containers
-        docker-compose --env-file $env_file -f ./docker-compose-wrapper.yml up --build -d
+        docker-compose --env-file $env_file -f ./docker-compose-link.yml up --build -d
     done
 }
 

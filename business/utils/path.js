@@ -2,7 +2,7 @@ const fs = require("node:fs")
 const path = require("node:path")
 
 function getConfigFilePath() {
-  const baseUrl = `../../docker/volumes/${process.env.SERVICENAME}/wrapper`
+  const baseUrl = `../../docker/volumes/${process.env.SERVICENAME}/link`
   if (!fs.existsSync(path.join(__dirname, baseUrl))) {
     fs.mkdirSync(path.join(__dirname, baseUrl), { recursive: true })
   }
@@ -10,24 +10,24 @@ function getConfigFilePath() {
       = process.env.CUR_ENV === "local"
         ? path.join(
             __dirname,
-            `../../docker/volumes/${process.env.SERVICENAME}/wrapper/lnNodeConfig.json`,
+            `../../docker/volumes/${process.env.SERVICENAME}/link/lnNodeConfig.json`,
           )
-        : "/wrapper/lnNodeConfig.json"
+        : "/link/lnNodeConfig.json"
   const relativeMacaroonPath
       = process.env.CUR_ENV === "local"
         ? path.join(
             __dirname,
-            `../../docker/volumes/${process.env.SERVICENAME}/wrapper/admin.macaroon`,
+            `../../docker/volumes/${process.env.SERVICENAME}/link/admin.macaroon`,
           )
-        : "/wrapper/admin.macaroon"
+        : "/link/admin.macaroon"
 
   const loopMacaroonPath
       = process.env.CUR_ENV === "local"
         ? path.join(
             __dirname,
-            `../../docker/volumes/${process.env.SERVICENAME}/wrapper/loop.macaroon`,
+            `../../docker/volumes/${process.env.SERVICENAME}/link/loop.macaroon`,
           )
-        : "/wrapper/loop.macaroon"
+        : "/link/loop.macaroon"
   const originTaprootMacaroonPath
       = process.env.CUR_ENV === "local"
         ? path.join(
@@ -39,9 +39,9 @@ function getConfigFilePath() {
       = process.env.CUR_ENV === "local"
         ? path.join(
             __dirname,
-            `../../docker/volumes/${process.env.SERVICENAME}/wrapper/taproot.macaroon`,
+            `../../docker/volumes/${process.env.SERVICENAME}/link/taproot.macaroon`,
           )
-        : "/wrapper/taproot.macaroon"
+        : "/link/taproot.macaroon"
   const relativeTlsCertPath
       = process.env.CUR_ENV === "local"
         ? path.join(
@@ -61,9 +61,9 @@ function getConfigFilePath() {
       = process.env.CUR_ENV === "local"
         ? path.join(
             __dirname,
-            `../../docker/volumes/${process.env.SERVICENAME}/wrapper/channel-all.bak`,
+            `../../docker/volumes/${process.env.SERVICENAME}/link/channel-all.bak`,
           )
-        : "/wrapper/channel-all.bak"
+        : "/link/channel-all.bak"
   const lndNodeOriginPath
       = process.env.CUR_ENV === "local"
         ? path.join(__dirname, `../../docker/volumes/${process.env.SERVICENAME}/lnd`)
@@ -72,9 +72,9 @@ function getConfigFilePath() {
       = process.env.CUR_ENV === "local"
         ? path.join(
             __dirname,
-            `../../docker/volumes/${process.env.SERVICENAME}/wrapper/lnd_backup.tar.gz`,
+            `../../docker/volumes/${process.env.SERVICENAME}/link/lnd_backup.tar.gz`,
           )
-        : "/wrapper/lnd_backup.tar.gz"
+        : "/link/lnd_backup.tar.gz"
   const basePath
       = process.env.CUR_ENV === "local"
         ? path.join(__dirname, `../../docker/volumes/${process.env.SERVICENAME}`)
@@ -98,9 +98,9 @@ function getDbPath() {
       = process.env.CUR_ENV === "local"
         ? path.join(
             __dirname,
-            `../../docker/volumes/${process.env.SERVICENAME}/wrapper/wrapper.db`,
+            `../../docker/volumes/${process.env.SERVICENAME}/link/link.db`,
           )
-        : "/wrapper/wrapper.db"
+        : "/link/link.db"
   const dbPath = process.env.WRAPPER_DB_PATH || relativeConfigPath
   return dbPath
 }
