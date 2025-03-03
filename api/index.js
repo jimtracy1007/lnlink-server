@@ -50,24 +50,29 @@ router.post("/register", async (_, res) => {
     sendResponse(res, 500, e.message, null)
   }
 })
-router.get("/info", async (req, res) => {
-  const {
-    username,
-    owner,
-    nodeAddr,
-    relayUri,
-    registe,
-    registeRobot,
-    hasInitWallet,
-  } = await getInfo()
-  sendResponse(res, 200, "success", {
-    username,
-    owner,
-    nodeAddr,
-    relayUri,
-    registe,
-    registeRobot,
-    hasInitWallet,
-  })
+router.get("/info", async (_, res) => {
+  try {
+    const {
+      username,
+      owner,
+      nodeAddr,
+      relayUri,
+      registe,
+      registeRobot,
+      hasInitWallet,
+    } = await getInfo()
+    sendResponse(res, 200, "success", {
+      username,
+      owner,
+      nodeAddr,
+      relayUri,
+      registe,
+      registeRobot,
+      hasInitWallet,
+    })
+  }
+  catch (e) {
+    sendResponse(res, 500, e.message, null)
+  }
 })
 module.exports = router
