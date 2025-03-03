@@ -50,6 +50,7 @@ services:
       - ${LIT_DATA_PATH}/${LIT_NAME}/loop:/root/.loop
       - ${LIT_DATA_PATH}/${LIT_NAME}/tapd:/root/.tapd
       - ${TOR_PATH}:/root/.tor
+      - ./docker/torrc:/etc/tor/torrc
       - ${LIT_DATA_PATH}/${LIT_NAME}/lnd:/lnd
       - ${LIT_DATA_PATH}/${LIT_NAME}/tapd:/tapd
       - ${LIT_DATA_PATH}/${LIT_NAME}/wrapper:/wrapper
