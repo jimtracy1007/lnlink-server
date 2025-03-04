@@ -64,7 +64,7 @@ function jobCheckInvoice() {
       }
     }
     catch (error) {
-      logger.warn(`Job checkInvoice schedule error: ${error.message}`)
+      logger.warn(`Job checkInvoice schedule: ${error.message}`)
     }
   })
 }

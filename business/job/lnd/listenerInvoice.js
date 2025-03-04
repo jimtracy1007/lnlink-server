@@ -2,9 +2,11 @@ const {
   INVOICE_STATUS,
   ACCOUNT_TYPE,
   NWC_PERMISSIONS,
+  WALLET_STATE_CODE,
 } = require("@constants/index")
 const {
   getLightningService,
+  getWalletState,
 } = require("../../common/index")
 const {
   getBuyFlashAccountAsset,
@@ -92,14 +94,25 @@ async function createFlashAccountForUser(invoice) {
     logger.error(`Job listenerInvoice createFlashAccountForUser error:${e.message}`)
   }
 }
-async function listenerInvoice(taskControl) {
+let isInvoiceListener = false
+const CHECK_INTERVAL = 5 * 1000
+async function listenerInvoice() {
   try {
-    if (taskControl?.isRunningServerActiveTasks) {
-      logger.info(
-        `Job listenerInvoice at ${dayjs().format("YYYY-MM-DD HH:mm:ss")} `,
-      )
+    logger.info(
+      `Job listenerInvoice at ${dayjs().format("YYYY-MM-DD HH:mm:ss")} `,
+    )
+    if (!isInvoiceListener) {
+      // check state
+      const state = await getWalletState(false)
+      if (state !== WALLET_STATE_CODE.SERVER_ACTIVE) {
+        logger.warn(`Job listenerInvoice:${state},only active state can start listenerInvoice`)
+        await sleep(CHECK_INTERVAL)
+        return
+      }
+
       const lightningService = getLightningService()
       const invoiceStream = lightningService.subscribeInvoices({})
+      isInvoiceListener = true
       invoiceStream.on("data", async (invoice) => {
         const transactionType = "incoming"
         const updateParams = {
@@ -120,32 +133,25 @@ async function listenerInvoice(taskControl) {
         })
         await createFlashAccountForUser(invoice)
       })
-      // invoiceStream.on("status", async (status) => {
-      //   console.log("status--->:", status)
-      // })
       invoiceStream.on("end", async () => {
         await listenerInvoice()
       })
       invoiceStream.on("error", async (error) => {
         logger.error(`Job listenerInvoice error:${error.message}`)
-        await sleep(5000)
+        await sleep(CHECK_INTERVAL)
+        invoiceStream?.cancel()
+        isInvoiceListener = false
         await listenerInvoice()
       })
-      return {
-        clearUpListenerInvoice: () => {
-          invoiceStream.cancel()
-        },
-      }
     }
     else {
-      return {
-        clearUpListenerInvoice: () => {},
-      }
+      logger.warn("Job listenerInvoice skip reason: listenerInvoice already running.")
     }
   }
   catch (e) {
-    logger.error(`Job listenerInvoice error:${e.message},will retry after 5s`)
-    await sleep(5 * 1000)
+    logger.warn(`Job listenerInvoice:${e.message},will retry after 5s`)
+    await sleep(CHECK_INTERVAL)
+    isInvoiceListener = false
   }
 }
 module.exports = listenerInvoice

@@ -77,6 +77,4 @@ exec litd \
   --loop.server.host="${LOOP_SERVER}" \
   --loop.server.notls \
   \
-  --pool-mode=disable &
-
-  
+  --pool-mode=disable
