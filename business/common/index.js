@@ -55,6 +55,9 @@ function writeLNDConfig(lndConfig) {
 }
 function getWalletService() {
   const walletInstance = getWalletInstance()
+  if (!walletInstance) {
+    throw new Error("Wallet is not initialized yet.")
+  }
   const walletUnlockerService = walletInstance.getWalletUnlockerService()
   const walletStateService = walletInstance.getStateService()
   return { walletUnlockerService, walletStateService }

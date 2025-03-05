@@ -307,20 +307,17 @@ function lightningService(client) {
         }
       })
       call.on("status", (status) => {
-        // console.log("🚀 ~ status:", status)
         if (status.code === 0) {
           ret.code = 0
           ret.message = "success"
         }
       })
       call.on("error", (err) => {
-        // console.log("🚀 ~ err:", err.message)
         ret.code = err.code
         ret.message = err.message
         reject(err)
       })
       call.on("end", () => {
-        // console.log('end--->', 'close end--->')
         if (ret.code === 0) {
           resolve(ret.data)
         }

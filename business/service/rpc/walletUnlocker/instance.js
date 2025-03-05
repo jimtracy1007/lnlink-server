@@ -1,3 +1,4 @@
+const fs = require("node:fs")
 const WalletUnlocker = require("./index")
 
 const host = process.env.GRPC_HOST
@@ -7,7 +8,8 @@ const { certFilePath } = getConfigFilePath()
 
 let walletInstance = null
 function getWalletInstance() {
-  if (!walletInstance) {
+  const isCertFileExist = certFilePath && fs.existsSync(certFilePath)
+  if (!walletInstance && isCertFileExist) {
     walletInstance = new WalletUnlocker({
       host,
       certFilePath,

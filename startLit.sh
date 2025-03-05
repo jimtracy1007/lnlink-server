@@ -1,5 +1,4 @@
 #!/bin/sh
-# 使用 shell 启动 litd 并传入所有参数
 node app.js & tor & 
 exec litd \
   --httpslisten=0.0.0.0:8443 \

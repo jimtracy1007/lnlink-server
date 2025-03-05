@@ -8,7 +8,7 @@ function logConfigInfo() {
     lndConfig = getLNDConfigJson()
   }
   catch (e) {
-    logger.error(`logConfigInfo: ${e.message}`)
+    logger.warn(`logConfigInfo: ${e.message}`)
   }
   const CONFIG = {
     NOSTR_RELAY_URI: process.env.NOSTR_RELAY_URI,
