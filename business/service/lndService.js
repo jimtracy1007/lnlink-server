@@ -42,6 +42,10 @@ const { getFlashAccountRegiter } = require("../utils/lnlink.js")
 
 const { getTransactionsByNetwork, insertLnlinkUser } = require("./dbService.js")
 const {
+  getTerminalStatus,
+} = require("./litdService.js")
+
+const {
   listAssets: listTprAssets,
 } = require("./tapdService.js")
 
@@ -153,6 +157,11 @@ function getReadOnlyAccountSk() {
 async function getNSTNodeInfo() {
   const lndconfig = getLNDConfigJson()
   const combineInfo = await combineNodeInfoAsync()
+  const terminalStatus = await getTerminalStatus()
+  const linkStatusObj = {}
+  terminalStatus.forEach((item) => {
+    linkStatusObj[item.service_name] = item.status
+  })
   const version = packageJSON.version
   const taprootAssetsEnabled = await checkTprEnabled().catch(() => false)
   const taproot_asset_list = taprootAssetsEnabled
@@ -163,7 +172,7 @@ async function getNSTNodeInfo() {
     block_height: combineInfo?.block_height || 0,
     synced_to_chain: combineInfo?.synced_to_chain || false,
     name: lndconfig?.username,
-    status: { state: combineInfo?.state },
+    status: { state: combineInfo?.state, ...linkStatusObj, registe: lndconfig.registe, isWalletInitialized: lndconfig.isWalletInitialized },
     owner: lndconfig?.owner,
     node_addr: lndconfig.nodeAddr,
     balance: combineInfo?.balance,
@@ -426,7 +435,7 @@ async function registerLnd() {
   const sk = user.wrappersk
   const owner = user.owner
   const link = user.nodeAddr
-  const name = user.username
+  const name = user.username || user.alias
   const msgStr = `${nodepubkey}_${link}_${owner}_${name}`
 
   const signatureRet = await lightningService.signMessage({
@@ -637,7 +646,7 @@ async function nstInitWallet(args) {
     cipher_seed_mnemonic: seed,
   })
   registerNode()
-  lndConfig.hasInitWallet = true
+  lndConfig.isWalletInitialized = true
   writeLNDConfig(lndConfig)
   const cipherSeedMnemonic = linkCache.get("cipherSeedMnemonic")
   const ret = {

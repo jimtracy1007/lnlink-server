@@ -9,6 +9,8 @@ const {
   generateTestSendInvoice,
 } = require("../lightsparkService.js")
 
+const { startTerminal, getTerminalStatus, configTerminal } = require("../litdService.js")
+
 const {
   send,
   receive,
@@ -165,7 +167,7 @@ function lndProxy() {
         readonly: false,
       }
     }),
-    getnstinfo: async () => {
+    getinfo: async () => {
       return {
         method: getNSTNodeInfo,
         argNames: [],
@@ -381,6 +383,27 @@ function lndProxy() {
         method: generateTestSendInvoice,
         argNames: ["sats_amt"],
         readonly: true,
+      }
+    },
+    linkstatus: async () => {
+      return {
+        method: getTerminalStatus,
+        argNames: [],
+        readonly: true,
+      }
+    },
+    configlink: async () => {
+      return {
+        method: configTerminal,
+        argNames: [],
+        readonly: false,
+      }
+    },
+    startlink: async () => {
+      return {
+        method: startTerminal,
+        argNames: [],
+        readonly: false,
       }
     },
   }

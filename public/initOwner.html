@@ -26,37 +26,40 @@
             if (res.code == 200) {
 
                 if (res.data) {
-                    const { hasInitWallet, owner, registe, username } = res.data
-                    if (hasInitWallet) {
+                    const { isWalletInitialized, owner } = res.data
+                    if (owner) {
                         form.style.display = 'none'
 
-                        if (!registe) {
-                            document.getElementById('btn_registe').style.display = 'block'
-                        } else {
-                            document.getElementById('btn_registe').style.display = 'none';
-                        }
+                        // if (!registe) {
+                        //     document.getElementById('btn_registe').style.display = 'block'
+                        // } else {
+                        //     document.getElementById('btn_registe').style.display = 'none';
+                        // }
                     } else {
-                        document.getElementById('btn_registe').style.display = 'none';
-                        hasInitOwner = true
-                        form.style.display = 'block'
-                        form.style.marginTop = '40px'
-                        if (username) {
-                            document.getElementById('username').value = username
-                            document.getElementById('owner').value = owner
-                            document.getElementById('username').setAttribute('disabled', 'disabled')
-                            document.getElementById('owner').setAttribute('disabled', 'disabled')
-                            document.getElementById('btn_submit').innerText = 'initWallet'
-                        }
+                        //document.getElementById('btn_registe').style.display = 'none';
+                        // hasInitOwner = true
+                        // form.style.display = 'block'
+                        // form.style.marginTop = '40px'
+                        // if (owner) {
+                        //     // document.getElementById('username').value = username
+                        //     document.getElementById('owner').value = owner
+                        //     // document.getElementById('username').setAttribute('disabled', 'disabled')
+                        //     document.getElementById('owner').setAttribute('disabled', 'disabled')
+                        //     document.getElementById('btn_submit').innerText = 'initWallet'
+                        // }
                     }
 
                     list.innerHTML = ''
                     for (let key in res.data) {
-                        const li = ` <li class="list-group-item"><label style="font-weight:bold;padding-right:10px">${key}: </label><span>${res.data[key]}</span></li>`
+                        let li = ` <li class="list-group-item"><label style="font-weight:bold;padding-right:10px">${key}: </label><span>${res.data[key]}</span></li>`
+                        if (key === 'manageUrl') {
+                            li = ` <li class="list-group-item"><label style="font-weight:bold;padding-right:10px">${key}: </label><span><a href="${res.data[key]}" target="_blank">Click to manage</a></span></li>`
+                        }
                         list.innerHTML += li
                     }
                 }
             } else {
-                document.getElementById('btn_registe').style.display = 'none'
+                // document.getElementById('btn_registe').style.display = 'none'
             }
         }
         window.onload = async function () {
@@ -83,8 +86,8 @@
 
                 if (!hasInitOwner) {
                     const raw = JSON.stringify({
-                        "username": formData.get('username'),
-                        "password": formData.get('password'),
+                        // "username": formData.get('username'),
+                        // "password": formData.get('password'),
                         "owner": formData.get('owner')
                     });
 
@@ -95,12 +98,12 @@
                         redirect: "follow"
                     };
 
-                    fetch("/api/lnd/init", requestOptions)
+                    fetch("/api/lnd/initOwnerNostrAddr", requestOptions)
                         .then((response) => response.json())
                         .then((result) => {
                             console.log("🚀 ~ .then ~ result:", result)
                             if (result.code == 200) {
-                                submit_btn.removeAttribute('disabled');
+                                //submit_btn.removeAttribute('disabled');
                                 getInfo();
                             } else {
                                 submit_btn.removeAttribute('disabled');
@@ -110,7 +113,7 @@
                         .catch((error) => console.error(error))
                 } else {
                     // only initwallet
-                    const raw = JSON.stringify({
+                    /* const raw = JSON.stringify({
 
                         "password": formData.get('password'),
 
@@ -126,7 +129,7 @@
                     fetch("/api/lnd/initWallet", requestOptions)
                         .then((response) => response.json())
                         .then((result) => {
-                            console.log("🚀 ~ .then ~ result:", result)
+
                             if (result.code == 200) {
                                 submit_btn.removeAttribute('disabled');
                                 getInfo();
@@ -135,7 +138,7 @@
                                 alert(result.message)
                             }
                         })
-                        .catch((error) => console.error(error))
+                        .catch((error) => console.error(error)) */
                 }
 
 
@@ -143,7 +146,7 @@
 
         }
 
-        const registe = async function () {
+        /* const registe = async function () {
             const myHeaders = new Headers();
             myHeaders.append("Content-Type", "application/json");
             const requestOptions = {
@@ -166,7 +169,7 @@
             finally {
                 document.getElementById('btn_registe').removeAttribute('disabled');
             }
-        }
+        } */
 
 
     </script>
@@ -174,12 +177,12 @@
 
 <body>
     <div class="root">
-        <h1>Init wallet</h1>
+        <h1>Init Owner</h1>
         <ul class="list-group" id="info-list">
 
         </ul>
         <form class="needs-validation" novalidate id="initForm" autocomplete="off">
-            <div class="row mb-3">
+            <!-- <div class="row mb-3">
                 <label for="inputEmail3" class="col-sm-4 col-form-label">UserName</label>
                 <div class="col-sm-8">
                     <input type="text" id="username" class="form-control" name="username" required minlength="3">
@@ -202,7 +205,7 @@
                         Password min length is 8
                     </div>
                 </div>
-            </div>
+            </div> -->
             <div class="row mb-3">
                 <label for="inputEmail3" class="col-sm-4 col-form-label">owner</label>
                 <div class="col-sm-8">
@@ -218,10 +221,10 @@
 
         </form>
 
-        <div class="row mb-3  d-flex justify-content-center" style="margin-top:20px">
+        <!-- <div class="row mb-3  d-flex justify-content-center" style="margin-top:20px">
             <button type="button" id="btn_registe" onclick="registe()" id="btn_registe" class="btn btn-primary"
                 style="width:200px">Registe</button>
-        </div>
+        </div> -->
 
     </div>
 

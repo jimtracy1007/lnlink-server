@@ -18,6 +18,7 @@ services:
       NO_TLS: ${NO_TLS:-1}
       OFFICIAL_RELAY_URI: ${OFFICIAL_RELAY_URI:-wss://relay.lnfi.network}
       LNFI_NODE_API_BASE_URL: ${LNFI_NODE_API_BASE_URL}
+      LNFI_NODE_SITE_URL: ${LNFI_NODE_SITE_URL}
       UNISERVE_SERVER_HOST: ${UNISERVE_SERVER_HOST}
       ORACLE_SERVER_HOST: ${ORACLE_SERVER_HOST}
       FLASH_SITE_BASE_URI: ${FLASH_SITE_BASE_URI}
@@ -49,9 +50,9 @@ services:
       - ${LIT_DATA_PATH}/${LIT_NAME}/lnd:/root/.lnd
       - ${LIT_DATA_PATH}/${LIT_NAME}/loop:/root/.loop
       - ${LIT_DATA_PATH}/${LIT_NAME}/tapd:/root/.tapd
+      - ${LIT_DATA_PATH}/${LIT_NAME}/link:/root/.link
       - ${TOR_PATH}:/root/.tor
       - ./docker/torrc:/etc/tor/torrc
-      - ${LIT_DATA_PATH}/${LIT_NAME}/link:/root/.link
     expose:
       - "9735"
       - "8443"

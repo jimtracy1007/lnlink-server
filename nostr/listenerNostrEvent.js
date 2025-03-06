@@ -1,4 +1,3 @@
-const fs = require("node:fs")
 const dayjs = require("dayjs")
 const { nip19, nip04, getPublicKey } = require("nostr-tools")
 const { getLNDConfigJson } = require("../business/common/index.js")
@@ -14,7 +13,6 @@ const lndProxy = require("../business/service/proxy/lndProxy.js")
 const nwcProxy = require("../business/service/proxy/nwcProxy.js")
 const { executeWithRetry } = require("../business/utils/executeWithRetry.js")
 const {
-  getConfigFilePath,
   sleep,
 } = require("../business/utils/index.js")
 const { getFlashAccountRegiter } = require("../business/utils/lnlink.js")
@@ -387,26 +385,27 @@ async function intervalPing() {
     logger.error(`Nostr intervalPing error: ${e.message}`)
   }
 }
-
+let currentSubscription
 async function listenerNostrEvent() {
-  const { lndConfigFilePath } = getConfigFilePath()
+  const lndConfig = getLNDConfigJson()
   logger.info("listenerNostrEvent start")
-  if (!fs.existsSync(lndConfigFilePath)) {
-    logger.info(
-      `Nostr listenerNostrEvent: Listener link nostr event fail,${lndConfigFilePath} not found`,
-    )
+  if (!lndConfig.owner) {
     logger.info(`
-          Nostr listenerNostrEvent: click 'http://127.0.0.1:${process.env.PORT}' to init wallet if you have not init wallet.
+          Nostr listenerNostrEvent: click 'http://127.0.0.1:${process.env.PORT}/initOwner.html' to init wallet owner.
         `)
     return
   }
-  const lndConfig = getLNDConfigJson()
+  if (!lndConfig.isWalletInitialized) {
+    logger.info(`
+      Nostr listenerNostrEvent: click ${process.env.LNFI_NODE_SITE_URL}?owner=${lndConfig.owner}&npub=${lndConfig.nodeAddr} to init wallet.
+    `)
+  }
+
   await sendInfo(lndConfig.wrappersk).catch((e) => {
     logger.error(`Nostr listenerNostrEvent->sendInfo error: ${e.message}`)
   })
   const p = nip19.decode(lndConfig.nodeAddr).data
 
-  let currentSubscription
   const relayConnect = async () => {
     const eventHandler = async (event) => {
       if (event.kind === 4 || event.kind === 23194) {

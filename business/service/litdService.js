@@ -1,0 +1,203 @@
+const { spawn, exec } = require("node:child_process")
+const { writeLNDConfig, getLNDConfigJson } = require("@business/common")
+
+const services = {
+  litd: {
+    command: "litd",
+    args: null,
+    process: null,
+    restartAttempts: 0,
+
+  },
+  tor: { command: "tor", args: [], process: null },
+}
+function constructLitdArgs(includeTor = false) {
+  const {
+    LIT_NETWORK,
+    LIT_TLSEXTRADOMAIN,
+    LIT_NAME,
+    TAPD_TLSEXTRADOMAIN,
+    LIT_TLSEXTRAIP,
+    LND_EXTERNALIP,
+    NOSTR_NODE_NPUBKEY,
+    NOSTR_NODE_HOST,
+    BITCOIND_RPCHOST,
+    TOR_SOCKS,
+    TOR_CONTROL,
+    ORACLE_SERVER_HOST,
+    BITCOIND_RPCUSER,
+    BITCOIND_RPCPASS,
+    BITCOIND_ZMQBLOCK,
+    BITCOIND_ZMQRAWTX,
+    LOOP_SERVER,
+    TAPD_TLSEXTRAIP,
+  } = process.env
+  const { alias } = getLNDConfigJson()
+  const args = [
+    "--disableui",
+    `--network=${LIT_NETWORK}`,
+    `--tlsextradomain=${LIT_TLSEXTRADOMAIN}`,
+    `--tlsextradomain=${LIT_NAME}-litd-${LIT_NETWORK}`,
+    `--tlsextradomain=${TAPD_TLSEXTRADOMAIN}`,
+    `--tlsextraip=${LIT_TLSEXTRAIP}`,
+    "--tlsextraip=127.0.0.1",
+    "--lnd-mode=integrated",
+    "--lnd.bitcoin.active",
+    `--lnd.bitcoin.${LIT_NETWORK}`,
+    "--lnd.bitcoin.node=bitcoind",
+    `--lnd.alias=${alias}`,
+    `--lnd.tlsextradomain=${LIT_TLSEXTRADOMAIN}`,
+    `--lnd.tlsextradomain=${LIT_NAME}-litd-${LIT_NETWORK}`,
+    `--lnd.tlsextradomain=${TAPD_TLSEXTRADOMAIN}`,
+    "--lnd.tlsextradomain=localhost",
+    `--lnd.tlsextraip=${LIT_TLSEXTRAIP}`,
+    "--lnd.tlsextraip=127.0.0.1",
+    `--lnd.externalip=${LND_EXTERNALIP}`,
+    "--lnd.rpclisten=0.0.0.0:10009",
+    "--lnd.listen=0.0.0.0:9735",
+    "--lnd.debuglevel=debug",
+    "--lnd.rpcmiddleware.enable",
+    "--lnd.protocol.wumbo-channels",
+    "--lnd.maxpendingchannels=10",
+    "--lnd.protocol.option-scid-alias",
+    "--lnd.protocol.zero-conf",
+    "--lnd.protocol.simple-taproot-chans",
+    "--lnd.protocol.simple-taproot-overlay-chans",
+    "--lnd.protocol.custom-message=17",
+    "--lnd.allow-circular-route",
+    "--lnd.accept-keysend",
+    `--lnd.addpeer=${NOSTR_NODE_NPUBKEY}@${NOSTR_NODE_HOST}`,
+    `--lnd.bitcoind.rpchost=${BITCOIND_RPCHOST}`,
+    `--lnd.bitcoind.rpcuser=${BITCOIND_RPCUSER}`,
+    `--lnd.bitcoind.rpcpass=${BITCOIND_RPCPASS}`,
+    `--lnd.bitcoind.zmqpubrawblock=${BITCOIND_ZMQBLOCK}`,
+    `--lnd.bitcoind.zmqpubrawtx=${BITCOIND_ZMQRAWTX}`,
+    "--autopilot.disable",
+
+    "--taproot-assets-mode=integrated",
+    `--taproot-assets.tlsextradomain=${TAPD_TLSEXTRADOMAIN}`,
+    `--taproot-assets.tlsextraip=${TAPD_TLSEXTRAIP}`,
+    "--taproot-assets.tlsextraip=127.0.0.1",
+    "--taproot-assets.universe.public-access=r",
+    "--taproot-assets.universe.sync-all-assets",
+    "--taproot-assets.allow-public-uni-proof-courier",
+    "--taproot-assets.allow-public-stats",
+    `--taproot-assets.experimental.rfq.priceoracleaddress=rfqrpc://${ORACLE_SERVER_HOST}`,
+    "--faraday-mode=disable",
+    "--faraday.min_monitored=24h",
+    "--faraday.connect_bitcoin",
+    `--faraday.bitcoin.host=${BITCOIND_RPCHOST}`,
+    `--faraday.bitcoin.user=${BITCOIND_RPCUSER}`,
+    `--faraday.bitcoin.password=${BITCOIND_RPCPASS}`,
+    "--faraday.debuglevel=info",
+    "--loop-mode=disable",
+    `--loop.network=${LIT_NETWORK}`,
+    "--loop.tlsautorefresh",
+    `--loop.server.host=${LOOP_SERVER}`,
+    "--loop.server.notls",
+    "--pool-mode=disable",
+  ]
+  if (includeTor) {
+    if (!TOR_SOCKS || !TOR_CONTROL) {
+      throw new Error("TOR_SOCKS and TOR_CONTROL must be set")
+    }
+    args.push(...["--lnd.tor.active", "--lnd.tor.v3", "--lnd.tor.skip-proxy-for-clearnet-targets", "--lnd.tor.dns=nodes.lightning.directory", `--lnd.tor.socks=${TOR_SOCKS}`, `--lnd.tor.control=${TOR_CONTROL}`])
+    return args
+  }
+  return args
+}
+function checkProcess(name) {
+  return new Promise((resolve, reject) => {
+    if (!services[name]) {
+      return reject(new Error(`${name} does not exist.`))
+    }
+    exec(`pgrep -f '${services[name].command}'`, (_err, stdout) => {
+      resolve(stdout.trim() ? "Running" : "Stopped")
+    })
+  })
+}
+function getTerminalStatus() {
+  return Promise.all(
+    Object.keys(services).map(async (name) => {
+      const state = await checkProcess(name)
+      console.log(`${name}: ${state}`)
+      return { service_name: name, status: state }
+    }),
+  )
+}
+
+function startService(name) {
+  return new Promise((resolve, reject) => {
+    if (!services[name]) {
+      return reject(new Error(`${name}  does not exist.`))
+    }
+    // if (services[name].process) {
+    //   return reject(new Error(`${name} is already running.`))
+    // }
+    if (name === "litd") {
+      const proc = spawn(services[name].command, services[name].args, {
+        stdio: "pipe",
+      })
+      services[name].process = proc
+      proc.stdout.on("data", (data) => {
+        const output = data.toString().replace(/\n+/g, "\n").trim()
+        if (output) {
+          console.log(`[litd] ${output}`)
+        }
+        if (output.includes("Lightning Terminal (LiT) by Lightning Labs")) {
+          console.log("litd is ready")
+          resolve(true)
+        }
+      })
+    }
+    else if (name === "tor") {
+      const proc = spawn(services[name].command, services[name].args, {
+        stdio: "pipe",
+      })
+      services[name].process = proc
+      proc.stdout.on("data", (data) => {
+        const output = data.toString().replace(/\n+/g, "\n").trim()
+        if (output) {
+          console.log(`[tor] ${output}`)
+        }
+        if (output.includes("100%")) {
+          console.log("[tor] is ready")
+          resolve(true)
+        }
+      })
+    }
+  })
+}
+async function startTerminal(includeTor = false) {
+  const startStatus = await getTerminalStatus()
+  const litdStatus = startStatus.find(item => item.service_name === "litd")
+  const torStatus = startStatus.find(item => item.service_name === "tor")
+
+  services.litd.args = constructLitdArgs(includeTor)
+  if (torStatus?.status === "Stopped") {
+    await startService("tor")
+  }
+  if (litdStatus?.status === "Stopped") {
+    await startService("litd")
+  }
+  const endStatus = await getTerminalStatus()
+  return endStatus
+}
+async function configTerminal(config = {}) {
+  if (Object.keys(config).length === 0) {
+    throw new Error("config is empty")
+  }
+  // TODO 还又其它节点设置,比如是否启动Tor,是否配置对外ip等等
+  const { alias, officialAddr } = config
+  /* const litdConfig = {
+
+  } */
+  writeLNDConfig({ alias, officialAddr })
+  const startRet = await startTerminal(true)
+  return startRet
+}
+module.exports = {
+  startTerminal,
+  getTerminalStatus,
+  configTerminal,
+}

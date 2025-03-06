@@ -53,7 +53,7 @@ function jobSendAtMessage() {
       }
     }
     catch (error) {
-      logger.error(`Job sendAtMessage schedule error: ${error.message}`)
+      logger.warn(`Job sendAtMessage schedule: ${error.message}`)
     }
   })
 }

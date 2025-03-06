@@ -9,10 +9,8 @@ const { listenerNostrEvent } = require("@nostr/listenerNostrEvent")
 const { setProfile } = require("@nostr/nostrPool.js")
 
 const { nip19, getPublicKey, generatePrivateKey } = require("nostr-tools")
-const {
-  registerNode,
-  nstInitWallet,
-} = require("../lndService.js")
+const { getTerminalStatus } = require("../litdService.js")
+const { registerNode, nstInitWallet } = require("../lndService.js")
 
 async function init(username, password, owner, officialAddr) {
   const passwordToStr = password?.toString()
@@ -48,14 +46,14 @@ async function init(username, password, owner, officialAddr) {
       officialAddr: registeRobotAddr,
       registe: false,
     }
-    data.hasInitWallet = false
+    data.isWalletInitialized = false
 
     writeLNDConfig(data)
 
     await nstInitWallet({
       origin_password: passwordToStr,
     })
-    data.hasInitWallet = true
+    data.isWalletInitialized = true
 
     writeLNDConfig(data)
 
@@ -73,7 +71,7 @@ async function init(username, password, owner, officialAddr) {
       nodeAddr: pubkey,
       relayUri: process.env.NOSTR_RELAY_URI,
       registe: false,
-      hasInitWallet: true,
+      isWalletInitialized: true,
     }
     return ret
   }
@@ -110,7 +108,7 @@ async function initOwner(username, owner, officialAddr, nodeType, miningRate) {
     relayUri: process.env.NOSTR_RELAY_URI,
     officialAddr: registeRobotAddr,
     registe: false,
-    hasInitWallet: false,
+    isWalletInitialized: false,
     nodeType,
     miningRate,
   }
@@ -122,7 +120,7 @@ async function initOwner(username, owner, officialAddr, nodeType, miningRate) {
     relayUri: process.env.NOSTR_RELAY_URI,
     officialAddr: registeRobotAddr,
     registe: false,
-    hasInitWallet: false,
+    isWalletInitialized: false,
     nodeType,
     miningRate,
   }
@@ -130,10 +128,35 @@ async function initOwner(username, owner, officialAddr, nodeType, miningRate) {
   return ret
 }
 
+async function initOwnerNostrAddr(owner) {
+  if (!owner) {
+    throw new Error(`ownerNostrAddr is null`)
+  }
+  if (!/^npub[a-z0-9]{59,}$/.test(owner)) {
+    throw new Error("owner nostr address format error")
+  }
+  const sk = generatePrivateKey()
+  const pubkey = nip19.npubEncode(getPublicKey(sk))
+  const data = {
+    owner,
+    wrappersk: sk,
+    nodeAddr: pubkey,
+    relayUri: process.env.NOSTR_RELAY_URI,
+    registe: false,
+    isWalletInitialized: false,
+  }
+  writeLNDConfig(data)
+  const ret = getLNDConfigJson()
+  if (ret.owner) {
+    listenerNostrEvent()
+  }
+  return ret
+}
+
 async function initWallet(password) {
   await nstInitWallet({ origin_password: password })
   const lndConfig = getLNDConfigJson()
-  lndConfig.hasInitWallet = true
+  lndConfig.isWalletInitialized = true
   writeLNDConfig(lndConfig)
 }
 
@@ -152,8 +175,11 @@ async function getInfo() {
     relayUri,
     registe,
     registeRobot,
-    hasInitWallet,
+    isWalletInitialized,
   } = lndConfig
+
+  const retTerminalStatus = await getTerminalStatus()
+
   return {
     username,
     owner,
@@ -161,7 +187,8 @@ async function getInfo() {
     relayUri,
     registe,
     registeRobot,
-    hasInitWallet,
+    isWalletInitialized,
+    linkStatus: retTerminalStatus,
   }
 }
 
@@ -184,4 +211,5 @@ module.exports = {
   initWallet,
   getInfo,
   register,
+  initOwnerNostrAddr,
 }

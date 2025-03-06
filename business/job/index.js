@@ -7,16 +7,20 @@ const listenerInvoice = require("./lnd/listenerInvoice")
 const listenerLndState = require("./lnd/listenerLndState")
 const jobRegister = require("./register")
 const jobSendAtMessage = require("./sendAtMsg")
+const startLitd = require("./startLitd")
 
-function startJobs() {
-  listenerLndState()
-  listenerBakeTaprootEvent()
-  listenerBakeLoopEvent()
-  listenerInvoice()
-  jobCheckInvoice()
-  jobAddFederationJob()
-  jobConnectPeer()
-  jobRegister()
-  jobSendAtMessage()
+async function startJobs() {
+  const isStart = await startLitd()
+  if (isStart) {
+    listenerLndState()
+    listenerBakeTaprootEvent()
+    listenerBakeLoopEvent()
+    listenerInvoice()
+    jobCheckInvoice()
+    jobAddFederationJob()
+    jobConnectPeer()
+    jobRegister()
+    jobSendAtMessage()
+  }
 }
 module.exports = startJobs

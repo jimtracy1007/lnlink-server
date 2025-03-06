@@ -69,7 +69,7 @@ function executeAddFederationJob() {
       }
     }
     catch (error) {
-      logger.warn(`Job addFederationServer schedule error: ${error.message}`)
+      logger.warn(`Job addFederationServer schedule: ${error.message}`)
     }
   })
 }

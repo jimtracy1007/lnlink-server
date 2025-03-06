@@ -18,7 +18,7 @@ const linkCache = require("../utils/linkCache.js")
 function getLNDConfigJson() {
   const { lndConfigFilePath } = getConfigFilePath()
   if (!fs.existsSync(lndConfigFilePath)) {
-    throw new Error("Link is not initialized yet")
+    return {}
   }
   if (linkCache.get("lndConfig")) {
     return linkCache.get("lndConfig")
@@ -35,23 +35,30 @@ function getLNDConfigJson() {
 }
 
 function writeLNDConfig(lndConfig) {
-  const cloneLndConfig = { ...lndConfig }
+  let combinLndConfig = { ...lndConfig }
   const { lndConfigFilePath } = getConfigFilePath()
-  const { wrappersk } = cloneLndConfig
+  if (fs.existsSync(lndConfigFilePath)) {
+    const oldConfig = getLNDConfigJson()
+    combinLndConfig = {
+      ...oldConfig,
+      ...combinLndConfig,
+    }
+  }
+  const { wrappersk } = combinLndConfig
   if (wrappersk) {
     if (isHex(wrappersk)) {
-      linkCache.set("lndConfig", cloneLndConfig)
-      cloneLndConfig.wrappersk = encryptWrapperSK(wrappersk)
+      linkCache.set("lndConfig", combinLndConfig)
+      combinLndConfig.wrappersk = encryptWrapperSK(wrappersk)
     }
     else {
-      cloneLndConfig.wrappersk = wrappersk
+      combinLndConfig.wrappersk = wrappersk
       linkCache.set("lndConfig", {
-        ...cloneLndConfig,
+        ...combinLndConfig,
         wrappersk: decyptWrapperSK(wrappersk),
       })
     }
   }
-  fs.writeFileSync(lndConfigFilePath, JSON.stringify(cloneLndConfig, null, 2))
+  fs.writeFileSync(lndConfigFilePath, JSON.stringify(combinLndConfig, null, 2))
 }
 function getWalletService() {
   const walletInstance = getWalletInstance()
@@ -234,6 +241,10 @@ async function isTapdInitialized() {
   }
   return state === WALLET_STATE_CODE.SERVER_ACTIVE && taprootMacaroon && originTaprootMacaroonPath
 }
+function isExistLitd() {
+  const { certFilePath } = getConfigFilePath()
+  return fs.existsSync(certFilePath)
+}
 async function getOpenedChannelList() {
   const lightningService = getLightningService()
   const channelListRet = await lightningService.listChannels({})
@@ -291,4 +302,5 @@ module.exports = {
   isLndRPCActive,
   isTapdInitialized,
   getOpenedChannelList,
+  isExistLitd,
 }

@@ -19,7 +19,7 @@ function jobRegister() {
       }
     }
     catch (error) {
-      logger.warn(`Job registerLnd schedule error: ${error.message}`)
+      logger.warn(`Job registerLnd schedule: ${error.message}`)
     }
   })
 }

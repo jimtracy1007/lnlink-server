@@ -152,6 +152,7 @@ async function listenerInvoice() {
     logger.warn(`Job listenerInvoice:${e.message},will retry after 5s`)
     await sleep(CHECK_INTERVAL)
     isInvoiceListener = false
+    listenerInvoice()
   }
 }
 module.exports = listenerInvoice
