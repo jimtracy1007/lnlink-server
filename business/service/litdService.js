@@ -131,9 +131,6 @@ function startService(name) {
     if (!services[name]) {
       return reject(new Error(`${name}  does not exist.`))
     }
-    // if (services[name].process) {
-    //   return reject(new Error(`${name} is already running.`))
-    // }
     if (name === "litd") {
       const proc = spawn(services[name].command, services[name].args, {
         stdio: "pipe",
@@ -168,13 +165,99 @@ function startService(name) {
     }
   })
 }
+function stopService(name) {
+  return new Promise((resolve, reject) => {
+    if (!services[name]) {
+      return reject(new Error(`${name} does not exist`))
+    }
+
+    const killProcess = (process, timeout = 10000) => {
+      return new Promise((resolve) => {
+        process.kill("SIGTERM")
+
+        process.on("exit", (code) => {
+          console.log(`${name} exited with code ${code}`)
+          services[name].process = null
+          resolve(true)
+        })
+
+        setTimeout(() => {
+          if (services[name].process) {
+            console.log(`${name} did not exit in time, forcing shutdown...`)
+            services[name].process.kill("SIGKILL")
+            services[name].process = null
+            resolve(true)
+          }
+        }, timeout)
+      })
+    }
+
+    const findAndKillProcess = (command) => {
+      return new Promise((resolve, reject) => {
+        exec(`pgrep -f '${command}'`, (err, stdout) => {
+          if (err) {
+            console.error(`Failed to find ${name} process: ${err.message}`)
+            return reject(new Error(`Failed to find ${name} process`))
+          }
+
+          const pids = stdout.trim().split("\n").filter(Boolean)
+          if (pids.length === 0) {
+            return resolve(false)
+          }
+
+          Promise.all(
+            pids.map(
+              pid =>
+                new Promise((res) => {
+                  exec(`kill -15 ${pid}`, (err) => {
+                    if (err) {
+                      console.error(`Failed to stop ${name}: ${err.message}`)
+                    }
+                    else {
+                      console.log(`${name} process ${pid} stopped`)
+                    }
+                    res(true)
+                  })
+                }),
+            ),
+          ).then(() => resolve(true))
+        })
+      })
+    }
+
+    if (name === "litd") {
+      exec(`lncli --network=${process.env.LIT_NETWORK} stop`, async (err, stdout) => {
+        if (!err) {
+          console.log(`${name} stopped gracefully: ${stdout}`)
+          return resolve(true)
+        }
+
+        if (services[name].process) {
+          console.log(`Closing ${name}...`)
+          return resolve(await killProcess(services[name].process))
+        }
+        else {
+          return resolve(await findAndKillProcess(services[name].command))
+        }
+      })
+    }
+    else if (name === "tor") {
+      if (services[name].process) {
+        return resolve(killProcess(services[name].process, 5000))
+      }
+      else {
+        return resolve(findAndKillProcess(services[name].command, 5000))
+      }
+    }
+  })
+}
 async function startTerminal(includeTor = false) {
   const startStatus = await getTerminalStatus()
   const litdStatus = startStatus.find(item => item.service_name === "litd")
   const torStatus = startStatus.find(item => item.service_name === "tor")
 
   services.litd.args = constructLitdArgs(includeTor)
-  if (torStatus?.status === "Stopped") {
+  if (torStatus?.status === "Stopped" && includeTor) {
     await startService("tor")
   }
   if (litdStatus?.status === "Stopped") {
@@ -200,4 +283,5 @@ module.exports = {
   startTerminal,
   getTerminalStatus,
   configTerminal,
+  stopService,
 }
