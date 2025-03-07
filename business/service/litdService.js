@@ -22,8 +22,6 @@ function constructLitdArgs(includeTor = false) {
     NOSTR_NODE_NPUBKEY,
     NOSTR_NODE_HOST,
     BITCOIND_RPCHOST,
-    TOR_SOCKS,
-    TOR_CONTROL,
     ORACLE_SERVER_HOST,
     BITCOIND_RPCUSER,
     BITCOIND_RPCPASS,
@@ -32,7 +30,13 @@ function constructLitdArgs(includeTor = false) {
     LOOP_SERVER,
     TAPD_TLSEXTRAIP,
   } = process.env
+
   const { alias } = getLNDConfigJson()
+  const TOR_CONFIG = {
+    TOR_SOCKS: "127.0.0.1:9050",
+    TOR_CONTROL: "127.0.0.1:9051",
+  }
+  const { TOR_SOCKS, TOR_CONTROL } = TOR_CONFIG
   const args = [
     "--disableui",
     `--network=${LIT_NETWORK}`,
@@ -45,7 +49,7 @@ function constructLitdArgs(includeTor = false) {
     "--lnd.bitcoin.active",
     `--lnd.bitcoin.${LIT_NETWORK}`,
     "--lnd.bitcoin.node=bitcoind",
-    `--lnd.alias=${alias}`,
+    `--lnd.alias=${alias || "lnlink"}`,
     `--lnd.tlsextradomain=${LIT_TLSEXTRADOMAIN}`,
     `--lnd.tlsextradomain=${LIT_NAME}-litd-${LIT_NETWORK}`,
     `--lnd.tlsextradomain=${TAPD_TLSEXTRADOMAIN}`,
@@ -98,9 +102,6 @@ function constructLitdArgs(includeTor = false) {
     "--pool-mode=disable",
   ]
   if (includeTor) {
-    if (!TOR_SOCKS || !TOR_CONTROL) {
-      throw new Error("TOR_SOCKS and TOR_CONTROL must be set")
-    }
     args.push(...["--lnd.tor.active", "--lnd.tor.v3", "--lnd.tor.skip-proxy-for-clearnet-targets", "--lnd.tor.dns=nodes.lightning.directory", `--lnd.tor.socks=${TOR_SOCKS}`, `--lnd.tor.control=${TOR_CONTROL}`])
     return args
   }
