@@ -14,12 +14,12 @@ async function getAgents() {
   return ret.data
 }
 
-async function sendMsgToAgent(text) {
+async function sendMsgToAgent({ message }) {
   const { agents } = await getAgents()
   const linkAgent = agents.find(agent => agent.name === "link-eliza")
 
   const formData = new FormData()
-  formData.append("text", text)
+  formData.append("text", message)
   formData.append("user", "user")
 
   const ret = await instance.post(

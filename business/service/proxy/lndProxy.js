@@ -406,6 +406,13 @@ function lndProxy() {
         readonly: false,
       }
     },
+    // aiassistant: async () => {
+    //   return {
+    //     method: ,
+    //     argNames: ["query"],
+    //     readonly: true,
+    //   }
+    // },
   }
 }
 module.exports = lndProxy

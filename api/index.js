@@ -119,7 +119,7 @@ router.get("/info", async (_, res) => {
 router.post("/ai", async (req, res) => {
   const { prompt } = req?.body
   try {
-    const ret = await sendMsgToAgent(prompt)
+    const ret = await sendMsgToAgent({ message: prompt })
     console.log("🚀 ~ router.post ~ ret:", ret)
     sendResponse(res, 200, "success", ret)
   }
