@@ -1,0 +1,39 @@
+const axios = require("axios")
+const FormData = require("form-data")
+
+const instance = axios.create({
+  baseURL: process.env.AI_BASE_URL,
+  timeout: 30_000,
+  headers: {
+    "Content-Type": "multipart/form-data",
+  },
+})
+
+async function getAgents() {
+  const ret = await instance.get("/agents")
+  return ret.data
+}
+
+async function sendMsgToAgent(text) {
+  const { agents } = await getAgents()
+  const linkAgent = agents.find(agent => agent.name === "link-eliza")
+
+  const formData = new FormData()
+  formData.append("text", text)
+  formData.append("user", "user")
+
+  const ret = await instance.post(
+    `/${linkAgent.id}/message`,
+    formData,
+    {
+      headers: {
+        ...formData.getHeaders(),
+      },
+    },
+  )
+  return ret.data
+}
+
+module.exports = {
+  sendMsgToAgent,
+}

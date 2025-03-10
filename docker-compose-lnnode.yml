@@ -36,6 +36,7 @@ services:
       BITCOIND_ZMQBLOCK: ${BITCOIND_ZMQBLOCK}
       BITCOIND_ZMQRAWTX: ${BITCOIND_ZMQRAWTX}
       LOOP_SERVER: ${LOOP_SERVER}
+      AI_BASE_URL: ${AI_BASE_URL}
       
     container_name: ${LIT_NAME}-litd-${LIT_NETWORK}
     hostname: ${LIT_NAME}-litd-${LIT_NETWORK}
