@@ -1,6 +1,7 @@
 const axios = require("axios")
 const FormData = require("form-data")
 
+console.log("process.env.AI_BASE_URL", process.env.AI_BASE_URL)
 const instance = axios.create({
   baseURL: process.env.AI_BASE_URL,
   timeout: 30_000,
