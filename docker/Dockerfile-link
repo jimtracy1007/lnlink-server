@@ -1,0 +1,11 @@
+FROM node:lts-alpine3.19
+
+WORKDIR /src
+COPY ../package.json ../yarn.lock ./
+
+RUN yarn install --frozen-lockfile
+
+COPY ../ ./
+RUN ls -a
+
+CMD ["node","./app.js"]

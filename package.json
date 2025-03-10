@@ -1,10 +1,21 @@
 {
-  "name": "lnd-nostr-wrapper",
-  "version": "2.0.0",
+  "name": "lnd-nostr-link",
+  "version": "3.0.0",
   "private": true,
   "scripts": {
-    "start:local": "dotenv -e .env.local nodemon ./bin/www",
-    "start:dev": "dotenv -e .env.local.dev nodemon ./bin/www"
+    "start:local": "dotenv -e .env.local nodemon ./app.js",
+    "start:dev": "dotenv -e .env.local.dev nodemon ./app.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "lint:staged": "lint-staged",
+    "preinstall": "npx husky"
+  },
+  "_moduleAliases": {
+    "@api": "api",
+    "@constants": "constants",
+    "@business": "business",
+    "@nostr": "nostr",
+    "@package.json": "package.json"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.10.8",
@@ -32,17 +43,36 @@
     "jest": "^29.6.2",
     "log4js": "^6.9.1",
     "long": "^5.2.3",
+    "module-alias": "^2.2.3",
     "morgan": "~1.9.1",
     "node-cache": "^5.1.2",
+    "node-cron": "^3.0.3",
     "nostr-tools": "1.17.0",
     "pug": "^2.0.4",
     "request": "^2.88.2",
     "sqlite": "^5.1.1",
     "sqlite3": "^5.1.7",
     "tiny-secp256k1": "^2.2.3",
+    "typescript": "^5.7.3",
     "ws": "^8.18.0"
   },
+  "lint-staged": {
+    "*.ts": [
+      "eslint --fix",
+      "git add"
+    ],
+    "*.js": [
+      "eslint --fix",
+      "git add"
+    ]
+  },
   "devDependencies": {
+    "@antfu/eslint-config": "^4.3.0",
+    "@commitlint/cli": "^19.7.1",
+    "@commitlint/config-conventional": "^19.7.1",
+    "eslint": "^9.20.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.4.3",
     "nodemon": "^3.0.3",
     "protobufjs": "^7.2.5"
   },
