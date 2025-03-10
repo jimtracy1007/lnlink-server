@@ -11,12 +11,16 @@ const instance = axios.create({
 
 async function getAgents() {
   const ret = await instance.get("/agents")
+  console.log("🚀 ~ getAgents ~ ret:", ret)
+
   return ret.data
 }
 
 async function sendMsgToAgent({ message }) {
   const { agents } = await getAgents()
+
   const linkAgent = agents.find(agent => agent.name === "link-eliza")
+  console.log("🚀 ~ sendMsgToAgent ~ linkAgent:", linkAgent)
 
   const formData = new FormData()
   formData.append("text", message)
@@ -31,6 +35,7 @@ async function sendMsgToAgent({ message }) {
       },
     },
   )
+  console.log("🚀 ~ sendMsgToAgent ~ ret:", ret)
   return ret.data
 }
 

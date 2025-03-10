@@ -124,6 +124,7 @@ router.post("/ai", async (req, res) => {
     sendResponse(res, 200, "success", ret)
   }
   catch (e) {
+    console.log("🚀 ~ router.post ~ e:", e.message)
     sendResponse(res, 500, e.message, null)
   }
 })
