@@ -35,97 +35,42 @@ const { verifyMessage } = require("ethers")
 
 const { getReadOnlyAccountSk } = require("../business/service/lndService.js")
 
-async function getReplyByMessage(message, subFrom, eventId) {
-  const lndProxies = lndProxy()
-  const lnlinkUser = await getLnlinkUser({
-    pubkey: subFrom,
-    include_expired: true,
-  })
-  if (message === "show command list") {
-    const allCommandList = Object.keys(lndProxies).map(item => `lnd ${item}`)
-    return `command list: ${allCommandList.join(",")}`
-  }
-  const reg = /^lnd\s[a-zA-Z]+(?:\s--\w+\s+\S+)*/
-  if (!reg.test(message)) {
-    return "command format error, Example: lnd getinfo or lnd getinfo --parmasA paramsAalue"
-  }
-  const messageArr = message.replace(/\s+/g, " ").split(" ")
-  const methodName = messageArr[1]
-
-  if (!lndProxies[methodName]) {
-    return "no command"
-  }
-  const readOnlyAccount = getPublicKey(getReadOnlyAccountSk())
-
-  const paramsObj = messageArr.slice(2).reduce((acc, cur, index, arr) => {
-    if (cur.startsWith("--")) {
-      const paramName = cur.replace("--", "")
-
-      const nextParamIndex = arr.findIndex((item, i) => i > index && item.startsWith("--"))
-      const endIndex = nextParamIndex === -1 ? arr.length : nextParamIndex
-
-      let value = arr.slice(index + 1, endIndex).join(" ")
-
-      if (value === "false") {
-        value = false
-      }
-      else if (value === "true") {
-        value = true
-      }
-      else if (
-        !value.toString().startsWith("0x")
-        && !Number.isNaN(Number(value))
-        && value !== SATS_ID
-      ) {
-        value = Number(value)
-      }
-      else if (value.includes("[") && value.includes("]")) {
-        try {
-          value = JSON.parse(value)
-        }
-        catch (e) {
-          logger.warn(`Params ${value} error: ${e.message}`)
-        }
-      }
-      acc[paramName] = value
-    }
-    return acc
-  }, {})
-
-  let proxy = null
+async function parseAndExecute(message, subFrom, eventId) {
   try {
-    proxy = await lndProxies[methodName]()
+    const lndProxies = lndProxy()
+    const readOnlyAccount = getPublicKey(getReadOnlyAccountSk())
+
+    const lnlinkUser = await getLnlinkUser({
+      pubkey: subFrom,
+      include_expired: true,
+    })
+
+    const regJSON = /^[^{}[\]]*$/
+
+    if (regJSON.test(message)) {
+      const obj = JSON.parse(message)
+      if (obj.method) {
+        const { method, params } = obj
+        const callParams = { ...params, event_id: eventId, lnlinkUser }
+        if (!lndProxies[method]) {
+          throw new Error("Method not supported")
+        }
+        else {
+          const proxy = lndProxies[method]()
+          if (subFrom === readOnlyAccount) {
+            if (!proxy.readonly) {
+              throw new Error("no permission")
+            }
+          }
+          const ret = await proxy.method(callParams)
+          return JSON.stringify({ code: 0, data: ret, msg: "success" })
+        }
+      }
+    }
   }
   catch (e) {
-    return e.message
+    return JSON.stringify({ code: 500, data: null, msg: e.message })
   }
-
-  if (!proxy) {
-    return "no command"
-  }
-  if (subFrom === readOnlyAccount) {
-    if (!proxy.readonly) {
-      return "no permission"
-    }
-  }
-  if (proxy.argNames.length > 0 && !Object.keys(paramsObj).length) {
-    const argNames = proxy.argNames
-    const argStr = argNames.reduce((acc, cur) => {
-      return `${acc} --${cur} ${cur}Value`
-    }, "")
-    return `Missing parameters, Example: ${methodName} ${argStr}`
-  }
-  let error = null
-  const callParams = { ...paramsObj, event_id: eventId, lnlinkUser }
-
-  const callRet = await proxy.method(callParams).catch((e) => {
-    logger.error(`Nostr proxy error: ${e.message}`)
-    error = e.message
-  })
-  if (error) {
-    return JSON.stringify({ code: 500, data: null, msg: error })
-  }
-  return JSON.stringify({ code: 0, data: callRet, msg: "success" }, null, 2)
 }
 
 async function sendInfo(sk) {
@@ -298,7 +243,8 @@ async function parseEvent(event, sk) {
       }
       const replayTo = replayProxyAddr || subFrom
       const content = decryptContent
-      const retMsg = await getReplyByMessage(content, subFrom, event.eventId)
+
+      const retMsg = await parseAndExecute(content, subFrom, event.eventId)
       if (retMsg) {
         const replayEvent = await execSendMessage({
           message: retMsg,
