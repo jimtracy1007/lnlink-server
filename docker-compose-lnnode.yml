@@ -5,6 +5,8 @@ services:
     build:
       dockerfile: ./Dockerfile
     environment:
+      NO_PROXY: "localhost,127.0.0.1"
+
       SERVICENAME: ${LIT_NAME:-lightning}
       GRPC_HOST: ${GRPC_HOST:-${LIT_NAME}-litd-${LIT_NETWORK}:10009}
       CERT_FILE_PATH: ${CERT_FILE_PATH:-/root/.lnd/tls.cert}

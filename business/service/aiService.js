@@ -4,7 +4,7 @@ const FormData = require("form-data")
 console.log("process.env.AI_BASE_URL", process.env.AI_BASE_URL)
 const instance = axios.create({
   baseURL: process.env.AI_BASE_URL,
-  timeout: 30_000,
+  timeout: 60_000 * 2,
   headers: {
     "Content-Type": "multipart/form-data",
   },

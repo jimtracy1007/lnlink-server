@@ -58,12 +58,18 @@ async function getReplyByMessage(message, subFrom, eventId) {
   const readOnlyAccount = getPublicKey(getReadOnlyAccountSk())
 
   const paramsObj = messageArr.slice(2).reduce((acc, cur, index, arr) => {
-    if (index % 2 === 0) {
-      let value = arr[index + 1]
+    if (cur.startsWith("--")) {
+      const paramName = cur.replace("--", "")
+
+      const nextParamIndex = arr.findIndex((item, i) => i > index && item.startsWith("--"))
+      const endIndex = nextParamIndex === -1 ? arr.length : nextParamIndex
+
+      let value = arr.slice(index + 1, endIndex).join(" ")
+
       if (value === "false") {
         value = false
       }
-      if (value === "true") {
+      else if (value === "true") {
         value = true
       }
       else if (
@@ -81,7 +87,7 @@ async function getReplyByMessage(message, subFrom, eventId) {
           logger.warn(`Params ${value} error: ${e.message}`)
         }
       }
-      acc[arr[index].replace("--", "")] = value
+      acc[paramName] = value
     }
     return acc
   }, {})
@@ -111,6 +117,7 @@ async function getReplyByMessage(message, subFrom, eventId) {
   }
   let error = null
   const callParams = { ...paramsObj, event_id: eventId, lnlinkUser }
+
   const callRet = await proxy.method(callParams).catch((e) => {
     logger.error(`Nostr proxy error: ${e.message}`)
     error = e.message
