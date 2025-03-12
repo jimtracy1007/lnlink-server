@@ -1,3 +1,5 @@
+/* eslint-disable unused-imports/no-unused-vars */
+/* eslint-disable no-unused-vars */
 const { spawn, exec } = require("node:child_process")
 const { writeLNDConfig, getLNDConfigJson } = require("@business/common")
 
@@ -252,15 +254,16 @@ function stopService(name) {
     }
   })
 }
-async function startTerminal(includeTor = false) {
+async function startTerminal(_includeTor = false) {
   const startStatus = await getTerminalStatus()
   const litdStatus = startStatus.find(item => item.service_name === "litd")
-  const torStatus = startStatus.find(item => item.service_name === "tor")
+  // TODO remove
+  // const torStatus = startStatus.find(item => item.service_name === "tor")
 
-  services.litd.args = constructLitdArgs(includeTor)
-  if (torStatus?.status === "Stopped" && includeTor) {
-    await startService("tor")
-  }
+  // services.litd.args = constructLitdArgs(includeTor)
+  // if (torStatus?.status === "Stopped" && includeTor) {
+  //   await startService("tor")
+  // }
   if (litdStatus?.status === "Stopped") {
     await startService("litd")
   }
