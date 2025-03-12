@@ -78,6 +78,8 @@ services:
       - "8443"
       - "10009"
       - "${PORT}"
+      - "9051"
+      - "9050"
     ports:
       - "${LIT_PORT_HTTPS}:8443"
       - "${LIT_PORT_LND}:10009"
