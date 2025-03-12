@@ -252,16 +252,16 @@ function stopService(name) {
     }
   })
 }
-async function startTerminal(_includeTor = false) {
+async function startTerminal(includeTor = false) {
   const startStatus = await getTerminalStatus()
   const litdStatus = startStatus.find(item => item.service_name === "litd")
-  // TODO remove
-  // const torStatus = startStatus.find(item => item.service_name === "tor")
 
-  services.litd.args = constructLitdArgs(false)
-  // if (torStatus?.status === "Stopped" && includeTor) {
-  //   await startService("tor")
-  // }
+  const torStatus = startStatus.find(item => item.service_name === "tor")
+
+  services.litd.args = constructLitdArgs(includeTor)
+  if (torStatus?.status === "Stopped" && includeTor) {
+    await startService("tor")
+  }
   if (litdStatus?.status === "Stopped") {
     await startService("litd")
   }

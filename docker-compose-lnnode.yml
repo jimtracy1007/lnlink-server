@@ -37,7 +37,31 @@ services:
       BITCOIND_ZMQRAWTX: ${BITCOIND_ZMQRAWTX}
       LOOP_SERVER: ${LOOP_SERVER}
       AI_BASE_URL: ${AI_BASE_URL}
-      
+
+   # Simplified CPU and memory limits
+    cpus: '2.0'
+    cpu_shares: 512
+    
+    # Memory limits
+    mem_limit: 6G
+    mem_reservation: 4G
+    memswap_limit: 8G
+    deploy:
+      resources:
+        limits:
+          memory: 6G    # Increase memory limit
+          cpus: '2'     # Limit CPU usage
+        reservations:
+          memory: 4G    # Guarantee minimum memory
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+      nproc:
+        soft: 65535
+        hard: 65535
+    oom_kill_disable: true    # Prevent process from being killed by OOM killer
+    oom_score_adj: -1000      # Lower priority for OOM killer selection
     container_name: ${LIT_NAME}-litd-${LIT_NETWORK}
     hostname: ${LIT_NAME}-litd-${LIT_NETWORK}
     restart: always
@@ -63,8 +87,8 @@ services:
     logging:
       driver: "json-file"
       options:
-        max-file: "3" # number of files or file count
-        max-size: "50m" # file size
+        max-file: "3"  # Number of files or file count
+        max-size: "50m"  # File size limit
 
 networks:
   lnfi_network:

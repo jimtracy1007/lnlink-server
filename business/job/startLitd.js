@@ -6,7 +6,6 @@ const logger = new Logger("job")
 async function startLitd() {
   try {
     const isExist = isExistLitd()
-    console.log("🚀 ~ startLitd ~ isExist:", isExist)
     if (isExist) {
       const ret = await startTerminal(true)
       if (ret) {
