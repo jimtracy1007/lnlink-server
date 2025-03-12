@@ -1,5 +1,3 @@
-/* eslint-disable unused-imports/no-unused-vars */
-/* eslint-disable no-unused-vars */
 const { spawn, exec } = require("node:child_process")
 const { writeLNDConfig, getLNDConfigJson } = require("@business/common")
 
@@ -260,7 +258,7 @@ async function startTerminal(_includeTor = false) {
   // TODO remove
   // const torStatus = startStatus.find(item => item.service_name === "tor")
 
-  // services.litd.args = constructLitdArgs(includeTor)
+  services.litd.args = constructLitdArgs(false)
   // if (torStatus?.status === "Stopped" && includeTor) {
   //   await startService("tor")
   // }
