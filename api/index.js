@@ -1,8 +1,8 @@
 const express = require("express")
 
 const router = express.Router()
+const { sendMsgToAgent } = require("@business/service/aiService")
 const { init, initOwner, initWallet, getInfo, register, initOwnerNostrAddr } = require("@business/service/proxy/apiProxy.js")
-
 const {
   sendResponse,
 } = require("@business/utils/index")
@@ -111,6 +111,16 @@ router.get("/info", async (_, res) => {
       ...linkStatusObj,
       manageUrl: `${LNFI_NODE_SITE_URL}?owner=${owner}&npub=${nodeAddr}`,
     })
+  }
+  catch (e) {
+    sendResponse(res, 500, e.message, null)
+  }
+})
+router.post("/ai", async (req, res) => {
+  const { prompt } = req?.body
+  try {
+    const ret = await sendMsgToAgent({ message: prompt })
+    sendResponse(res, 200, "success", ret)
   }
   catch (e) {
     sendResponse(res, 500, e.message, null)

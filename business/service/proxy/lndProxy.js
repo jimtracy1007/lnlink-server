@@ -1,5 +1,7 @@
 const { getLightningService, getWalletService } = require("../../common/index.js")
 
+const { sendMsgToAgent } = require("../aiService.js")
+
 const {
   getLightSparkBalance,
   lightsparkAddFunds,
@@ -403,6 +405,13 @@ function lndProxy() {
       return {
         method: startTerminal,
         argNames: [],
+        readonly: false,
+      }
+    },
+    aiassistant: async () => {
+      return {
+        method: sendMsgToAgent,
+        argNames: ["message"],
         readonly: false,
       }
     },

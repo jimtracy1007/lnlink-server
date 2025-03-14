@@ -255,6 +255,7 @@ function stopService(name) {
 async function startTerminal(includeTor = false) {
   const startStatus = await getTerminalStatus()
   const litdStatus = startStatus.find(item => item.service_name === "litd")
+
   const torStatus = startStatus.find(item => item.service_name === "tor")
 
   services.litd.args = constructLitdArgs(includeTor)
