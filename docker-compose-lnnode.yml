@@ -1,7 +1,7 @@
 name: lnnode-${LIT_NETWORK}
 services:
   lit:
-    image: lnnode-image:latest
+    image: lnfi/lnnode:latest
     build:
       dockerfile: ./Dockerfile
     environment:

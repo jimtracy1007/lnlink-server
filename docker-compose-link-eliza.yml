@@ -2,7 +2,7 @@ version: "3.8"
 
 services:
   lit:
-    image: lnnode-image:latest
+    image: lnfi/lnnode:latest
     build:
       dockerfile: ./Dockerfile
     environment:
@@ -69,7 +69,7 @@ services:
 
   eliza:
     image: azelliu/eliza-lnfi:v1@sha256:07950676d66eaa33b207c679d8c56ec2831db0a8330c0caf772b346559486b7a
-    container_name: eliza-v1
+    container_name: lnfi/eliza:latest
     stdin_open: true
     tty: true
     ports:
@@ -111,7 +111,7 @@ services:
       - LND_MACAROON=0201036c6e6402f801030a109d1205953a4bbb03ce7486733f68b06e1201301a160a0761646472657373120472656164120577726974651a130a04696e666f120472656164120577726974651a170a08696e766f69636573120472656164120577726974651a210a086d616361726f6f6e120867656e6572617465120472656164120577726974651a160a076d657373616765120472656164120577726974651a170a086f6666636861696e120472656164120577726974651a160a076f6e636861696e120472656164120577726974651a140a057065657273120472656164120577726974651a180a067369676e6572120867656e6572617465120472656164000006200f7a139da50f8a521082f868f8385c92b152cdaea99909d460b81613a2447db9
       - LND_SOCKET=${LIT_NAME}-litd-${LIT_NETWORK}:10009
     command: >
-      sh -c 'pnpm start --character="characters/lnfi.character.json,characters/lnNode.character.json,characters/exchange.character.json,characters/link-eliza.character.json" & pnpm start:client --host 0.0.0.0'
+      sh -c 'pnpm start --character="characters/lnfi.character.json,characters/lnnode.character.json,characters/exchange.character.json,characters/link-eliza.character.json" & pnpm start:client --host 0.0.0.0'
     restart: always
     networks:
       - lnfi_network
