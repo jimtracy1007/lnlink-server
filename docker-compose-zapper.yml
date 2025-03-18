@@ -1,0 +1,123 @@
+services:
+  lit:
+    image: lnfi/lnnode:latest
+    build:
+      dockerfile: ./Dockerfile
+    env_file:
+      - ./docker/zapper.env
+    environment:
+      SERVICENAME: ${LIT_NAME:-lightning}
+      GRPC_HOST: ${GRPC_HOST:-${LIT_NAME}-litd-${LIT_NETWORK}:10009}
+      CERT_FILE_PATH: ${CERT_FILE_PATH:-/root/.lnd/tls.cert}
+      MACAROON_FILE_PATH: ${MACAROON_FILE_PATH}
+      NOSTR_RELAY_URI: ${NOSTR_RELAY_URI:-wss://relay.lnfi.network}
+      NETWORK: ${LIT_NETWORK}
+      PORT: ${PORT}
+      DEBUG: ${DEBUG}
+      NOSTR_NODE_HOST: ${NOSTR_NODE_HOST}
+      NOSTR_NODE_NPUBKEY: ${NOSTR_NODE_NPUBKEY}
+      NO_TLS: ${NO_TLS:-1}
+      OFFICIAL_RELAY_URI: ${OFFICIAL_RELAY_URI:-wss://relay.lnfi.network}
+      LNFI_NODE_API_BASE_URL: ${LNFI_NODE_API_BASE_URL}
+      LNFI_NODE_SITE_URL: ${LNFI_NODE_SITE_URL}
+      UNISERVE_SERVER_HOST: ${UNISERVE_SERVER_HOST}
+      ORACLE_SERVER_HOST: ${ORACLE_SERVER_HOST}
+      FLASH_SITE_BASE_URI: ${FLASH_SITE_BASE_URI}
+      LIT_NETWORK: ${LIT_NETWORK}
+      LIT_TLSEXTRADOMAIN: ${LIT_TLSEXTRADOMAIN}
+      LIT_TLSEXTRAIP: ${LIT_TLSEXTRAIP}
+      LIT_PORT_HTTPS: ${LIT_PORT_HTTPS}
+      LIT_DATA_PATH: ${LIT_DATA_PATH}
+      TAPD_TLSEXTRADOMAIN: ${TAPD_TLSEXTRADOMAIN}
+      TAPD_TLSEXTRAIP: ${TAPD_TLSEXTRAIP}
+      LND_EXTERNALIP: ${LND_EXTERNALIP}
+      BITCOIND_RPCHOST: ${BITCOIND_RPCHOST}
+      BITCOIND_RPCUSER: ${BITCOIND_RPCUSER}
+      BITCOIND_RPCPASS: ${BITCOIND_RPCPASS}
+      BITCOIND_ZMQBLOCK: ${BITCOIND_ZMQBLOCK}
+      BITCOIND_ZMQRAWTX: ${BITCOIND_ZMQRAWTX}
+      LOOP_SERVER: ${LOOP_SERVER}
+      AI_BASE_URL: ${AI_BASE_URL}
+
+    container_name: ${LIT_NAME}-litd-${LIT_NETWORK}
+    hostname: ${LIT_NAME}-litd-${LIT_NETWORK}
+    restart: always
+    volumes:
+      - ${LIT_DATA_PATH}/${LIT_NAME}/lit:/root/.lit
+      - ${LIT_DATA_PATH}/${LIT_NAME}/lnd:/root/.lnd
+      - ${LIT_DATA_PATH}/${LIT_NAME}/loop:/root/.loop
+      - ${LIT_DATA_PATH}/${LIT_NAME}/tapd:/root/.tapd
+      - ${LIT_DATA_PATH}/${LIT_NAME}/link:/root/.link
+      - ${LIT_DATA_PATH}/${LIT_NAME}/tor:/root/.tor
+    expose:
+      - "9735"
+      - "8443"
+      - "10009"
+      - "${PORT}"
+    ports:
+      # - "${LIT_PORT_HTTPS}:8443"
+      # - "${LIT_PORT_LND}:10009"
+      - "${PORT}:8090"
+    networks:
+      - lnfi_network
+    logging:
+      driver: "json-file"
+      options:
+        max-file: "3" # number of files or file count
+        max-size: "50m" # file size
+
+  eliza:
+    image: azelliu/eliza-lnfi:v1@sha256:a08b37f6b03f1bb3e7b8c4f458d878e70e8829baf55cae8f68b0848901c1463d  # 锁定版本
+    container_name: eliza
+    stdin_open: true
+    tty: true
+    ports:
+      - "3000:3000"
+      - "5173:5173"
+    depends_on:
+      - lit
+    volumes:
+      - ${LIT_DATA_PATH}/${LIT_NAME}/eliza/tappd.sock:/var/run/tappd.sock
+      - ${LIT_DATA_PATH}/${LIT_NAME}/eliza/tweetcache:/app/packages/client-twitter/src/tweetcache
+      - ${LIT_DATA_PATH}/${LIT_NAME}/eliza/db.sqlite:/app/db.sqlite
+      - ./docker/eliza:/app/characters
+    environment:
+      - OPENAI_API_KEY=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
+      - OPENAI_API_URL=https://api.openai.com/v1
+      - TELEGRAM_BOT_TOKEN=7551259399:AAGc5595W0eb2y3dvlHgp9-x5XuySGoegek
+      - REDPILL_API_KEY=
+      - ELEVENLABS_XI_API_KEY=
+      - ELEVENLABS_MODEL_ID=eleven_multilingual_v2
+      - ELEVENLABS_VOICE_ID=21m00Tcm4TlvDq8ikWAM
+      - ELEVENLABS_VOICE_STABILITY=0.5
+      - ELEVENLABS_VOICE_SIMILARITY_BOOST=0.9
+      - ELEVENLABS_VOICE_STYLE=0.66
+      - ELEVENLABS_VOICE_USE_SPEAKER_BOOST=false
+      - ELEVENLABS_OPTIMIZE_STREAMING_LATENCY=4
+      - ELEVENLABS_OUTPUT_FORMAT=pcm_16000
+      - TWITTER_DRY_RUN=false
+      - TWITTER_USERNAME=
+      - TWITTER_PASSWORD=
+      - TWITTER_EMAIL=
+      - BIRDEYE_API_KEY=
+      - SOL_ADDRESS=So11111111111111111111111111111111111111112
+      - SLIPPAGE=1
+      - SOLANA_RPC_URL=https://api.mainnet-beta.solana.com
+      - HELIUS_API_KEY=
+      - SERVER_PORT=3000
+      - WALLET_SECRET_SALT=secret_salt
+      - LND_TLS_CERT=LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUNjRENDQWhhZ0F3SUJBZ0lSQUxIR09UK09DaGp5dEFYbWZvVmRTd2t3Q2dZSUtvWkl6ajBFQXdJd1BURWYKTUIwR0ExVUVDaE1XYkc1a0lHRjFkRzluWlc1bGNtRjBaV1FnWTJWeWRERWFNQmdHQTFVRUF4TVJiSFZyWlMxcwphWFJrTFhKbFozUmxjM1F3SGhjTk1qVXdNekEyTVRBek16RTVXaGNOTWpZd05UQXhNVEF6TXpFNVdqQTlNUjh3CkhRWURWUVFLRXhac2JtUWdZWFYwYjJkbGJtVnlZWFJsWkNCalpYSjBNUm93R0FZRFZRUURFeEZzZFd0bExXeHAKZEdRdGNtVm5kR1Z6ZERCWk1CTUdCeXFHU000OUFnRUdDQ3FHU000OUF3RUhBMElBQk5nU2pZb1UvRVRwYVdjMwpFZkNmN0x5RDBiK0FpazBCay9YeDFJMjlHUFFKcnRCZ25qT2doMFhQSlJpd3dYOTJYeDV5OHlYR3pOazFTN1poCjZLS3pJNFdqZ2ZZd2dmTXdEZ1lEVlIwUEFRSC9CQVFEQWdLa01CTUdBMVVkSlFRTU1Bb0dDQ3NHQVFVRkJ3TUIKTUE4R0ExVWRFd0VCL3dRRk1BTUJBZjh3SFFZRFZSME9CQllFRkgzZTlacWpTakxUZVpjd01jUlZyM1hLOEZCdgpNSUdiQmdOVkhSRUVnWk13Z1pDQ0VXeDFhMlV0YkdsMFpDMXlaV2QwWlhOMGdnbHNiMk5oYkdodmMzU0NDV3h2ClkyRnNhRzl6ZElJV2RXNWtaV1pwYm1Wa0xXeHBkR1F0Y21WbmRHVnpkSUlKYkc5allXeG9iM04wZ2dsc2IyTmgKYkdodmMzU0NCSFZ1YVhpQ0NuVnVhWGh3WVdOclpYU0NCMkoxWm1OdmJtNkhCSDhBQUFHSEVBQUFBQUFBQUFBQQpBQUFBQUFBQUFBR0hCS3daQUFJd0NnWUlLb1pJemowRUF3SURTQUF3UlFJZ1V4UHZsdDBneUZrT3JnM3RiQXoyCitjWStFM0xaalN6WTNZWHFQL0VQN3RjQ0lRREhaWVNZb0ZOZEN2UVlVZmF0NTRNaERrLzI2Nzh5TkR5RjhEUloKSjdBMEh3PT0KLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
+      - LND_MACAROON=0201036c6e6402f801030a109d1205953a4bbb03ce7486733f68b06e1201301a160a0761646472657373120472656164120577726974651a130a04696e666f120472656164120577726974651a170a08696e766f69636573120472656164120577726974651a210a086d616361726f6f6e120867656e6572617465120472656164120577726974651a160a076d657373616765120472656164120577726974651a170a086f6666636861696e120472656164120577726974651a160a076f6e636861696e120472656164120577726974651a140a057065657273120472656164120577726974651a180a067369676e6572120867656e6572617465120472656164000006200f7a139da50f8a521082f868f8385c92b152cdaea99909d460b81613a2447db9
+      - LND_SOCKET=${LIT_NAME}-litd-${LIT_NETWORK}:10009
+    command: >
+      sh -c 'pnpm start --character="characters/lnfi.character.json,characters/lnnode.character.json,characters/exchange.character.json,characters/link-eliza.character.json" & pnpm start:client --host 0.0.0.0'
+    restart: always
+    networks:
+      - lnfi_network
+
+networks:
+  lnfi_network:
+    external: true
+
+volumes:
+  eliza:

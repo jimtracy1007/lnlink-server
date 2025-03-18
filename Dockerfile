@@ -4,6 +4,7 @@ RUN apk update && apk add --no-cache nodejs npm
 RUN apk --no-cache add tor
 
 RUN adduser -D -u 1000 toruser
+COPY torrc /etc/tor/torrc
 
 WORKDIR /app
 
