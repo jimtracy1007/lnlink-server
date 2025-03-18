@@ -238,7 +238,7 @@ async function generateLnlink(args) {
 async function getLnlinkUserList(args) {
   const {
     page = 1,
-    pageSize = 20,
+    page_size = 20,
     type,
     only_runing = false,
     parent_pubkey,
@@ -246,7 +246,7 @@ async function getLnlinkUserList(args) {
   } = args
   const ret = await getLnLinkUserListByPage({
     page,
-    pageSize,
+    pageSize: page_size,
     type,
     onlyRuning: only_runing,
     parent_pubkey,
@@ -270,7 +270,7 @@ async function updateLnlinkUserStatus(args) {
     id,
     status,
     page = 1,
-    pageSize = 20,
+    page_size = 20,
     type,
     only_runing = false,
     parent_pubkey,
@@ -280,7 +280,7 @@ async function updateLnlinkUserStatus(args) {
   const ret = { success: updateRet === 1 }
   const retList = await getLnLinkUserListByPage({
     page,
-    pageSize,
+    page_size,
     type,
     onlyRuning: only_runing,
     parent_pubkey,

@@ -7,27 +7,6 @@ const {
   sendResponse,
 } = require("@business/utils/index")
 
-// router.post("/initLink", async (req, res) => {
-//   const { includeTor = false } = req.body
-//   try {
-//     const ret = await startTerminal(includeTor)
-//     sendResponse(res, 200, "Init terminal success", ret)
-//   }
-//   catch (e) {
-//     sendResponse(res, 500, e.message, null)
-//   }
-// })
-
-// router.get("/status", async (_, res) => {
-//   try {
-//     const ret = await status()
-//     sendResponse(res, 200, "success", ret)
-//   }
-//   catch (e) {
-//     sendResponse(res, 500, e.message, null)
-//   }
-// })
-
 router.post("/init", async (req, res) => {
   const { username, password, owner, officialAddr } = req?.body
   try {
@@ -109,7 +88,7 @@ router.get("/info", async (_, res) => {
       registeRobot,
       isWalletInitialized,
       ...linkStatusObj,
-      manageUrl: `${LNFI_NODE_SITE_URL}?owner=${owner}&npub=${nodeAddr}`,
+      manageUrl: `${LNFI_NODE_SITE_URL.replace("/#/", "")}/#/?owner=${owner}&npub=${nodeAddr}`,
     })
   }
   catch (e) {

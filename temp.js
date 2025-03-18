@@ -44,14 +44,14 @@ module.exports = {
 
 (async () => {
   try {
-    // const txid = await sendBTC(
-    //   "bcrt1plsyjww6tcm3ds4zzywu32n5czu0f5p25fmskj6wkajd7fje9clfsrzh7cd",
-    //   1
-    // );
-    // console.log("Transaction ID:", txid);
+    const txid = await sendBTC(
+      "bcrt1pgvf7jquycxme87q63lrxlrqc3h9f0d9jne92v9m9qw02umllsmvssqfl0q",
+      0.3,
+    )
+    console.log("Transaction ID:", txid)
     // const getblock = await client.getBlockchainInfo();
     // console.log("🚀 ~ getblock:", getblock);
-    getCert()
+    // getCert()
   }
   catch (error) {
     console.error("Failed to send BTC:", error)

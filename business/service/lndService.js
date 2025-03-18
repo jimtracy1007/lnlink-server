@@ -40,7 +40,9 @@ const linkCache = require("../utils/linkCache.js")
 const linkEvent = require("../utils/linkEvent.js")
 const { getFlashAccountRegiter } = require("../utils/lnlink.js")
 
+const { sendRegtestBTC } = require("./bitcoinService.js")
 const { getTransactionsByNetwork, insertLnlinkUser } = require("./dbService.js")
+
 const {
   getTerminalStatus,
 } = require("./litdService.js")
@@ -53,6 +55,21 @@ const exec = require("node:child_process").exec
 const Logger = require("../utils/log4js.js")
 
 const logger = new Logger("lnd")
+
+async function newAddress(args) {
+  const { type } = args
+  if (type === null || type === undefined) {
+    throw new Error("type is required")
+  }
+  const lightningService = getLightningService()
+  const address = await lightningService.newAddress({
+    type,
+  })
+  if (process.env.NETWORK === "regtest") {
+    await sendRegtestBTC(address.address, 0.5)
+  }
+  return address
+}
 
 async function getNSTClosedChannelList() {
   const lightningService = getLightningService()
@@ -91,9 +108,8 @@ function covertChannel({ channel }) {
   }
 }
 async function getNSTChannelList() {
-  const walletState = await getWalletService().walletStateService.getState()
+  const nodeState = await getWalletState(true)
   const { isMacaroonDecrypted } = getCacheMacaroon()
-  const nodeState = walletState?.state
   if (nodeState !== 4 || !isMacaroonDecrypted) {
     return {
       open_channel_list: [],
@@ -239,13 +255,14 @@ async function nstOpenChannel(args) {
     amount,
     sat_per_vbyte,
     fund_max,
-    zero_conf_enable = true,
+    zero_conf_enable,
     withinfo,
     push_sat,
   } = args
+
   const lightningService = getLightningService()
   const NODE_PUBKEY = node_pubkey || process.env.NOSTR_NODE_NPUBKEY
-  // const HOST = host ? host : process.env.NOSTR_NODE_HOST
+
   const hadConnect = await isConnectPeer({ node_pubkey: NODE_PUBKEY })
   let ret
   if (!hadConnect) {
@@ -277,7 +294,7 @@ async function nstOpenChannel(args) {
     }
     ret = await lightningService.openChannelSync(request)
     ret.isConnected = true
-    logger.info("openChannelSync ret--->", request, ret)
+    logger.info(`openChannelSync ret--->, ${JSON.stringify(request)}, ${JSON.stringify(ret)}`)
   }
 
   if (withinfo) {
@@ -301,10 +318,8 @@ async function getNSTNodeConfig() {
 async function combineNodeInfoAsync() {
   let retInfo = {}
   try {
-    const walletService = getWalletService()
-    const walletState = await walletService.walletStateService.getState()
     const { isMacaroonDecrypted } = getCacheMacaroon()
-    let state = walletState?.state
+    let state = await getWalletState()
     logger.info(`LND lndService combineNodeInfoAsync state:${state}`)
     if (state > WALLET_STATE_CODE.UNLOCKED) {
       if (!isMacaroonDecrypted) {
@@ -603,7 +618,9 @@ async function nstGenseed() {
   if (cacheSeed) {
     return { cipherSeedMnemonic: cacheSeed }
   }
+
   const genSeedRet = await walletUnlockerService.genSeed({})
+
   if (genSeedRet?.cipher_seed_mnemonic) {
     const cipher_seed_mnemonic = genSeedRet?.cipher_seed_mnemonic
     linkCache.set("cipherSeedMnemonic", cipher_seed_mnemonic)
@@ -784,8 +801,8 @@ async function nstUnlock(args) {
   const password = await nip04.decrypt(sk, from, wallet_password)
   const decodeWalletPassword = password
   const { walletUnlockerService } = getWalletService()
-  const walletState = await getWalletService().walletStateService.getState()
-  const state = walletState?.state
+
+  const state = await getWalletState()
   if (
     state > WALLET_STATE_CODE.UNLOCKED
     && state < WALLET_STATE_CODE.WAITING_TO_START
@@ -985,4 +1002,5 @@ module.exports = {
   getCacheNodeInfo,
   getReadOnlyAccountSk,
   nstGetTransactions,
+  newAddress,
 }

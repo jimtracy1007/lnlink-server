@@ -100,7 +100,7 @@ async function lightsparkWithdraw(args) {
   return withdrawal
 }
 
-async function lightsparkSend(args) {
+async function lightSparkSend(args) {
   const { invoice } = args
   if (!invoice) {
     throw new Error("Payment invoice is required.")
@@ -152,7 +152,7 @@ module.exports = {
   getLightSparkBalance,
   lightsparkAddFunds,
   lightsparkWithdraw,
-  lightsparkSend,
+  lightSparkSend,
   lightsparkReceive,
   generateTestWithdrawAddr,
   generateTestSendInvoice,

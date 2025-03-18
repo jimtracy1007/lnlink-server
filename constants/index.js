@@ -130,6 +130,8 @@ const WHITE_PUBKEY_LIST = {
   regtest: [],
 }
 
+const isLocalENV = process.env.CUR_ENV === "local"
+
 module.exports = {
   ASSET_TYPE,
   CLIENT_TYPE,
@@ -147,4 +149,5 @@ module.exports = {
   SATS_ID,
   WHITE_PUBKEY_LIST,
   FLASH_REGISTER_PERMISSIONS,
+  isLocalENV,
 }

@@ -40,7 +40,8 @@ app.use((err, req, res) => {
   res.render("error")
 })
 
-const port = normalizePort("8090")
+const port = normalizePort(process.env.CUR_ENV === "local" ? process.env.PORT : "8090")
+
 app.set("port", port)
 
 const server = http.createServer(app)

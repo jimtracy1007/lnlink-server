@@ -14,7 +14,7 @@ function listenerBakeTaprootEvent() {
       { origin_secret: password },
       "bakeTaproot",
       0,
-      5000,
+      60 * 1000,
       logger,
     )
   })
@@ -27,7 +27,7 @@ function listenerBakeLoopEvent() {
       { origin_secret: password },
       "bakeLoopMacaroon",
       0,
-      5000,
+      60 * 1000,
       logger,
     )
   })

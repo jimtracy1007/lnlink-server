@@ -45,31 +45,63 @@ async function parseAndExecute(message, subFrom, eventId) {
       include_expired: true,
     })
 
-    const regJSON = /^[^{}[\]]*$/
-
-    if (regJSON.test(message)) {
-      const obj = JSON.parse(message)
-      if (obj.method) {
-        const { method, params } = obj
-        const callParams = { ...params, event_id: eventId, lnlinkUser }
-        if (!lndProxies[method]) {
-          throw new Error("Method not supported")
-        }
-        else {
-          const proxy = lndProxies[method]()
-          if (subFrom === readOnlyAccount) {
-            if (!proxy.readonly) {
-              throw new Error("no permission")
-            }
-          }
-          const ret = await proxy.method(callParams)
-          return JSON.stringify({ code: 0, data: ret, msg: "success" })
-        }
-      }
+    // 直接尝试解析 JSON
+    let obj
+    try {
+      obj = JSON.parse(message)
     }
+    // eslint-disable-next-line unused-imports/no-unused-vars
+    catch (e) {
+      return JSON.stringify({
+        code: 400,
+        data: null,
+        msg: "Invalid JSON format",
+      })
+    }
+
+    if (!obj.method) {
+      return JSON.stringify({
+        code: 400,
+        data: null,
+        msg: "Missing method parameter",
+      })
+    }
+
+    const { method, params } = obj
+
+    const callParams = { ...params, event_id: eventId, lnlinkUser }
+
+    if (!lndProxies[method]) {
+      return JSON.stringify({
+        code: 404,
+        data: null,
+        msg: `Method '${method}' not supported`,
+      })
+    }
+
+    const proxy = await lndProxies[method]()
+    if (subFrom === readOnlyAccount && !proxy.readonly) {
+      return JSON.stringify({
+        code: 403,
+        data: null,
+        msg: "Read-only account cannot execute this method",
+      })
+    }
+
+    const ret = await proxy.method(callParams)
+    return JSON.stringify({
+      code: 0,
+      data: ret,
+      msg: "success",
+    })
   }
   catch (e) {
-    return JSON.stringify({ code: 500, data: null, msg: e.message })
+    const code = e.code || 500
+    return JSON.stringify({
+      code,
+      data: null,
+      msg: e.message,
+    })
   }
 }
 
@@ -288,13 +320,21 @@ async function intervalParseEvent() {
     const sk = getLNDConfigJson().wrappersk
     while (true) {
       const unhandledEvents = await getUnReplayEvents(2)
-
       if (unhandledEvents.length > 0) {
         for (const event of unhandledEvents) {
+          await Promise.race([
+            processSingleEvent(event, sk),
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error("Event processing timeout")), 60 * 1000),
+            ),
+          ]).catch((e) => {
+            logger.error(`Nostr intervalParseEvent: error in processSingleEvent: ${e.message}`)
+            return updateEvent(event.id, {
+              status: EVENT_HANDLE_STATUS.ERROR,
+              replayErr: e.message,
+            })
+          })
           await sleep(300)
-          processSingleEvent(event, sk).catch(e =>
-            logger.error(`Nostr intervalParseEvent: error in processSingleEvent: ${e.message}`),
-          )
         }
       }
       else {

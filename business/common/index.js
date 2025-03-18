@@ -1,6 +1,6 @@
 const { Buffer } = require("node:buffer")
 const fs = require("node:fs")
-const { WALLET_STATE_CODE } = require("@constants/index.js")
+const { WALLET_STATE_CODE, WALLET_STATE } = require("@constants/index.js")
 const { nip04, getPublicKey } = require("nostr-tools")
 const LndInstance = require("../service/rpc/lnd/instance.js")
 const TaprootAssetsInstance = require("../service/rpc/taprootAssets/instance.js")
@@ -69,10 +69,11 @@ function getWalletService() {
   const walletStateService = walletInstance.getStateService()
   return { walletUnlockerService, walletStateService }
 }
-async function getWalletState(isFromCache = true) {
+async function getWalletState(isFromCache = false) {
   if (!isFromCache) {
     const { walletStateService } = getWalletService()
     const walletState = await walletStateService.getState()
+    linkCache.set("walletState", walletState.state)
     return walletState?.state || 0
   }
   return linkCache.get("walletState")
@@ -94,16 +95,27 @@ function getPriceOracleService() {
   return TaprootAssetsInstance.getPriceOracleService()
 }
 async function checkWalletState(expectState = WALLET_STATE_CODE.SERVER_ACTIVE) {
-  const state = await getWalletState()
-  if (state < expectState) {
-    throw new Error(`LND is not server-active yet.Currnet state is:${state}`)
+  const state = await getWalletState(false)
+
+  if (Array.isArray(expectState)) {
+    if (expectState.includes(state)) {
+      return true
+    }
+    else {
+      throw new Error(`Only ${expectState.map(item => WALLET_STATE[item].label).join(",")} can perform this operation, current state: ${WALLET_STATE[state].label}`)
+    }
+  }
+  else {
+    if (state !== expectState) {
+      throw new Error(`Only ${WALLET_STATE[expectState].label} can perform this operation, current state: ${WALLET_STATE[state].label}`)
+    }
   }
   return true
 }
 async function checkTprEnabled() {
   const { originTaprootMacaroonPath }
     = getConfigFilePath()
-  const state = await getWalletState()
+  const state = await getWalletState(true)
   const { taprootMacaroon } = getCacheMacaroon()
   if (
     !taprootMacaroon
@@ -158,7 +170,7 @@ function combineResult({ result_type, result = {}, error }) {
 function withChecks(fn) {
   return async (...args) => {
     const checkTprEnabledRet = await checkTprEnabled()
-    const checkStateRet = await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE)
+    const checkStateRet = await checkWalletState(WALLET_STATE_CODE.SERVER_ACTIVE)
     if (checkTprEnabledRet && checkStateRet) {
       return await fn(...args)
     }
@@ -243,6 +255,7 @@ async function isTapdInitialized() {
 }
 function isExistLitd() {
   const { certFilePath } = getConfigFilePath()
+  console.log("🚀 ~ isExistLitd ~ certFilePath:", certFilePath)
   return fs.existsSync(certFilePath)
 }
 async function getOpenedChannelList() {

@@ -470,7 +470,6 @@ const listAssets = withChecks(
           }
         },
       )
-
       const assetsRet = await Promise.allSettled(assetsList)
 
       const retAssetsList = assetsRet

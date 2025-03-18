@@ -112,33 +112,7 @@
                         })
                         .catch((error) => console.error(error))
                 } else {
-                    // only initwallet
-                    /* const raw = JSON.stringify({
 
-                        "password": formData.get('password'),
-
-                    });
-
-                    const requestOptions = {
-                        method: "POST",
-                        headers: myHeaders,
-                        body: raw,
-                        redirect: "follow"
-                    };
-
-                    fetch("/api/lnd/initWallet", requestOptions)
-                        .then((response) => response.json())
-                        .then((result) => {
-
-                            if (result.code == 200) {
-                                submit_btn.removeAttribute('disabled');
-                                getInfo();
-                            } else {
-                                submit_btn.removeAttribute('disabled');
-                                alert(result.message)
-                            }
-                        })
-                        .catch((error) => console.error(error)) */
                 }
 
 
@@ -146,30 +120,7 @@
 
         }
 
-        /* const registe = async function () {
-            const myHeaders = new Headers();
-            myHeaders.append("Content-Type", "application/json");
-            const requestOptions = {
-                method: "POST",
-                headers: myHeaders,
-                redirect: "follow"
-            };
-            try {
-                document.getElementById('btn_registe').setAttribute('disabled', 'disabled')
-                const res = await fetch('/api/lnd/register', requestOptions).then(res => {
-                    return res.json()
-                })
-                await getInfo();
-                alert(res?.data?.data || res?.data?.message)
-            }
 
-            catch (err) {
-                alert(err.message)
-            }
-            finally {
-                document.getElementById('btn_registe').removeAttribute('disabled');
-            }
-        } */
 
 
     </script>
@@ -182,30 +133,7 @@
 
         </ul>
         <form class="needs-validation" novalidate id="initForm" autocomplete="off">
-            <!-- <div class="row mb-3">
-                <label for="inputEmail3" class="col-sm-4 col-form-label">UserName</label>
-                <div class="col-sm-8">
-                    <input type="text" id="username" class="form-control" name="username" required minlength="3">
-                    <div class="valid-feedback">
-                        Looks good!
-                    </div>
-                    <div class="invalid-feedback">
-                        UserName min length is 3
-                    </div>
-                </div>
-            </div>
-            <div class="row mb-3">
-                <label for="inputPassword3" class="col-sm-4 col-form-label">Password</label>
-                <div class="col-sm-8">
-                    <input type="password" class="form-control" name="password" required minlength="8">
-                    <div class="valid-feedback">
-                        Looks good!
-                    </div>
-                    <div class="invalid-feedback">
-                        Password min length is 8
-                    </div>
-                </div>
-            </div> -->
+
             <div class="row mb-3">
                 <label for="inputEmail3" class="col-sm-4 col-form-label">owner</label>
                 <div class="col-sm-8">

@@ -1,53 +1,49 @@
 const fs = require("node:fs")
 const path = require("node:path")
+const { isLocalENV } = require("@constants/index")
 
 function getConfigFilePath() {
-  const baseUrl = `../../docker/volumes/${process.env.SERVICENAME}/link`
+  const baseUrl = `../../docker/volumes/${process.env.LIT_NAME}/link`
+  const LIT_DATA_PATH = process.env.LIT_DATA_PATH
   if (!fs.existsSync(path.join(__dirname, baseUrl))) {
     fs.mkdirSync(path.join(__dirname, baseUrl), { recursive: true })
   }
   const relativeConfigPath
-      = process.env.CUR_ENV === "local"
+      = isLocalENV
         ? path.join(
             __dirname,
-            `../../docker/volumes/${process.env.SERVICENAME}/link/lnNodeConfig.json`,
+            `../../docker/volumes/${process.env.LIT_NAME}/link/lnNodeConfig.json`,
           )
         : "/root/.link/lnNodeConfig.json"
   const relativeMacaroonPath
-      = process.env.CUR_ENV === "local"
+      = isLocalENV
         ? path.join(
             __dirname,
-            `../../docker/volumes/${process.env.SERVICENAME}/link/admin.macaroon`,
+            `../../docker/volumes/${process.env.LIT_NAME}/link/admin.macaroon`,
           )
         : "/root/.link/admin.macaroon"
 
   const loopMacaroonPath
-      = process.env.CUR_ENV === "local"
+      = isLocalENV
         ? path.join(
             __dirname,
-            `../../docker/volumes/${process.env.SERVICENAME}/link/loop.macaroon`,
+            `../../docker/volumes/${process.env.LIT_NAME}/link/loop.macaroon`,
           )
         : "/root/.link/loop.macaroon"
   const originTaprootMacaroonPath
-      = process.env.CUR_ENV === "local"
-        ? path.join(
-            __dirname,
-            `../../docker/volumes/${process.env.SERVICENAME}/tapd/data/${process.env.NETWORK}/admin.macaroon`,
-          )
+      = isLocalENV
+        ? `${LIT_DATA_PATH}/tapd/data/${process.env.NETWORK}/admin.macaroon`
         : `/root/.tapd/data/${process.env.NETWORK}/admin.macaroon`
   const taprootMacaroonPath
-      = process.env.CUR_ENV === "local"
+      = isLocalENV
         ? path.join(
             __dirname,
-            `../../docker/volumes/${process.env.SERVICENAME}/link/taproot.macaroon`,
+            `../../docker/volumes/${process.env.LIT_NAME}/link/taproot.macaroon`,
           )
         : "/root/.link/taproot.macaroon"
   const relativeTlsCertPath
-      = process.env.CUR_ENV === "local"
-        ? path.join(
-            __dirname,
-            `../../docker/volumes/${process.env.SERVICENAME}/lnd/tls.cert`,
-          )
+      = isLocalENV
+        ? `${LIT_DATA_PATH}/lnd/tls.cert`
         : "/root/.lnd/tls.cert"
   const lndConfigFilePath
       = process.env.LND_CONFIG_FILE_PATH || relativeConfigPath
@@ -58,26 +54,26 @@ function getConfigFilePath() {
     : process.env.CERT_FILE_PATH || relativeTlsCertPath
 
   const channelBackupPath
-      = process.env.CUR_ENV === "local"
+      = isLocalENV
         ? path.join(
             __dirname,
-            `../../docker/volumes/${process.env.SERVICENAME}/link/channel-all.bak`,
+            `../../docker/volumes/${process.env.LIT_NAME}/link/channel-all.bak`,
           )
         : "/root/.link/channel-all.bak"
   const lndNodeOriginPath
-      = process.env.CUR_ENV === "local"
-        ? path.join(__dirname, `../../docker/volumes/${process.env.SERVICENAME}/lnd`)
+      = isLocalENV
+        ? `${LIT_DATA_PATH}/lnd`
         : "/root/.lnd"
   const targetNodeBackupPath
-      = process.env.CUR_ENV === "local"
+      = isLocalENV
         ? path.join(
             __dirname,
-            `../../docker/volumes/${process.env.SERVICENAME}/link/lnd_backup.tar.gz`,
+            `../../docker/volumes/${process.env.LIT_NAME}/link/lnd_backup.tar.gz`,
           )
         : "/root/.link/lnd_backup.tar.gz"
   const basePath
-      = process.env.CUR_ENV === "local"
-        ? path.join(__dirname, `../../docker/volumes/${process.env.SERVICENAME}`)
+      = isLocalENV
+        ? path.join(__dirname, `../../docker/volumes/${process.env.LIT_NAME}`)
         : "/root/"
   return {
     lndConfigFilePath,
@@ -95,10 +91,10 @@ function getConfigFilePath() {
 
 function getDbPath() {
   const relativeConfigPath
-      = process.env.CUR_ENV === "local"
+      = isLocalENV
         ? path.join(
             __dirname,
-            `../../docker/volumes/${process.env.SERVICENAME}/link/link.db`,
+            `../../docker/volumes/${process.env.LIT_NAME}/link/link.db`,
           )
         : "/root/.link/link.db"
   const dbPath = process.env.WRAPPER_DB_PATH || relativeConfigPath

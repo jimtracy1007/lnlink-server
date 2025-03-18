@@ -1,5 +1,6 @@
 const { spawn, exec } = require("node:child_process")
 const { writeLNDConfig, getLNDConfigJson } = require("@business/common")
+const { isLocalENV } = require("@constants/index")
 
 const services = {
   litd: {
@@ -105,6 +106,7 @@ function constructLitdArgs(includeTor = false) {
     args.push(...["--lnd.tor.active", "--lnd.tor.v3", "--lnd.tor.skip-proxy-for-clearnet-targets", "--lnd.tor.dns=nodes.lightning.directory", `--lnd.tor.socks=${TOR_SOCKS}`, `--lnd.tor.control=${TOR_CONTROL}`])
     return args
   }
+
   return args
 }
 function checkProcess(name) {
@@ -112,9 +114,16 @@ function checkProcess(name) {
     if (!services[name]) {
       return reject(new Error(`${name} does not exist.`))
     }
-    exec(`pgrep -f '${services[name].command}'`, (_err, stdout) => {
-      resolve(stdout.trim() ? "Running" : "Stopped")
-    })
+    if (name === "tor") {
+      exec(`ps aux | grep -v grep | grep -E '^_tor.*tor$|/usr/local/bin/tor'`, (_err, stdout) => {
+        resolve(stdout.trim() ? "Running" : "Stopped")
+      })
+    }
+    else {
+      exec(`pgrep -f '${services[name].command}'`, (_err, stdout) => {
+        resolve(stdout.trim() ? "Running" : "Stopped")
+      })
+    }
   })
 }
 function getTerminalStatus() {
@@ -133,6 +142,7 @@ function startService(name) {
       return reject(new Error(`${name}  does not exist.`))
     }
     if (name === "litd") {
+      // console.log("call start litd")
       const proc = spawn(services[name].command, services[name].args, {
         stdio: "pipe",
       })
@@ -254,12 +264,14 @@ function stopService(name) {
 }
 async function startTerminal(includeTor = false) {
   const startStatus = await getTerminalStatus()
+
+  const enableTor = isLocalENV ? false : includeTor
   const litdStatus = startStatus.find(item => item.service_name === "litd")
 
   const torStatus = startStatus.find(item => item.service_name === "tor")
 
-  services.litd.args = constructLitdArgs(includeTor)
-  if (torStatus?.status === "Stopped" && includeTor) {
+  services.litd.args = constructLitdArgs(enableTor)
+  if (torStatus?.status === "Stopped" && enableTor) {
     await startService("tor")
   }
   if (litdStatus?.status === "Stopped") {
@@ -274,11 +286,10 @@ async function configTerminal(config = {}) {
   }
   // TODO 还又其它节点设置,比如是否启动Tor,是否配置对外ip等等
   const { alias, officialAddr } = config
-  /* const litdConfig = {
 
-  } */
   writeLNDConfig({ alias, officialAddr })
-  const startRet = await startTerminal(true)
+  const isStartTor = !isLocalENV
+  const startRet = await startTerminal(isStartTor)
   return startRet
 }
 module.exports = {
