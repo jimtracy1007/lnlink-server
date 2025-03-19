@@ -204,7 +204,21 @@ const listTprBalances = withChecks(async (args) => {
           asset_filter: Buffer.from(asset_id, "hex"),
         }
   const retListBalances = await tprService.listBalances(request)
+
   return retListBalances?.asset_balances
+})
+
+const getAssetName = withChecks(async (asset_id) => {
+  const universeService = getUniverseService()
+  const assetInfo = await universeService.queryAssetRoots({
+    id: {
+      asset_id: Buffer.from(asset_id, "hex"),
+    },
+  })
+
+  if (assetInfo?.issuance_root?.asset_name) {
+    return assetInfo.issuance_root.asset_name
+  }
 })
 
 const sendTprAsset = withChecks(async (args) => {
@@ -501,4 +515,5 @@ module.exports = {
   sendPayment,
   queryRateTick,
   getAssetDecimal,
+  getAssetName,
 }

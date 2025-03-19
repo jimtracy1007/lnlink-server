@@ -37,10 +37,10 @@ const {
 const {
   addInvoice,
   sendPayment,
-  listTprBalances,
   queryRateTick,
   getAssetDecimal,
   listAssets,
+  getAssetName,
 } = require("../tapdService.js")
 
 const logger = new Logger("nwc")
@@ -80,11 +80,9 @@ async function getBalance(lnlinkUser) {
       .toNumber()
 
     if (lnlinkUser?.asset_id !== SATS_ID) {
-      const rpcListBalances = await listTprBalances({
-        asset_id: lnlinkUser.asset_id,
-      })
-      const rpcAssetBalance = rpcListBalances[lnlinkUser.asset_id]
-      assetName = rpcAssetBalance?.asset_genesis?.name
+      const asset_name = await getAssetName(lnlinkUser.asset_id)
+
+      assetName = asset_name
     }
     else {
       assetName = "sats"
@@ -140,6 +138,7 @@ function nwcProxy() {
     get_info: async (params = {}) => {
       try {
         const { lnlinkUser } = params
+
         const nodeInfo = await getCacheNodeInfo(false)
 
         const { outgoingBalance, balance, incomingBalance, assetName }

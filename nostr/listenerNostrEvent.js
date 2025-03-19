@@ -131,6 +131,7 @@ async function preCallAuth(methodName, code, subFrom, social_args_id) {
     pubkey: subFrom,
     include_expired: true,
   })
+  console.log("lnlinkUser", lnlinkUser)
   if (!lnlinkUser) {
     authValid = false
     ret = combinNWCErr(methodName, "RESTRICTED", "Account not available")
@@ -145,6 +146,7 @@ async function preCallAuth(methodName, code, subFrom, social_args_id) {
     || account_type === ACCOUNT_TYPE.FLASH_REGISTER
   ) {
     const jsonPermissions = JSON.parse(permissions)
+
     if (!jsonPermissions.includes(methodName)) {
       authValid = false
       ret = combinNWCErr(methodName, "RESTRICTED", "No permission")
