@@ -142,7 +142,7 @@ function startService(name) {
       return reject(new Error(`${name}  does not exist.`))
     }
     if (name === "litd") {
-      // console.log("call start litd")
+      console.log("call start litd")
       const proc = spawn(services[name].command, services[name].args, {
         stdio: "pipe",
       })
@@ -272,10 +272,12 @@ async function startTerminal(includeTor = false) {
   const torStatus = startStatus.find(item => item.service_name === "tor")
 
   services.litd.args = constructLitdArgs(enableTor)
+
   if (torStatus?.status === "Stopped" && enableTor) {
     await startService("tor")
   }
   if (litdStatus?.status === "Stopped") {
+    console.log("start")
     await startService("litd")
   }
   const endStatus = await getTerminalStatus()
@@ -298,4 +300,5 @@ module.exports = {
   getTerminalStatus,
   configTerminal,
   stopService,
+  startService,
 }

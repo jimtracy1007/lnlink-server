@@ -3,8 +3,8 @@
   "version": "3.0.1",
   "private": true,
   "scripts": {
-    "start:local": "dotenv -e .env.local node ./app.js",
-    "start:dev": "dotenv -e .env.local.dev node ./app.js",
+    "start:local": "dotenv -e .env.local nodemon ./app.js",
+    "start:litd":"dotenv -e .env.local node ./start.local.litd.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "lint:staged": "lint-staged",
