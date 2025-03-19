@@ -84,8 +84,8 @@ function constructLitdArgs(includeTor = false) {
     `--taproot-assets.tlsextraip=${TAPD_TLSEXTRAIP}`,
     "--taproot-assets.tlsextraip=127.0.0.1",
     "--taproot-assets.universe.public-access=r",
-    "--taproot-assets.universe.sync-all-assets",
-    "--taproot-assets.allow-public-uni-proof-courier",
+    // "--taproot-assets.universe.sync-all-assets",
+    // "--taproot-assets.allow-public-uni-proof-courier",
     "--taproot-assets.allow-public-stats",
     `--taproot-assets.experimental.rfq.priceoracleaddress=rfqrpc://${ORACLE_SERVER_HOST}`,
     "--faraday-mode=disable",
@@ -147,6 +147,7 @@ function startService(name) {
         stdio: "pipe",
       })
       services[name].process = proc
+
       proc.stdout.on("data", (data) => {
         const output = data.toString().replace(/\n+/g, "\n").trim()
         if (output) {
