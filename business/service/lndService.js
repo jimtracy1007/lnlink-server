@@ -180,8 +180,12 @@ async function getNSTNodeInfo() {
   })
   const version = packageJSON.version
   const taprootAssetsEnabled = await checkTprEnabled().catch(() => false)
+
   const taproot_asset_list = taprootAssetsEnabled
-    ? await listTprAssets().catch(() => [])
+    ? await listTprAssets().catch((e) => {
+      console.error("listTprAssets", e.message)
+      return []
+    })
     : []
   const data = {
     pubkey: combineInfo?.identity_pubkey || lndconfig?.pubkey,

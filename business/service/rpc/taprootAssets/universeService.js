@@ -53,6 +53,16 @@ function universeService(client) {
       })
     })
   }
+  const queryAssetRoots = (request) => {
+    return new Promise((resolve, reject) => {
+      client.queryAssetRoots(request, (err, response) => {
+        if (err) {
+          reject(err)
+        }
+        resolve(convertBuffers(response))
+      })
+    })
+  }
 
   const assetRoots = (request) => {
     return new Promise((resolve, reject) => {
@@ -84,6 +94,7 @@ function universeService(client) {
     queryAssetStats,
     assetLeaves,
     assetRoots,
+    queryAssetRoots,
   }
 }
 module.exports = universeService
