@@ -67,7 +67,7 @@ services:
         max-size: "50m" # file size
 
   eliza:
-    image: lnfi/eliza-lnfi:v1@sha256:7e3e38287d22865f46f13daf468538ee7d6c918b86a351bba8ddbf9857a927df  # 锁定版本
+    image: lnfi/eliza-lnfi:v2@sha256:698703561383984890c06d6c489b667b57182ae227cf1c642ccb79043233b377  # 锁定版本
     container_name: eliza
     stdin_open: true
     tty: true
