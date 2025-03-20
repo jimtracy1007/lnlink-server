@@ -106,7 +106,9 @@ function constructLitdArgs(includeTor = false) {
     args.push(...["--lnd.tor.active", "--lnd.tor.v3", "--lnd.tor.skip-proxy-for-clearnet-targets", "--lnd.tor.dns=nodes.lightning.directory", `--lnd.tor.socks=${TOR_SOCKS}`, `--lnd.tor.control=${TOR_CONTROL}`])
     return args
   }
-
+  if (isLocalENV) {
+    args.push("--lnd.restlisten=0.0.0.0:8080")
+  }
   return args
 }
 function checkProcess(name) {
