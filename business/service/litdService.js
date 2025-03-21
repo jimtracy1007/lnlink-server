@@ -60,6 +60,7 @@ function constructLitdArgs(includeTor = false) {
     `--lnd.externalip=${LND_EXTERNALIP}`,
     "--lnd.rpclisten=0.0.0.0:10009",
     "--lnd.listen=0.0.0.0:9735",
+    `--lnd.restlisten=0.0.0.0:8080`,
     "--lnd.debuglevel=debug",
     "--lnd.rpcmiddleware.enable",
     "--lnd.protocol.wumbo-channels",
@@ -106,9 +107,7 @@ function constructLitdArgs(includeTor = false) {
     args.push(...["--lnd.tor.active", "--lnd.tor.v3", "--lnd.tor.skip-proxy-for-clearnet-targets", "--lnd.tor.dns=nodes.lightning.directory", `--lnd.tor.socks=${TOR_SOCKS}`, `--lnd.tor.control=${TOR_CONTROL}`])
     return args
   }
-  if (isLocalENV) {
-    args.push("--lnd.restlisten=0.0.0.0:8080")
-  }
+
   return args
 }
 function checkProcess(name) {
@@ -117,7 +116,7 @@ function checkProcess(name) {
       return reject(new Error(`${name} does not exist.`))
     }
     if (name === "tor") {
-      exec(`ps aux | grep -v grep | grep -E '^_tor.*tor$|/usr/local/bin/tor'`, (_err, stdout) => {
+      exec(`pgrep -f '^${services[name].command}$'`, (_err, stdout) => {
         resolve(stdout.trim() ? "Running" : "Stopped")
       })
     }
