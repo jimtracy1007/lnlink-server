@@ -146,6 +146,7 @@ async function preCallAuth(methodName, code, subFrom, social_args_id) {
     || account_type === ACCOUNT_TYPE.FLASH_REGISTER
   ) {
     const jsonPermissions = JSON.parse(permissions)
+    // console.log("🚀 ~ preCallAuth ~ jsonPermissions:", jsonPermissions)
 
     if (!jsonPermissions.includes(methodName)) {
       authValid = false

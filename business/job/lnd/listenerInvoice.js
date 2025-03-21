@@ -39,15 +39,15 @@ async function createFlashAccountForUser(invoice) {
       ) {
         const amount = transactionUser.amount
         const { id: asset_id } = await getBuyFlashAccountAsset()
-        const memoSocialIdAndName = invoice.memo
+        const memo = JSON.parse(invoice.memo)
         const { pubkey, flash_account_url } = await generateLnlink({
           asset_id,
           permissions: NWC_PERMISSIONS,
-          account_type: ACCOUNT_TYPE.FLASH,
-          social_id: memoSocialIdAndName,
+          account_type: memo.account_type,
+          social_id: memo.social_id,
+          name: memo.name,
           decimal_auth_limit: amount,
           expire_time: dayjs().add(1, "month").unix(),
-          name: memoSocialIdAndName,
           parent_pubkey: null,
         })
         if (pubkey) {
@@ -64,7 +64,7 @@ async function createFlashAccountForUser(invoice) {
             // sendTwitter
             // const lndConfig = getLNDConfigJson()
             // const npubAddress = lndConfig?.nodeAddr
-            const tweetText = `I’ve created a Flash account for you using LN Node and authorized a budget. Come and experience it!~@${memoSocialIdAndName} ${flash_account_url}`
+            const tweetText = `I’ve created a Flash account for you using LN Node and authorized a budget. Come and experience it!~@${memo.social_id || memo.name} ${flash_account_url}`
             if (process.env.NETWORK === "mainnet") {
               /* const sendTwitterRet = await sendToTwitter({
                   npubAddress,

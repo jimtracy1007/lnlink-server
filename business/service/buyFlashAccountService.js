@@ -77,6 +77,8 @@ async function buy_flash_account(args) {
       asset_amount,
       asset_id,
       social_id,
+      name,
+      account_type,
       // expiry = 60 * 5,
       event_id,
       lnlinkUser,
@@ -86,7 +88,7 @@ async function buy_flash_account(args) {
 
     if (pay_asset_type === "sats") {
       const invoice = await lightningService.addInvoice({
-        memo: social_id,
+        memo: JSON.stringify({ social_id, account_type, name }),
         value: asset_amount,
       })
       const amount = await getAssetAmt(asset_id, asset_amount)
