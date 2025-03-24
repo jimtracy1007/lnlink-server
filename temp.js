@@ -30,10 +30,10 @@ async function increaseFee(txid) {
 }
 
 function getCert() {
-  const macaroon = fs.readFileSync("./docker/volumes/luke/lnd/data/chain/bitcoin/regtest/admin.macaroon").toString("hex")
+  const macaroon = fs.readFileSync("./docker/volumes/wjl/lnd/data/chain/bitcoin/regtest/admin.macaroon").toString("hex")
   console.log("🚀 ~ getCert ~ macaroon:", macaroon)
-  const cert = fs.readFileSync("./docker/volumes/luke/lnd/tls.cert").toString("base64")
-  console.log("🚀 ~ getCert ~ cert:", cert)
+  // const cert = fs.readFileSync("./docker/volumes/luke/lnd/tls.cert").toString("base64")
+  // console.log("🚀 ~ getCert ~ cert:", cert)
 }
 
 module.exports = {
@@ -44,14 +44,14 @@ module.exports = {
 
 (async () => {
   try {
-    const txid = await sendBTC(
-      "bcrt1pgvf7jquycxme87q63lrxlrqc3h9f0d9jne92v9m9qw02umllsmvssqfl0q",
-      0.3,
-    )
-    console.log("Transaction ID:", txid)
+    // const txid = await sendBTC(
+    //   "bcrt1pgvf7jquycxme87q63lrxlrqc3h9f0d9jne92v9m9qw02umllsmvssqfl0q",
+    //   0.3,
+    // )
+    // console.log("Transaction ID:", txid)
     // const getblock = await client.getBlockchainInfo();
     // console.log("🚀 ~ getblock:", getblock);
-    // getCert()
+    getCert()
   }
   catch (error) {
     console.error("Failed to send BTC:", error)

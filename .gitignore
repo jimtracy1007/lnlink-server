@@ -26,5 +26,5 @@ lnNodeConfig.json
 ./docker/.env
 ./docker/*.env
 *.local.*
-logs/*log
+logs/*
 .DS_Store
