@@ -61,7 +61,7 @@ function constructLitdArgs(includeTor = false) {
     "--lnd.rpclisten=0.0.0.0:10009",
     "--lnd.listen=0.0.0.0:9735",
     `--lnd.restlisten=0.0.0.0:8080`,
-    "--lnd.debuglevel=debug",
+    "--lnd.debuglevel=info",
     "--lnd.rpcmiddleware.enable",
     "--lnd.protocol.wumbo-channels",
     "--lnd.maxpendingchannels=10",
