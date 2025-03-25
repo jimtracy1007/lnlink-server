@@ -131,7 +131,7 @@ async function preCallAuth(methodName, code, subFrom, social_args_id) {
     pubkey: subFrom,
     include_expired: true,
   })
-  console.log("lnlinkUser", lnlinkUser)
+
   if (!lnlinkUser) {
     authValid = false
     ret = combinNWCErr(methodName, "RESTRICTED", "Account not available")
@@ -313,42 +313,81 @@ async function parseEvent(event, sk) {
 async function processSingleEvent(event, sk) {
   try {
     await parseEvent(event, sk)
+    return true
   }
   catch (e) {
     logger.error(`Error processing event: ${e.message}`)
+    await updateEvent(event.id, {
+      status: EVENT_HANDLE_STATUS.ERROR,
+      replayErr: e.message,
+    }).catch(err => logger.error(`Failed to update event status: ${err.message}`))
+    return false
   }
 }
-async function intervalParseEvent() {
+
+async function intervalParseEvent(stopSignal = { stop: false }) {
+  let consecutiveErrors = 0
+  const MAX_CONSECUTIVE_ERRORS = 5
+  const ERROR_BACKOFF_TIME = 5000
+
   try {
     const sk = getLNDConfigJson().wrappersk
-    while (true) {
-      const unhandledEvents = await getUnReplayEvents(2)
-      if (unhandledEvents.length > 0) {
-        for (const event of unhandledEvents) {
-          await Promise.race([
-            processSingleEvent(event, sk),
-            new Promise((_, reject) =>
-              setTimeout(() => reject(new Error("Event processing timeout")), 60 * 1000),
-            ),
-          ]).catch((e) => {
-            logger.error(`Nostr intervalParseEvent: error in processSingleEvent: ${e.message}`)
-            return updateEvent(event.id, {
-              status: EVENT_HANDLE_STATUS.ERROR,
-              replayErr: e.message,
-            })
-          })
-          await sleep(300)
+    while (!stopSignal.stop) {
+      try {
+        const unhandledEvents = await getUnReplayEvents(2)
+        if (unhandledEvents.length > 0) {
+          for (const event of unhandledEvents) {
+            if (stopSignal.stop)
+              break
+
+            try {
+              await Promise.race([
+                processSingleEvent(event, sk),
+                new Promise((_, reject) =>
+                  setTimeout(() => reject(new Error("Event processing timeout")), 60 * 1000),
+                ),
+              ]).catch((e) => {
+                logger.error(`Nostr intervalParseEvent: error in processSingleEvent: ${e.message}`)
+                return updateEvent(event.id, {
+                  status: EVENT_HANDLE_STATUS.ERROR,
+                  replayErr: e.message,
+                })
+              })
+
+              consecutiveErrors = 0 // Reset error counter on successful processing
+            }
+            catch (eventError) {
+              logger.error(`Failed to process event ${event.id}: ${eventError.message}`)
+              consecutiveErrors++
+
+              if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
+                logger.error(`Too many consecutive errors (${consecutiveErrors}), backing off for ${ERROR_BACKOFF_TIME}ms`)
+                await sleep(ERROR_BACKOFF_TIME)
+                consecutiveErrors = 0 // Reset after backoff
+              }
+            }
+
+            await sleep(300)
+          }
+        }
+        else {
+          await sleep(500)
         }
       }
-      else {
-        await sleep(500)
+      catch (loopError) {
+        logger.error(`Error in event processing loop: ${loopError.message}`)
+        consecutiveErrors++
+        await sleep(1000)
       }
     }
   }
   catch (e) {
-    logger.error(`Nostr intervalParseEvent error: ${e.message}`)
-    await sleep(1000)
-    intervalParseEvent()
+    logger.error(`Nostr intervalParseEvent fatal error: ${e.message}`)
+    await sleep(3000)
+    // Instead of recursion, restart only if not intentionally stopped
+    if (!stopSignal.stop) {
+      intervalParseEvent(stopSignal)
+    }
   }
 }
 

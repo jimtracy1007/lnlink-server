@@ -125,7 +125,7 @@ async function buy_flash_account(args) {
         asset_amount,
         lnlinkUser,
         event_id,
-        description: social_id,
+        description: JSON.stringify({ social_id, account_type, name }),
       })
       if (invoice) {
         return combineResult({
