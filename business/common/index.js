@@ -95,7 +95,7 @@ function getPriceOracleService() {
   return TaprootAssetsInstance.getPriceOracleService()
 }
 async function checkWalletState(expectState = WALLET_STATE_CODE.SERVER_ACTIVE) {
-  const state = await getWalletState(false)
+  const state = await getWalletState(true)
 
   if (Array.isArray(expectState)) {
     if (expectState.includes(state)) {
@@ -223,12 +223,12 @@ async function getAssetAmt(assetId, satsAmt) {
   }
 }
 async function isLndRPCActive() {
-  const state = await getWalletState(false)
+  const state = await getWalletState(true)
   const { adminMacaroon } = getCacheMacaroon()
   return (state === WALLET_STATE_CODE.RPC_ACTIVE || state === WALLET_STATE_CODE.SERVER_ACTIVE) && adminMacaroon
 }
 async function isLndInitialized() {
-  const state = await getWalletState(false)
+  const state = await getWalletState(true)
   const { adminMacaroon } = getCacheMacaroon()
   if (state !== WALLET_STATE_CODE.SERVER_ACTIVE) {
     throw new Error("LND is not server-active yet.")
@@ -239,7 +239,7 @@ async function isLndInitialized() {
   return state === WALLET_STATE_CODE.SERVER_ACTIVE && adminMacaroon
 }
 async function isTapdInitialized() {
-  const state = await getWalletState(false)
+  const state = await getWalletState(true)
   const { taprootMacaroon } = getCacheMacaroon()
   const { originTaprootMacaroonPath } = getConfigFilePath()
   if (state !== WALLET_STATE_CODE.SERVER_ACTIVE) {

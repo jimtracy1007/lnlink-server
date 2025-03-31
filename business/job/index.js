@@ -1,5 +1,6 @@
 const { WALLET_STATE_CODE } = require("@constants/index")
 const { getWalletService } = require("../common/index")
+const { getTerminalStatus } = require("../service/litdService")
 const { registerLnd } = require("../service/lndService")
 const linkCache = require("../utils/linkCache")
 const Logger = require("../utils/log4js.js")
@@ -233,15 +234,19 @@ async function onStartJobs() {
 
 async function startJobs() {
   try {
-    cleanupAllResources()
-    logger.info("Starting litd service...")
+    const terminalStatus = await getTerminalStatus()
 
-    listenerBakeTaprootEvent()
-    listenerBakeLoopEvent()
+    if (terminalStatus.find(item => item.service_name === "litd")?.status === "Running") {
+      logger.info("Starting litd service...")
 
-    // Start main tasks
-    logger.info("Starting jobs...")
-    await onStartJobs()
+      cleanupAllResources()
+      // Start main tasks
+      logger.info("Starting jobs...")
+      await onStartJobs()
+    }
+    else {
+      logger.info("litd service is not running, skipping jobs...")
+    }
   }
   catch (error) {
     console.log("🚀 ~ startJobs ~ error:", error)
@@ -249,7 +254,11 @@ async function startJobs() {
     setTimeout(() => startJobs(), 5 * 1000)
   }
 }
-listenerStartLitdEvent(startJobs)
+function initJobListener() {
+  listenerBakeTaprootEvent()
+  listenerBakeLoopEvent()
+  listenerStartLitdEvent(startJobs)
+}
 // Graceful shutdown function for external use
 startJobs.shutdown = async () => {
   logger.info("Shutting down jobs...")
@@ -263,4 +272,4 @@ process.on("SIGINT", () => {
   process.exit(0)
 })
 
-module.exports = startJobs
+module.exports = initJobListener

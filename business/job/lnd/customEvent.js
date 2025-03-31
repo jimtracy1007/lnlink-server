@@ -7,6 +7,9 @@ const { bakeLoopMacaroon } = require("../../service/lndService.js")
 const { bakeTaprootMacaroon } = require("../../service/tapdService.js")
 
 function listenerBakeTaprootEvent() {
+  if (linkEvent.listenerCount("bakeTaprMacaroon") > 0) {
+    return
+  }
   linkEvent.on("bakeTaprMacaroon", async (password) => {
     logger.info("Job bakeTaprMacaroon start listener")
     terminateableRetryExecute(
@@ -20,6 +23,9 @@ function listenerBakeTaprootEvent() {
   })
 }
 function listenerBakeLoopEvent() {
+  if (linkEvent.listenerCount("bakeLoopMacaroon") > 0) {
+    return
+  }
   linkEvent.on("bakeLoopMacaroon", async (password) => {
     logger.info("Job bakeLoopMacaroon Start listener")
     terminateableRetryExecute(
@@ -33,8 +39,11 @@ function listenerBakeLoopEvent() {
   })
 }
 function listenerStartLitdEvent(callback) {
-  linkEvent.on("startLitd", async () => {
-    logger.info("Job startLitd start listener")
+  if (linkEvent.listenerCount("startJobs") > 0) {
+    return
+  }
+  linkEvent.on("startJobs", async () => {
+    logger.info("Jobs start listener")
     callback()
   })
 }

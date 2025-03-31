@@ -323,7 +323,7 @@ async function combineNodeInfoAsync() {
   let retInfo = {}
   try {
     const { isMacaroonDecrypted } = getCacheMacaroon()
-    let state = await getWalletState()
+    let state = await getWalletState(true)
     logger.info(`LND lndService combineNodeInfoAsync state:${state}`)
     if (state > WALLET_STATE_CODE.UNLOCKED) {
       if (!isMacaroonDecrypted) {
@@ -436,7 +436,7 @@ async function registerLnd() {
   if (!adminMacaroon) {
     throw new Error("Macaroon is not init.")
   }
-  const walletState = await getWalletState()
+  const walletState = await getWalletState(true)
   if (
     walletState < WALLET_STATE_CODE.RPC_ACTIVE
     || walletState === WALLET_STATE_CODE.WAITING_TO_START
@@ -806,7 +806,7 @@ async function nstUnlock(args) {
   const decodeWalletPassword = password
   const { walletUnlockerService } = getWalletService()
 
-  const state = await getWalletState()
+  const state = await getWalletState(true)
   if (
     state > WALLET_STATE_CODE.UNLOCKED
     && state < WALLET_STATE_CODE.WAITING_TO_START
