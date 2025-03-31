@@ -60,6 +60,13 @@ function getConfigFilePath() {
             `../../docker/volumes/${process.env.LIT_NAME}/link/channel-all.bak`,
           )
         : "/root/.link/channel-all.bak"
+  const logsPath
+      = isLocalENV
+        ? path.join(
+            __dirname,
+            `../../docker/volumes/${process.env.LIT_NAME}/logs`,
+          )
+        : "/root/.logs"
   const lndNodeOriginPath
       = isLocalENV
         ? `${LIT_DATA_PATH}/lnd`
@@ -86,6 +93,7 @@ function getConfigFilePath() {
     lndNodeOriginPath,
     targetNodeBackupPath,
     basePath,
+    logsPath,
   }
 }
 

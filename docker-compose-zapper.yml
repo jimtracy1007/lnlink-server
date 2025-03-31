@@ -49,6 +49,7 @@ services:
       - ${LIT_DATA_PATH}/${LIT_NAME}/tapd:/root/.tapd
       - ${LIT_DATA_PATH}/${LIT_NAME}/link:/root/.link
       - ${LIT_DATA_PATH}/${LIT_NAME}/tor:/root/.tor
+      - ${LIT_DATA_PATH}/${LIT_NAME}/logs:/root/.logs
     expose:
       - "9735"
       - "8443"

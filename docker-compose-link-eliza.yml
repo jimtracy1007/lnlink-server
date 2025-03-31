@@ -81,6 +81,7 @@ services:
       - ${LIT_DATA_PATH}/${LIT_NAME}/eliza/tappd.sock:/var/run/tappd.sock
       - ${LIT_DATA_PATH}/${LIT_NAME}/eliza/tweetcache:/app/packages/client-twitter/src/tweetcache
       - ${LIT_DATA_PATH}/${LIT_NAME}/eliza/db.sqlite:/app/db.sqlite
+       - ${LIT_DATA_PATH}/${LIT_NAME}/logs:/app/.logs
       - ./docker/eliza:/app/characters
     environment:
       - OPENAI_API_KEY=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

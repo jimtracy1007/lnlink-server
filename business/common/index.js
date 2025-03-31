@@ -249,13 +249,13 @@ async function isTapdInitialized() {
     throw new Error("TaprootAssets not enabled")
   }
   if (!taprootMacaroon) {
-    throw new Error("LND is locked, please unlock first.")
+    throw new Error("TaprootAssets not enabled")
   }
   return state === WALLET_STATE_CODE.SERVER_ACTIVE && taprootMacaroon && originTaprootMacaroonPath
 }
 function isExistLitd() {
   const { certFilePath } = getConfigFilePath()
-  console.log("🚀 ~ isExistLitd ~ certFilePath:", certFilePath)
+
   return fs.existsSync(certFilePath)
 }
 async function getOpenedChannelList() {

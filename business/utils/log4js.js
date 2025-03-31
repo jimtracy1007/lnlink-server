@@ -1,11 +1,14 @@
 const log4js = require("log4js")
 
 const logLevel = process.env.NETWORK === "mainnet" ? "info" : "debug"
+const { getConfigFilePath } = require("./path")
+
+const { logsPath } = getConfigFilePath()
 log4js.configure({
   appenders: {
     lnd: {
       type: "dateFile",
-      filename: `logs/lnd.log`, // Prefix for the log files
+      filename: `${logsPath}/lnd.log`, // Prefix for the log files
       pattern: "yyyy-MM-dd.log", // Date pattern to append to the file name
       alwaysIncludePattern: true,
       keepFileExt: true,
@@ -15,7 +18,7 @@ log4js.configure({
     },
     tapd: {
       type: "dateFile",
-      filename: `logs/tapd.log`, // Prefix for the log files
+      filename: `${logsPath}/tapd.log`, // Prefix for the log files
       pattern: "yyyy-MM-dd.log", // Date pattern to append to the file name
       alwaysIncludePattern: true,
       keepFileExt: true,
@@ -25,7 +28,7 @@ log4js.configure({
     },
     nostr: {
       type: "dateFile",
-      filename: `logs/nostr.log`, // Prefix for the log files
+      filename: `${logsPath}/nostr.log`, // Prefix for the log files
       pattern: "yyyy-MM-dd.log", // Date pattern to append to the file name
       alwaysIncludePattern: true,
       keepFileExt: true,
@@ -35,7 +38,7 @@ log4js.configure({
     },
     nwc: {
       type: "dateFile",
-      filename: `logs/nwc.log`, // Prefix for the log files
+      filename: `${logsPath}/nwc.log`, // Prefix for the log files
       pattern: "yyyy-MM-dd.log", // Date pattern to append to the file name
       alwaysIncludePattern: true,
       keepFileExt: true,
@@ -45,7 +48,7 @@ log4js.configure({
     },
     job: {
       type: "dateFile",
-      filename: `logs/job.log`, // Prefix for the log files
+      filename: `${logsPath}/job.log`, // Prefix for the log files
       pattern: "yyyy-MM-dd.log", // Date pattern to append to the file name
       alwaysIncludePattern: true,
       keepFileExt: true,
@@ -55,7 +58,7 @@ log4js.configure({
     },
     init: {
       type: "dateFile",
-      filename: `logs/init.log`, // Prefix for the log files
+      filename: `${logsPath}/init.log`, // Prefix for the log files
       pattern: "yyyy-MM-dd.log", // Date pattern to append to the file name
       alwaysIncludePattern: true,
       keepFileExt: true,
