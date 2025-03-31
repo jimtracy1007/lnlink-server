@@ -1,5 +1,6 @@
 const { spawn, exec } = require("node:child_process")
 const { writeLNDConfig, getLNDConfigJson } = require("@business/common")
+const linkEvent = require("@business/utils/linkEvent")
 const { isLocalENV } = require("@constants/index")
 
 const services = {
@@ -131,7 +132,6 @@ function getTerminalStatus() {
   return Promise.all(
     Object.keys(services).map(async (name) => {
       const state = await checkProcess(name)
-      console.log(`${name}: ${state}`)
       return { service_name: name, status: state }
     }),
   )
@@ -143,7 +143,6 @@ function startService(name) {
       return reject(new Error(`${name}  does not exist.`))
     }
     if (name === "litd") {
-      console.log("call start litd")
       const proc = spawn(services[name].command, services[name].args, {
         stdio: "pipe",
       })
@@ -282,13 +281,14 @@ async function startTerminal(includeTor = false) {
     await startService("litd")
   }
   const endStatus = await getTerminalStatus()
+  linkEvent.emit("startJobs")
   return endStatus
 }
 async function configTerminal(config = {}) {
   if (Object.keys(config).length === 0) {
     throw new Error("config is empty")
   }
-  // TODO 还又其它节点设置,比如是否启动Tor,是否配置对外ip等等
+
   const { alias, officialAddr } = config
 
   writeLNDConfig({ alias, officialAddr })

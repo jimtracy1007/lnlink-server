@@ -1,4 +1,3 @@
-const cron = require("node-cron")
 const { isTapdInitialized, getUniverseService } = require("../common/index")
 const Logger = require("../utils/log4js")
 
@@ -55,23 +54,4 @@ async function addFederationServer() {
   }
 }
 
-function executeAddFederationJob() {
-  cron.schedule("*/5 * * * *", async () => {
-    try {
-      const isInitialized = await isTapdInitialized()
-
-      if (isInitialized) {
-        logger.info("Job addFederationServer isInitialized")
-        await addFederationServer()
-      }
-      else {
-        logger.warn("Job addFederationServer skip reason: LND not initialized yet.")
-      }
-    }
-    catch (error) {
-      logger.warn(`Job addFederationServer schedule: ${error.message}`)
-    }
-  })
-}
-
-module.exports = executeAddFederationJob
+module.exports = addFederationServer

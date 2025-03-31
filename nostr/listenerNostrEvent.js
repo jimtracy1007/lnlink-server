@@ -173,15 +173,17 @@ async function preCallAuth(methodName, code, subFrom, social_args_id) {
         "create_flash_account",
       ].includes(methodName)
     ) {
-      const recoveredAddress = verifyMessage(social_args_id, code)
-
       if (methodName === "buy_flash_account") {
-        if (recoveredAddress.toLowerCase() !== social_args_id?.toLowerCase()) {
-          authValid = false
-          ret = combinNWCErr(methodName, "RESTRICTED", "Social id don't match")
+        if (social_args_id && code) {
+          const recoveredAddress = verifyMessage(social_args_id, code)
+          if (recoveredAddress.toLowerCase() !== social_args_id?.toLowerCase()) {
+            authValid = false
+            ret = combinNWCErr(methodName, "RESTRICTED", "Social id don't match")
+          }
         }
       }
       else {
+        const recoveredAddress = verifyMessage(social_args_id, code)
         if (recoveredAddress.toLowerCase() !== social_id?.toLowerCase()) {
           authValid = false
           ret = combinNWCErr(methodName, "RESTRICTED", "Social id don't match")
@@ -421,6 +423,10 @@ async function intervalPing() {
   }
 }
 let currentSubscription
+let reconnectAttempts = 0
+const MAX_RECONNECT_ATTEMPTS = 10
+const RECONNECT_DELAY_BASE = 2000 // 基础重连延迟，单位毫秒
+
 async function listenerNostrEvent() {
   const lndConfig = getLNDConfigJson()
   logger.info("listenerNostrEvent start")
@@ -441,44 +447,132 @@ async function listenerNostrEvent() {
   })
   const p = nip19.decode(lndConfig.nodeAddr).data
 
-  const relayConnect = async () => {
-    const eventHandler = async (event) => {
-      if (event.kind === 4 || event.kind === 23194) {
-        const subFromArr = await getWhitelistAddrs(lndConfig.owner)
-        if (subFromArr.includes(event.pubkey)) {
-          const ret = await insertEvent(event).catch((e) => {
-            logger.error(`Nostr eventHandler  ${event.id} error: ${e.message}`)
-          })
-          logger.info(
-            `Nostr relayConnect- onevent:${event.id} ~store ${ret > 0 ? "success" : "failed"}`,
-          )
+  let relayConnect
+
+  const handleReconnect = async () => {
+    reconnectAttempts++
+    const delay = Math.min(RECONNECT_DELAY_BASE * 2 ** reconnectAttempts, 60000)
+
+    logger.info(`Scheduling reconnect attempt ${reconnectAttempts} in ${delay}ms`)
+
+    if (reconnectAttempts <= MAX_RECONNECT_ATTEMPTS) {
+      await sleep(delay)
+      await relayConnect().catch((e) => {
+        logger.error(`Reconnect attempt ${reconnectAttempts} failed: ${e.message}`)
+      })
+    }
+    else {
+      logger.error(`Exceeded maximum reconnect attempts (${MAX_RECONNECT_ATTEMPTS}). Manual restart required.`)
+    }
+  }
+
+  relayConnect = async () => {
+    try {
+      logger.info(`Attempting to connect to relays: ${relays.join(", ")}`)
+
+      const eventHandler = async (event) => {
+        try {
+          if (event.kind === 4 || event.kind === 23194) {
+            const subFromArr = await getWhitelistAddrs(lndConfig.owner)
+            if (subFromArr.includes(event.pubkey)) {
+              const ret = await insertEvent(event).catch((e) => {
+                logger.error(`Nostr eventHandler ${event.id} error: ${e.message}`)
+              })
+              logger.info(
+                `Nostr relayConnect- onevent:${event.id} ~store ${ret > 0 ? "success" : "failed"}`,
+              )
+            }
+            else {
+              logger.debug(`Received event from non-whitelisted pubkey: ${event.pubkey}`)
+            }
+          }
+        }
+        catch (handlerError) {
+          logger.error(`Error in event handler: ${handlerError.message}`)
         }
       }
-    }
-    if (currentSubscription) {
-      currentSubscription.unsub()
-      currentSubscription.off("event", eventHandler)
-    }
 
-    currentSubscription = pool.sub(
-      [...relays],
-      [
-        {
-          "kinds": [4, 23194, 24133],
-          "since": dayjs().unix(),
-          "#p": [p],
-        },
-      ],
-    )
+      if (currentSubscription) {
+        try {
+          currentSubscription.unsub()
+          currentSubscription.off("event", eventHandler)
+          logger.info("Cleaned up previous subscription")
+        }
+        catch (cleanupError) {
+          logger.warn(`Error cleaning up previous subscription: ${cleanupError.message}`)
+        }
+      }
 
-    currentSubscription.on("event", eventHandler)
+      await Promise.all(relays.map(relay => pool.ensureRelay(relay)))
+
+      currentSubscription = pool.sub(
+        [...relays],
+        [
+          {
+            "kinds": [4, 23194, 24133],
+            "since": dayjs().unix() - 60,
+            "#p": [p],
+          },
+        ],
+      )
+
+      currentSubscription.on("event", eventHandler)
+
+      currentSubscription.on("eose", () => {
+        logger.info("End of stored events received, now listening for real-time events")
+        reconnectAttempts = 0
+      })
+
+      currentSubscription.on("error", (err) => {
+        logger.error(`Subscription error: ${err?.message || "Unknown error"}`)
+        handleReconnect()
+      })
+
+      logger.info("Successfully set up new subscription")
+    }
+    catch (connectionError) {
+      logger.error(`Failed to connect to relays: ${connectionError.message}`)
+      handleReconnect()
+    }
   }
+
   await relayConnect().catch((e) => {
-    logger.error(`Nostr listenerNostrEvent->relayConnect error :${e.message}`)
+    logger.error(`Nostr listenerNostrEvent->relayConnect error: ${e.message}`)
+    handleReconnect()
   })
-  monitorRelays(pool, relays, relayConnect)
+
+  const stopSignal = { stop: false }
+
+  const monitorStopSignal = { stop: false }
+  executeWithRetry(
+    async () => {
+      await monitorRelays(pool, relays, relayConnect, monitorStopSignal)
+    },
+    [],
+    "monitorRelays",
+    10 * 1000,
+    logger,
+  )
+
   executeWithRetry(intervalPing, [], "intervalPing", 20 * 1000, logger)
-  intervalParseEvent()
+
+  intervalParseEvent(stopSignal)
+
+  return {
+    cleanup: () => {
+      stopSignal.stop = true
+      monitorStopSignal.stop = true
+      if (currentSubscription) {
+        try {
+          currentSubscription.unsub()
+          logger.info("Unsubscribed from Nostr events")
+        }
+        catch (err) {
+          logger.warn(`Failed to unsubscribe: ${err.message}`)
+        }
+      }
+    },
+  }
 }
 
 module.exports = {

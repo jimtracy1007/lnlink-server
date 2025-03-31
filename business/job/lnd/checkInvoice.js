@@ -1,6 +1,4 @@
 const { INVOICE_STATUS } = require("@constants/index")
-
-const cron = require("node-cron")
 const { getLightningService, isLndInitialized } = require("../../common/index")
 const {
   updateTransactionByFilter,
@@ -12,6 +10,11 @@ const logger = new Logger("job")
 
 async function checkInvoice() {
   try {
+    const isInitialized = await isLndInitialized()
+    if (!isInitialized) {
+      logger.info("Job checkInvoice skip reason: LND not initialized yet.")
+      return
+    }
     const lightningService = getLightningService()
     const openedMinInvoiceIndex = await getMinOpendInvoiveIndex()
 
@@ -51,21 +54,4 @@ async function checkInvoice() {
   }
 }
 
-function jobCheckInvoice() {
-  cron.schedule("*/10 * * * * *", async () => {
-    try {
-      const isInitialized = await isLndInitialized()
-      if (isInitialized) {
-        logger.info("Job schedule isLndInitialized checkInvoice processing.")
-        await checkInvoice()
-      }
-      else {
-        logger.warn("Job schedule Skipping job checkInvoice reason: LND not initialized yet.")
-      }
-    }
-    catch (error) {
-      logger.warn(`Job checkInvoice schedule: ${error.message}`)
-    }
-  })
-}
-module.exports = jobCheckInvoice
+module.exports = checkInvoice

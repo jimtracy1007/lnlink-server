@@ -1,9 +1,9 @@
 const { Buffer } = require("node:buffer")
 const { execSendMessage } = require("@nostr/nostrPool")
-const cron = require("node-cron")
+
 const { nip19 } = require("nostr-tools")
 
-const { isLndRPCActive, getLNDConfigJson } = require("../common/index")
+const { getLNDConfigJson } = require("../common/index")
 const { getNSTNodeInfo } = require("../service/lndService")
 const Logger = require("../utils/log4js")
 
@@ -39,22 +39,4 @@ async function sendAtMessage() {
   logger.info(`Job SendAtMessageToOfficial result: success`)
 }
 
-function jobSendAtMessage() {
-  cron.schedule("*/5 * * * *", async () => {
-    try {
-      const isRPCActive = await isLndRPCActive()
-
-      if (isRPCActive) {
-        logger.info("Job sendAtMessage result: LND Initialized.")
-        await sendAtMessage()
-      }
-      else {
-        logger.warn("Job sendAtMessage skip reason: LND not initialized yet.")
-      }
-    }
-    catch (error) {
-      logger.warn(`Job sendAtMessage schedule: ${error.message}`)
-    }
-  })
-}
-module.exports = jobSendAtMessage
+module.exports = sendAtMessage

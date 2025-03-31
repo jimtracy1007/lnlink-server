@@ -3,7 +3,7 @@ const { getWalletService, getWalletState } = require("../../common/index.js")
 const { sleep } = require("../../utils/index.js")
 const linkCache = require("../../utils/linkCache.js")
 const Logger = require("../../utils/log4js.js")
-const listenerInvoice = require("./listenerInvoice")
+const listenerInvoice = require("./invoiceChange.js")
 
 const logger = new Logger("job")
 let isStateListener = false

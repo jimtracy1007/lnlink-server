@@ -32,4 +32,10 @@ function listenerBakeLoopEvent() {
     )
   })
 }
-module.exports = { listenerBakeTaprootEvent, listenerBakeLoopEvent }
+function listenerStartLitdEvent(callback) {
+  linkEvent.on("startLitd", async () => {
+    logger.info("Job startLitd start listener")
+    callback()
+  })
+}
+module.exports = { listenerBakeTaprootEvent, listenerBakeLoopEvent, listenerStartLitdEvent }
