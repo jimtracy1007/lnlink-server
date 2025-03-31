@@ -148,6 +148,7 @@ const getAssetDecimal = withChecks(async (assetId) => {
   if (assetId === SATS_ID) {
     return 0
   }
+
   const tprService = getTprService()
   const ret = await tprService.fetchAssetMeta({
     asset_id: Buffer.from(assetId, "hex"),
@@ -155,19 +156,61 @@ const getAssetDecimal = withChecks(async (assetId) => {
 
   const metaData = ret.data
   const decodeMetaData = Buffer.from(metaData, "hex").toString()
-
   let assetItem = {}
+
+  // Helper function to extract decimal info using regex
+  const extractDecimalInfo = (text) => {
+    const decimalMatch = text.match(/"decimal"\s*:\s*(\d+)/)
+    if (decimalMatch && decimalMatch[1]) {
+      return { decimal: Number.parseInt(decimalMatch[1], 10) }
+    }
+
+    const decimalDisplayMatch = text.match(/"decimal_display"\s*:\s*(\d+)/)
+    if (decimalDisplayMatch && decimalDisplayMatch[1]) {
+      return { decimal_display: Number.parseInt(decimalDisplayMatch[1], 10) }
+    }
+
+    return {}
+  }
+
+  // Helper function to safely parse JSON
+  const safeParseJSON = (jsonString, sourceDescription) => {
+    try {
+      return JSON.parse(jsonString)
+    }
+    catch (error) {
+      logger.warn(`Failed to parse ${sourceDescription}: ${error.message}`)
+
+      try {
+        const extractedData = extractDecimalInfo(jsonString)
+        if (Object.keys(extractedData).length > 0) {
+          const field = extractedData.decimal !== undefined ? "decimal" : "decimal_display"
+          logger.info(`Extracted ${field} ${extractedData[field]} from malformed JSON`)
+        }
+        return extractedData
+      }
+      catch (fallbackError) {
+        logger.error(`Failed to extract data from ${sourceDescription}: ${fallbackError.message}`)
+        return {}
+      }
+    }
+  }
+
   if (decodeMetaData) {
     try {
+      // Process the metadata content
       if (isHex(decodeMetaData)) {
-        assetItem = JSON.parse(Buffer.from(decodeMetaData, "hex").toString())
+        // Double hex-encoded case - decode one more time
+        const jsonData = Buffer.from(decodeMetaData, "hex").toString()
+        assetItem = safeParseJSON(jsonData, "double-encoded metadata")
       }
       else {
-        assetItem = JSON.parse(decodeMetaData)
+        // Normal case - try to parse directly
+        assetItem = safeParseJSON(decodeMetaData, "metadata")
       }
     }
     catch (e) {
-      logger.error(`TapdService.fetchAssetMeta error:${e.message}`)
+      logger.error(`TapdService.fetchAssetMeta error: ${e.message}`)
     }
   }
 
@@ -415,54 +458,6 @@ const listAssets = withChecks(
     // const NETWORK = process.env.NETWORK
     const balances = await listTprBalances({ asset_id: true })
 
-    // if (NETWORK === "mainnet") {
-    //   const retUSDT = await universeService
-    //     .queryAssetRoots({
-    //       id: {
-    //         asset_id: Buffer.from(
-    //           "0f929c417705fd4ad6fda742e107809367c7f5f10135cc6c5302bde3cb5982f1",
-    //           "hex",
-    //         ),
-    //       },
-    //     })
-    //     .catch((e) => {
-    //       logger.error(`TapdService listAssets error:${e.message}`)
-    //     })
-    //   const retBORGUR = await universeService
-    //     .queryAssetRoots({
-    //       id: {
-    //         asset_id: Buffer.from(
-    //           "a9b7c7367b9ad647651ff710a6b2ff9fa5c0d186b6eb2ff541eb4a98f6bbdd4b",
-    //           "hex",
-    //         ),
-    //       },
-    //     })
-    //     .catch((e) => {
-    //       logger.error(`TapdService listAssets queryAssetRoots error:${e.message}`)
-    //     })
-
-    //   const assetsList = [retUSDT, retBORGUR].map(async (item) => {
-    //     const universeRoot = item.issuance_root
-    //     const assetId = universeRoot.id?.asset_id
-    //     const decimal = await getAssetDecimal(assetId)
-
-    //     return {
-    //       id: universeRoot.id?.asset_id,
-    //       asset_name: universeRoot?.asset_name,
-    //       // amount: value?.mssmt_root?.root_sum,
-    //       decimal,
-    //       balance: balances?.[assetId]?.balance || 0,
-    //     }
-    //   })
-    //   const retAssetsList = (await Promise.all(assetsList)) || []
-    //   const cacheAssetMate = linkCache.get("assetDecimal") || {}
-    //   retAssetsList.forEach((asset) => {
-    //     cacheAssetMate[asset.id] = asset.decimal
-    //   })
-    //   linkCache.set("assetDecimal", cacheAssetMate)
-    //   return retAssetsList
-    // }
-    // else {
     const retListAsset = await universeService.assetRoots({
       offset,
       limit,
@@ -475,10 +470,10 @@ const listAssets = withChecks(
         const assetId = value.id?.asset_id
 
         const decimal = await getAssetDecimal(assetId)
+
         return {
           id: assetId,
           asset_name: value?.asset_name,
-          // amount: value?.mssmt_root?.root_sum,
           decimal,
           balance: balances?.[assetId]?.balance || 0,
         }
@@ -496,8 +491,18 @@ const listAssets = withChecks(
     })
 
     linkCache.set("assetDecimal", cacheAssetMate)
-    return retAssetsList
-    // }
+
+    const sortedAssets = retAssetsList.sort((a, b) => {
+      if (b.balance !== a.balance) {
+        return b.balance - a.balance
+      }
+
+      const nameA = a.asset_name || ""
+      const nameB = b.asset_name || ""
+      return nameA.localeCompare(nameB, undefined, { sensitivity: "base" })
+    })
+
+    return sortedAssets
   },
 )
 
