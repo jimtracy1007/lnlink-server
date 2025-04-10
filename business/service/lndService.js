@@ -1,6 +1,7 @@
 const { Buffer } = require("node:buffer")
 const fs = require("node:fs")
 const path = require("node:path")
+const { isLocalENV } = require("@constants/index")
 const {
   WALLET_STATE_CODE,
   ACCOUNT_TYPE,
@@ -45,6 +46,7 @@ const { getTransactionsByNetwork, insertLnlinkUser } = require("./dbService.js")
 
 const {
   getTerminalStatus,
+  startTerminal,
 } = require("./litdService.js")
 
 const {
@@ -209,6 +211,19 @@ async function getNSTNodeInfo() {
   return data
 }
 
+async function getNodeState() {
+  const terminalStatus = await getTerminalStatus()
+  const linkStatusObj = {}
+  terminalStatus.forEach((item) => {
+    linkStatusObj[item.service_name] = item.status
+  })
+  const nodeState = linkStatusObj?.litd === "Running" ? await getWalletState(true) : 0
+  return {
+    state: nodeState,
+    ...linkStatusObj,
+  }
+}
+
 async function getNSTPendingChannelList() {
   const lightningService = getLightningService()
   const channelPendingListRet = await lightningService.pendingChannels({})
@@ -323,7 +338,7 @@ async function combineNodeInfoAsync() {
   let retInfo = {}
   try {
     const { isMacaroonDecrypted } = getCacheMacaroon()
-    let state = await getWalletState(true)
+    let state = await getWalletState(false)
     logger.info(`LND lndService combineNodeInfoAsync state:${state}`)
     if (state > WALLET_STATE_CODE.UNLOCKED) {
       if (!isMacaroonDecrypted) {
@@ -975,11 +990,21 @@ async function nstGetTransactions(args) {
   return await getTransactionsByNetwork({ network, type, page_index, page_size })
 }
 
+async function startLink() {
+  const isStartTor = !isLocalENV
+  const ret = await startTerminal(isStartTor)
+  const nodeinfo = await getNSTNodeInfo()
+  ret.nodeInfo = nodeinfo
+  return ret
+}
+
 module.exports = {
+  startLink,
   getWalletState,
   send,
   receive,
   getNSTNodeInfo,
+  getNodeState,
   getNSTChannelList,
   getOpenedChannelList,
   getNSTPendingChannelList,

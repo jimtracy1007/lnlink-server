@@ -67,30 +67,30 @@ const TASK_CONFIG = {
 const STATE_MACHINE = {
   [WALLET_STATE_CODE.RPC_ACTIVE]: (jobManager) => {
     // Tasks for RPC active state
-    jobManager.addCronTask(
+    /* jobManager.addCronTask(
       TASK_CONFIG.register.name,
       TASK_CONFIG.register.schedule,
       TASK_CONFIG.register.task,
-    )
-    jobManager.addCronTask(
+    ) */
+    /* jobManager.addCronTask(
       TASK_CONFIG.sendAtMessage.name,
       TASK_CONFIG.sendAtMessage.schedule,
       TASK_CONFIG.sendAtMessage.task,
-    )
+    ) */
   },
   [WALLET_STATE_CODE.SERVER_ACTIVE]: (jobManager) => {
     // Tasks for server active state (includes RPC active tasks as well)
     // First add RPC active tasks
-    jobManager.addCronTask(
+    /* jobManager.addCronTask(
       TASK_CONFIG.register.name,
       TASK_CONFIG.register.schedule,
       TASK_CONFIG.register.task,
-    )
-    jobManager.addCronTask(
+    ) */
+    /* jobManager.addCronTask(
       TASK_CONFIG.sendAtMessage.name,
       TASK_CONFIG.sendAtMessage.schedule,
       TASK_CONFIG.sendAtMessage.task,
-    )
+    ) */
 
     // Then add server active specific tasks
     jobManager.addCronTask(

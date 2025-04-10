@@ -1,5 +1,5 @@
 const { WALLET_STATE_CODE } = require("@constants/index.js")
-const { getLightningService, checkWalletState, getWalletState } = require("../../common/index.js")
+const { getLightningService, checkWalletState } = require("../../common/index.js")
 
 const { sendMsgToAgent } = require("../aiService.js")
 
@@ -12,12 +12,13 @@ const {
   generateTestSendInvoice,
 } = require("../lightsparkService.js")
 
-const { startTerminal, getTerminalStatus, configTerminal } = require("../litdService.js")
+const { getTerminalStatus, configTerminal } = require("../litdService.js")
 
 const {
   send,
   receive,
   getNSTNodeInfo,
+  getNodeState,
   getNSTChannelList,
   nstOpenChannel,
   nstGenseed,
@@ -31,6 +32,7 @@ const {
   nstVerifyMessage,
   nstGetTransactions,
   newAddress,
+  startLink,
 } = require("../lndService.js")
 
 const {
@@ -71,7 +73,7 @@ function lndProxy() {
     },
     getState: async () => {
       return {
-        method: getWalletState,
+        method: getNodeState,
         argNames: [],
         readonly: true,
       }
@@ -370,7 +372,7 @@ function lndProxy() {
       }
     },
     // litd
-    linkstatus: async () => {
+    linkStatus: async () => {
       return {
         method: getTerminalStatus,
         argNames: [],
@@ -384,9 +386,9 @@ function lndProxy() {
         readonly: false,
       }
     },
-    startlink: async () => {
+    startLink: async () => {
       return {
-        method: startTerminal,
+        method: startLink,
         argNames: [],
         readonly: false,
       }

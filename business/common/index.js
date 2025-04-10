@@ -69,14 +69,14 @@ function getWalletService() {
   const walletStateService = walletInstance.getStateService()
   return { walletUnlockerService, walletStateService }
 }
-async function getWalletState(isFromCache = false) {
+async function getWalletState(isFromCache = true) {
   if (!isFromCache) {
     const { walletStateService } = getWalletService()
     const walletState = await walletStateService.getState()
     linkCache.set("walletState", walletState.state)
     return walletState?.state || 0
   }
-  return linkCache.get("walletState")
+  return linkCache.get("walletState") ?? -1
 }
 function getLightningService() {
   return LndInstance.getLightningService()
