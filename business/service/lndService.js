@@ -447,7 +447,7 @@ async function getCacheNodeInfo(refresh = true) {
 }
 
 async function registerLnd() {
-  const { adminMacaroon } = getCacheMacaroon()
+  /*  const { adminMacaroon } = getCacheMacaroon()
   if (!adminMacaroon) {
     throw new Error("Macaroon is not init.")
   }
@@ -457,22 +457,22 @@ async function registerLnd() {
     || walletState === WALLET_STATE_CODE.WAITING_TO_START
   ) {
     throw new Error("Wallet not ready or locked")
-  }
+  } */
 
   const user = getLNDConfigJson()
-  const lightningService = getLightningService()
+  // const lightningService = getLightningService()
   const refInfo = await getCacheNodeInfo()
   const nodepubkey = refInfo?.identity_pubkey
   if (!nodepubkey) {
     throw new Error("nodepubkey is null")
   }
-  const sk = user.wrappersk
+  // const sk = user.wrappersk
   const owner = user.owner
-  const link = user.nodeAddr
+  // const link = user.nodeAddr
   const name = user.username || user.alias
-  const msgStr = `${nodepubkey}_${link}_${owner}_${name}`
+  // const msgStr = `${nodepubkey}_${link}_${owner}_${name}`
 
-  const signatureRet = await lightningService.signMessage({
+  /* const signatureRet = await lightningService.signMessage({
     msg: Buffer.from(msgStr),
   })
   const signature = signatureRet?.signature
@@ -489,7 +489,7 @@ async function registerLnd() {
   }).catch((e) => {
     logger.error(`Lnd lndService registerLnd err,${e.message}`)
   })
-  logger.info(`LND lndService register result: ${registerRet ? JSON.stringify(registerRet) : registerRet}`)
+  logger.info(`LND lndService register result: ${registerRet ? JSON.stringify(registerRet) : registerRet}`) */
   const flashResiter = getFlashAccountRegiter()
   await insertLnlinkUser({
     name: "flash_register",
@@ -520,7 +520,9 @@ async function registerLnd() {
     parent_pubkey: null,
   })
 
-  if (registerRet?.code === 0) {
+  return true
+
+/*   if (registerRet?.code === 0) {
     if (!user.registe) {
       user.registe = true
       user.pubkey = nodepubkey
@@ -528,29 +530,15 @@ async function registerLnd() {
       linkCache.set("hasRegistered", true)
     }
   }
-  return registerRet
+  return registerRet */
 }
 
 async function registerNode() {
-  let callTimes = 0
   let registerRet = null
-  while (true) {
-    callTimes++
-    if (callTimes > 10) {
-      break
-    }
-    registerRet = await registerLnd().catch((e) => {
-      logger.warn(`LND lndService registerNode error ${e.message}`)
-    })
-    logger.info(`LND lndService registerNode ${registerRet ? JSON.stringify(registerRet) : ""}`)
-    if (registerRet && registerRet?.code !== 500) {
-      if (!linkCache.get("hasRegistered")) {
-        logger.info(`LND lndService registerNode success:${registerRet}`)
-      }
-      break
-    }
-    await sleep(5000)
-  }
+  registerRet = await registerLnd().catch((e) => {
+    logger.warn(`LND lndService registerNode error ${e.message}`)
+  })
+  logger.info(`LND lndService registerNode ${registerRet ? JSON.stringify(registerRet) : ""}`)
   if (!registerRet) {
     registerRet = {
       code: 500,

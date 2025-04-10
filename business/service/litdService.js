@@ -8,7 +8,6 @@ const services = {
     command: "litd",
     args: null,
     process: null,
-    restartAttempts: 0,
 
   },
   tor: { command: "tor", args: [], process: null },
@@ -143,11 +142,12 @@ function startService(name) {
       return reject(new Error(`${name}  does not exist.`))
     }
     if (name === "litd") {
+      console.log("开始启动litd...")
       const proc = spawn(services[name].command, services[name].args, {
         stdio: "pipe",
       })
       services[name].process = proc
-
+      console.log("litd proc", proc)
       proc.stdout.on("data", (data) => {
         const output = data.toString().replace(/\n+/g, "\n").trim()
         if (output) {
@@ -157,6 +157,12 @@ function startService(name) {
           console.log("litd is ready")
           resolve(true)
         }
+      })
+      proc.on("error", (err) => {
+        console.error(`启动litd失败: ${err.message}`)
+      })
+      proc.stderr.on("data", (data) => {
+        console.error(`[litd] ${data}`)
       })
     }
     else if (name === "tor") {
@@ -277,7 +283,7 @@ async function startTerminal(includeTor = false) {
     await startService("tor")
   }
   if (litdStatus?.status === "Stopped") {
-    console.log("start")
+    console.log("starting litd")
     await startService("litd")
   }
   const endStatus = await getTerminalStatus()

@@ -1,7 +1,7 @@
 const { WALLET_STATE_CODE } = require("@constants/index")
 const { getWalletService } = require("../common/index")
 const { getTerminalStatus } = require("../service/litdService")
-const { registerLnd } = require("../service/lndService")
+// const { registerLnd } = require("../service/lndService")
 const linkCache = require("../utils/linkCache")
 const Logger = require("../utils/log4js.js")
 const addFederationJob = require("./addFederationServer")
@@ -10,7 +10,7 @@ const JobManager = require("./jobManager")
 const checkInvoice = require("./lnd/checkInvoice")
 const { listenerBakeTaprootEvent, listenerBakeLoopEvent, listenerStartLitdEvent } = require("./lnd/customEvent")
 const invoiceChange = require("./lnd/invoiceChange")
-const sendAtMessage = require("./sendAtMsg")
+// const sendAtMessage = require("./sendAtMsg")
 
 const logger = new Logger("job")
 const REST_RETRY_TIME = 3000
@@ -21,22 +21,22 @@ let currentJobManager = null
 
 // Task Configuration
 const TASK_CONFIG = {
-  register: {
-    name: "cron_register",
-    schedule: "*/3 * * * *",
-    task: registerLnd,
-    priority: 1,
-    dependencies: [],
-    description: "Periodically register LND service",
-  },
-  sendAtMessage: {
-    name: "cron_send_at_message",
-    schedule: "*/5 * * * *",
-    task: sendAtMessage,
-    priority: 2,
-    dependencies: [],
-    description: "Periodically send @ messages",
-  },
+  // register: {
+  //   name: "cron_register",
+  //   schedule: "*/3 * * * *",
+  //   task: registerLnd,
+  //   priority: 1,
+  //   dependencies: [],
+  //   description: "Periodically register LND service",
+  // },
+  // sendAtMessage: {
+  //   name: "cron_send_at_message",
+  //   schedule: "*/5 * * * *",
+  //   task: sendAtMessage,
+  //   priority: 2,
+  //   dependencies: [],
+  //   description: "Periodically send @ messages",
+  // },
   connectPeer: {
     name: "cron_connect_peer",
     schedule: "*/3 * * * *",
