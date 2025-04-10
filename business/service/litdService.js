@@ -104,7 +104,14 @@ function constructLitdArgs(includeTor = false) {
     "--pool-mode=disable",
   ]
   if (includeTor) {
-    args.push(...["--lnd.tor.active", "--lnd.tor.v3", "--lnd.tor.skip-proxy-for-clearnet-targets", "--lnd.tor.dns=nodes.lightning.directory", `--lnd.tor.socks=${TOR_SOCKS}`, `--lnd.tor.control=${TOR_CONTROL}`])
+    // args.push(...["--lnd.tor.active", "--lnd.tor.v3", "--lnd.tor.skip-proxy-for-clearnet-targets", "--lnd.tor.dns=nodes.lightning.directory", `--lnd.tor.socks=${TOR_SOCKS}`, `--lnd.tor.control=${TOR_CONTROL}`])
+    args.push(...[
+      "--lnd.tor.active",
+      "--lnd.tor.v3",
+      "--lnd.tor.skip-proxy-for-clearnet-targets",
+      `--lnd.tor.socks=${TOR_SOCKS}`,
+      `--lnd.tor.control=${TOR_CONTROL}`,
+    ])
     return args
   }
 
@@ -147,7 +154,6 @@ function startService(name) {
         stdio: "pipe",
       })
       services[name].process = proc
-      console.log("litd proc", proc)
       proc.stdout.on("data", (data) => {
         const output = data.toString().replace(/\n+/g, "\n").trim()
         if (output) {
