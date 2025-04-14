@@ -455,7 +455,7 @@ const listAssets = withChecks(
     const offset = page_index * page_size
     const universeService = getUniverseService()
 
-    // const NETWORK = process.env.NETWORK
+    // const NETWORK = process.env.LIT_NETWORK
     const balances = await listTprBalances({ asset_id: true })
 
     const retListAsset = await universeService.assetRoots({

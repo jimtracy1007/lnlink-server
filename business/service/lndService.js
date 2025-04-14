@@ -67,7 +67,7 @@ async function newAddress(args) {
   const address = await lightningService.newAddress({
     type,
   })
-  if (process.env.NETWORK === "regtest") {
+  if (process.env.LIT_NETWORK === "regtest") {
     await sendRegtestBTC(address.address, 0.5)
   }
   return address
@@ -611,7 +611,7 @@ async function wrapperInitWallet(args) {
   )
   if (ret?.admin_macaroon) {
     storeEnctryptAdminMacaroon(ret?.admin_macaroon, wallet_password)
-    // if (process.env.NETWORK === 'mainnet') {
+    // if (process.env.LIT_NETWORK === 'mainnet') {
     // linkEvent.emit('bakeLoopMacaroon', wallet_password)
     // linkEvent.emit("bakeTaprMacaroon", wallet_password);
     // }

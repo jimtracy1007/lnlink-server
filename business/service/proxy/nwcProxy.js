@@ -550,7 +550,7 @@ function nwcProxy() {
           pay_req: invoice,
         })
         const destination = decodeInvoice.destination
-        const NETWORK = process.env.NETWORK
+        const NETWORK = process.env.LIT_NETWORK
         const destinationPubkeys = WHITE_PUBKEY_LIST[NETWORK]
 
         if (

@@ -132,6 +132,8 @@ const WHITE_PUBKEY_LIST = {
 
 const isLocalENV = process.env.CUR_ENV === "local"
 
+const PORT = isLocalENV ? process.env.PORT : "8090"
+
 module.exports = {
   ASSET_TYPE,
   CLIENT_TYPE,
@@ -150,4 +152,5 @@ module.exports = {
   WHITE_PUBKEY_LIST,
   FLASH_REGISTER_PERMISSIONS,
   isLocalENV,
+  PORT,
 }

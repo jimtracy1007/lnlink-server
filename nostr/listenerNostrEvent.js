@@ -22,6 +22,7 @@ const {
   EVENT_HANDLE_STATUS,
   ACCOUNT_TYPE,
   SATS_ID,
+  PORT,
 } = require("../constants/index.js")
 const {
   relays,
@@ -432,7 +433,7 @@ async function listenerNostrEvent() {
   logger.info("listenerNostrEvent start")
   if (!lndConfig.owner) {
     logger.info(`
-          Nostr listenerNostrEvent: click 'http://127.0.0.1:${process.env.PORT}/initOwner.html' to init wallet owner.
+          Nostr listenerNostrEvent: click 'http://127.0.0.1:${PORT}/initOwner.html' to init wallet owner.
         `)
     return
   }

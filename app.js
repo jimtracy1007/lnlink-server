@@ -8,6 +8,7 @@ const logger = require("morgan")
 require("module-alias/register")
 const lndRouter = require("./api/index.js")
 const init = require("./business/init/index.js")
+const { PORT } = require("./constants/index.js")
 
 const app = express()
 
@@ -40,35 +41,18 @@ app.use((err, req, res) => {
   res.render("error")
 })
 
-const port = normalizePort(process.env.CUR_ENV === "local" ? process.env.PORT : "8090")
-
-app.set("port", port)
+app.set("port", PORT)
 
 const server = http.createServer(app)
 
-function normalizePort(val) {
-  const port = Number.parseInt(val, 10)
-
-  if (Number.isNaN(port)) {
-    // named pipe
-    return val
-  }
-
-  if (port >= 0) {
-    // port number
-    return port
-  }
-
-  return false
-}
 function onError(error) {
   if (error.syscall !== "listen") {
     throw error
   }
 
-  const bind = typeof port === "string"
-    ? `Pipe ${port}`
-    : `Port ${port}`
+  const bind = typeof PORT === "string"
+    ? `Pipe ${PORT}`
+    : `Port ${PORT}`
 
   // handle specific listen errors with friendly messages
   switch (error.code) {
@@ -84,14 +68,10 @@ function onError(error) {
 }
 
 function onListening() {
-  const addr = server.address()
-  const bind = typeof addr === "string"
-    ? `pipe ${addr}`
-    : `port ${addr.port}`
-  debug(`Listening on ${bind}`)
+  debug(`Listening on ${PORT}`)
   init()
 }
-server.listen(port)
+server.listen(PORT)
 server.on("error", onError)
 server.on("listening", onListening)
 

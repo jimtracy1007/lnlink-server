@@ -32,8 +32,8 @@ function getConfigFilePath() {
         : "/root/.link/loop.macaroon"
   const originTaprootMacaroonPath
       = isLocalENV
-        ? `${LIT_DATA_PATH}/tapd/data/${process.env.NETWORK}/admin.macaroon`
-        : `/root/.tapd/data/${process.env.NETWORK}/admin.macaroon`
+        ? `${LIT_DATA_PATH}/tapd/data/${process.env.LIT_NETWORK}/admin.macaroon`
+        : `/root/.tapd/data/${process.env.LIT_NETWORK}/admin.macaroon`
   const taprootMacaroonPath
       = isLocalENV
         ? path.join(
@@ -109,7 +109,7 @@ function getDbPath() {
   return dbPath
 }
 function getMempoolBaseUrl(network) {
-  const NETWORK = network || process.env.NETWORK
+  const NETWORK = network || process.env.LIT_NETWORK
   const baseURl
       = NETWORK === "testnet"
         ? "https://mempool.space/testnet/api"

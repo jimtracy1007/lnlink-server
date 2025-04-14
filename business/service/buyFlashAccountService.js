@@ -16,7 +16,7 @@ const { getNodeOwnerBalanceByAssetId } = require("./nwcService.js")
 const { addInvoice, listAssets, queryRateTick } = require("./tapdService.js")
 
 async function getBuyFlashAccountAsset() {
-  const NETWORK = process.env.NETWORK
+  const NETWORK = process.env.LIT_NETWORK
 
   const assetRet = await listAssets({})
 

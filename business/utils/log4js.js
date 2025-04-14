@@ -1,6 +1,6 @@
 const log4js = require("log4js")
 
-const logLevel = process.env.NETWORK === "mainnet" ? "info" : "debug"
+const logLevel = process.env.LIT_NETWORK === "mainnet" ? "info" : "debug"
 const { getConfigFilePath } = require("./path")
 
 const { logsPath } = getConfigFilePath()

@@ -12,7 +12,7 @@ function logConfigInfo() {
   }
   const CONFIG = {
     NOSTR_RELAY_URI: process.env.NOSTR_RELAY_URI,
-    NETWORK: process.env.NETWORK,
+    NETWORK: process.env.LIT_NETWORK,
     GRPC_HOST: process.env.GRPC_HOST,
     SERVICENAME: process.env.LIT_NAME,
     REMOTE_NODE: process.env.NOSTR_NODE_NPUBKEY,
