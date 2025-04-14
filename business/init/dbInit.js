@@ -20,7 +20,7 @@ function runQuery(db, query, params = []) {
 
 async function initDb() {
   const dbPath = getDbPath()
-  console.log("🚀 ~ initDb ~ dbPath:", dbPath)
+
   const db = new sqlite3.Database(dbPath, (err) => {
     if (err) {
       logger.error(`Dbinit initDb error:${err.message}`)

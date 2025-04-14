@@ -1,4 +1,5 @@
 const Logger = require("@business/utils/log4js.js")
+const { listenerNostrEvent } = require("@nostr/listenerNostrEvent")
 const { terminateableRetryExecute } = require("../../utils/executeWithRetry")
 const linkEvent = require("../../utils/linkEvent")
 
@@ -40,11 +41,20 @@ function listenerBakeLoopEvent() {
 }
 function listenerStartLitdEvent(callback) {
   if (linkEvent.listenerCount("startJobs") > 0) {
-    return
+    linkEvent.removeAllListeners("startJobs")
   }
   linkEvent.on("startJobs", async () => {
     logger.info("Jobs start listener")
     callback()
   })
 }
-module.exports = { listenerBakeTaprootEvent, listenerBakeLoopEvent, listenerStartLitdEvent }
+function listenerListenNostrEvent() {
+  if (linkEvent.listenerCount("listenNostrEvent") > 0) {
+    linkEvent.removeAllListeners("listenNostrEvent")
+  }
+  linkEvent.on("listenNostrEvent", async () => {
+    logger.info("Job listenNostrEvent start listener")
+    listenerNostrEvent()
+  })
+}
+module.exports = { listenerBakeTaprootEvent, listenerBakeLoopEvent, listenerStartLitdEvent, listenerListenNostrEvent }

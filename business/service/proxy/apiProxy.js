@@ -7,9 +7,10 @@ const {
   getConfigFilePath,
   getCacheMacaroon,
 } = require("@business/utils/index")
-const { REISTE_ROBOT_ADDR } = require("@constants/index")
+const linkEvent = require("@business/utils/linkEvent")
 
-const { listenerNostrEvent } = require("@nostr/listenerNostrEvent")
+const { REISTE_ROBOT_ADDR } = require("@constants/index")
+// const { listenerNostrEvent } = require("@nostr/listenerNostrEvent")
 const { setProfile } = require("@nostr/nostrPool.js")
 const { nip19, getPublicKey, generatePrivateKey } = require("nostr-tools")
 const { getTerminalStatus } = require("../litdService.js")
@@ -69,7 +70,8 @@ async function init(username, password, owner, officialAddr) {
       console.log(`setProfile error: ${e.message}`)
     })
     registerNode()
-    listenerNostrEvent()
+    // listenerNostrEvent()
+    linkEvent.emit("listenNostrEvent")
     const ret = {
       username,
       owner,
@@ -129,7 +131,7 @@ async function initOwner(username, owner, officialAddr, nodeType, miningRate) {
     nodeType,
     miningRate,
   }
-  listenerNostrEvent()
+  linkEvent.emit("listenNostrEvent")
   return ret
 }
 
@@ -153,7 +155,8 @@ async function initOwnerNostrAddr(owner) {
   writeLNDConfig(data)
   const ret = getLNDConfigJson()
   if (ret.owner) {
-    listenerNostrEvent()
+    // listenerNostrEvent()
+    linkEvent.emit("listenNostrEvent")
   }
   return ret
 }

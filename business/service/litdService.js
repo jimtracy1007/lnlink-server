@@ -1,5 +1,5 @@
 const { spawn, exec } = require("node:child_process")
-const { writeLNDConfig, getLNDConfigJson } = require("@business/common")
+const { writeLNDConfig } = require("@business/common")
 const { getConfig } = require("@business/common/getConfig.js")
 const linkEvent = require("@business/utils/linkEvent")
 const { isLocalENV } = require("@constants/index")
@@ -13,12 +13,38 @@ const services = {
   },
   tor: { command: "tor", args: [], process: null },
 }
-function constructLitdArgs(includeTor = false) {
+
+/* async function initOwnerNostrAddr(owner, LINK_NOSTR_RELAY_URI) {
+  if (!owner) {
+    throw new Error(`ownerNostrAddr is null`)
+  }
+  if (!/^npub[a-z0-9]{59,}$/.test(owner)) {
+    throw new Error("owner nostr address format error")
+  }
+  const sk = generatePrivateKey()
+  const pubkey = nip19.npubEncode(getPublicKey(sk))
+  const data = {
+    owner,
+    wrappersk: sk,
+    nodeAddr: pubkey,
+    relayUri: LINK_NOSTR_RELAY_URI,
+    registe: false,
+    isWalletInitialized: false,
+  }
+  writeLNDConfig(data)
+  const ret = getLNDConfigJson()
+  if (ret.owner) {
+    linkEvent.emit("listenNostrEvent")
+  }
+  return ret
+} */
+
+async function constructLitdArgs(includeTor = false) {
   const config = getConfig()
-  const lndConfig = getLNDConfigJson()
-  const LIT_NAME = lndConfig?.owner || config.LIT_NAME
+
   const {
     LIT_NETWORK,
+    LIT_NAME,
     LIT_TLSEXTRADOMAIN,
     TAPD_TLSEXTRADOMAIN,
     LIT_TLSEXTRAIP,
@@ -287,7 +313,7 @@ async function startTerminal(includeTor = false) {
 
   const torStatus = startStatus.find(item => item.service_name === "tor")
 
-  services.litd.args = constructLitdArgs(enableTor)
+  services.litd.args = await constructLitdArgs(enableTor)
 
   if (torStatus?.status === "Stopped" && enableTor) {
     await startService("tor")

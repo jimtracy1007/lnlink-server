@@ -1,14 +1,14 @@
 const { WALLET_STATE_CODE } = require("@constants/index")
 const { getWalletService } = require("../common/index")
 const { getTerminalStatus } = require("../service/litdService")
-// const { registerLnd } = require("../service/lndService")
+
 const linkCache = require("../utils/linkCache")
 const Logger = require("../utils/log4js.js")
 const addFederationJob = require("./addFederationServer")
 const connectPeer = require("./connectPeer")
 const JobManager = require("./jobManager")
 const checkInvoice = require("./lnd/checkInvoice")
-const { listenerBakeTaprootEvent, listenerBakeLoopEvent, listenerStartLitdEvent } = require("./lnd/customEvent")
+const { listenerBakeTaprootEvent, listenerBakeLoopEvent, listenerStartLitdEvent, listenerListenNostrEvent } = require("./lnd/customEvent")
 const invoiceChange = require("./lnd/invoiceChange")
 // const sendAtMessage = require("./sendAtMsg")
 
@@ -254,10 +254,12 @@ async function startJobs() {
     setTimeout(() => startJobs(), 5 * 1000)
   }
 }
+
 function initJobListener() {
   listenerBakeTaprootEvent()
   listenerBakeLoopEvent()
   listenerStartLitdEvent(startJobs)
+  listenerListenNostrEvent()
 }
 // Graceful shutdown function for external use
 startJobs.shutdown = async () => {
