@@ -1,6 +1,9 @@
 const express = require("express")
 
 const router = express.Router()
+const { getConfig } = require("@business/common/getConfig.js")
+
+const config = getConfig()
 const { sendMsgToAgent } = require("@business/service/aiService")
 const { init, initOwner, initWallet, getInfo, register, initOwnerNostrAddr } = require("@business/service/proxy/apiProxy.js")
 const {
@@ -78,7 +81,7 @@ router.get("/info", async (_, res) => {
     linkStatus.forEach((item) => {
       linkStatusObj[item.service_name] = item.status
     })
-    const LNFI_NODE_SITE_URL = process.env.LNFI_NODE_SITE_URL
+    const { LINK_LNFI_NODE_SITE_URL } = config
     sendResponse(res, 200, "success", {
       username,
       owner,
@@ -88,7 +91,7 @@ router.get("/info", async (_, res) => {
       registeRobot,
       isWalletInitialized,
       ...linkStatusObj,
-      manageUrl: `${LNFI_NODE_SITE_URL.replace("/#/", "")}/#/?owner=${owner}&npub=${nodeAddr}`,
+      manageUrl: `${LINK_LNFI_NODE_SITE_URL.replace("/#/", "")}/#/?owner=${owner}&npub=${nodeAddr}`,
     })
   }
   catch (e) {

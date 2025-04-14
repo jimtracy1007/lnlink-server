@@ -15,7 +15,7 @@
     "@constants": "constants",
     "@business": "business",
     "@nostr": "nostr",
-    "@package.json": "package.json"
+    "@package.json": "./package.json"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.10.8",

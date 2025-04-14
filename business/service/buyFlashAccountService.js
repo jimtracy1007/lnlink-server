@@ -1,5 +1,7 @@
-const { SATS_ID, INVOICE_STATUS } = require("@constants/index")
+const { getConfig } = require("@business/common/getConfig.js")
 
+const config = getConfig()
+const { SATS_ID, INVOICE_STATUS } = require("@constants/index")
 const {
   combineResult,
   getLightningService,
@@ -16,12 +18,12 @@ const { getNodeOwnerBalanceByAssetId } = require("./nwcService.js")
 const { addInvoice, listAssets, queryRateTick } = require("./tapdService.js")
 
 async function getBuyFlashAccountAsset() {
-  const NETWORK = process.env.LIT_NETWORK
+  const { LIT_NETWORK } = config
 
   const assetRet = await listAssets({})
 
   let asset = {}
-  if (NETWORK === "mainnet") {
+  if (LIT_NETWORK === "mainnet") {
     asset = await assetRet.find(item => item.asset_name === "USDT")
   }
   else {
@@ -153,12 +155,14 @@ async function get_mine_flash_account(args) {
     }
     const p = lnlink_user?.node_pubkey
     const sk = lnlink_user?.sk
-    const relay = process.env.OFFICIAL_RELAY_URI
+
+    const { LINK_OFFICIAL_RELAY_URI, LINK_FLASH_SITE_BASE_URI } = config
+    const relay = LINK_OFFICIAL_RELAY_URI
     const connect_str = `nostr+walletconnect://${p}?relay=${relay}&secret=${sk}`
     const social_id = lnlink_user?.social_id
     const ret = {
       connect_str,
-      flash_account_url: `${process.env.FLASH_SITE_BASE_URI}?lnlink=${connect_str}`,
+      flash_account_url: `${LINK_FLASH_SITE_BASE_URI}?lnlink=${connect_str}`,
       social_id,
     }
     return combineResult({

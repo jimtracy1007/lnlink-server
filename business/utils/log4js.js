@@ -1,6 +1,9 @@
+const { getConfig } = require("@business/common/getConfig.js")
+
+const config = getConfig()
 const log4js = require("log4js")
 
-const logLevel = process.env.LIT_NETWORK === "mainnet" ? "info" : "debug"
+const logLevel = config.LIT_NETWORK === "mainnet" ? "info" : "debug"
 const { getConfigFilePath } = require("./path")
 
 const { logsPath } = getConfigFilePath()

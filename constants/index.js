@@ -152,5 +152,5 @@ module.exports = {
   WHITE_PUBKEY_LIST,
   FLASH_REGISTER_PERMISSIONS,
   isLocalENV,
-  PORT,
+  LINK_HTTP_PORT: PORT,
 }

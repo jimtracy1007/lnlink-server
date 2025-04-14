@@ -1,5 +1,6 @@
 const { spawn, exec } = require("node:child_process")
 const { writeLNDConfig, getLNDConfigJson } = require("@business/common")
+const { getConfig } = require("@business/common/getConfig.js")
 const linkEvent = require("@business/utils/linkEvent")
 const { isLocalENV } = require("@constants/index")
 
@@ -13,18 +14,19 @@ const services = {
   tor: { command: "tor", args: [], process: null },
 }
 function constructLitdArgs(includeTor = false) {
+  const config = getConfig()
+  const lndConfig = getLNDConfigJson()
+  const LIT_NAME = lndConfig?.owner || config.LIT_NAME
   const {
     LIT_NETWORK,
     LIT_TLSEXTRADOMAIN,
-    LIT_NAME,
     TAPD_TLSEXTRADOMAIN,
     LIT_TLSEXTRAIP,
     LND_DEBUG_LEVEL,
-    // LND_EXTERNALIP,
     LND_TLSEXTRADOMAIN,
     LND_TLSEXTRAIP,
-    NOSTR_NODE_NPUBKEY,
-    NOSTR_NODE_HOST,
+    LINK_NOSTR_NODE_NPUBKEY,
+    LINK_NOSTR_NODE_HOST,
     BITCOIND_RPCHOST,
     ORACLE_SERVER_HOST,
     BITCOIND_RPCUSER,
@@ -33,9 +35,8 @@ function constructLitdArgs(includeTor = false) {
     BITCOIND_ZMQRAWTX,
     LOOP_SERVER,
     TAPD_TLSEXTRAIP,
-  } = process.env
+  } = config
 
-  const { alias } = getLNDConfigJson()
   const TOR_CONFIG = {
     TOR_SOCKS: "127.0.0.1:9050",
     TOR_CONTROL: "127.0.0.1:9051",
@@ -53,7 +54,7 @@ function constructLitdArgs(includeTor = false) {
     "--lnd.bitcoin.active",
     `--lnd.bitcoin.${LIT_NETWORK}`,
     "--lnd.bitcoin.node=bitcoind",
-    `--lnd.alias=${alias || "lnlink"}`,
+    `--lnd.alias=${LIT_NAME || "lnlink"}`,
     `--lnd.tlsextradomain=${LND_TLSEXTRADOMAIN}`,
     `--lnd.tlsextradomain=${LIT_NAME}-litd-${LIT_NETWORK}`,
     `--lnd.tlsextradomain=${TAPD_TLSEXTRADOMAIN}`,
@@ -75,7 +76,7 @@ function constructLitdArgs(includeTor = false) {
     "--lnd.protocol.custom-message=17",
     "--lnd.allow-circular-route",
     "--lnd.accept-keysend",
-    `--lnd.addpeer=${NOSTR_NODE_NPUBKEY}@${NOSTR_NODE_HOST}`,
+    `--lnd.addpeer=${LINK_NOSTR_NODE_NPUBKEY}@${LINK_NOSTR_NODE_HOST}`,
     `--lnd.bitcoind.rpchost=${BITCOIND_RPCHOST}`,
     `--lnd.bitcoind.rpcuser=${BITCOIND_RPCUSER}`,
     `--lnd.bitcoind.rpcpass=${BITCOIND_RPCPASS}`,
@@ -152,7 +153,6 @@ function startService(name) {
       return reject(new Error(`${name}  does not exist.`))
     }
     if (name === "litd") {
-      console.log("开始启动litd...")
       const proc = spawn(services[name].command, services[name].args, {
         stdio: "pipe",
       })
@@ -168,7 +168,7 @@ function startService(name) {
         }
       })
       proc.on("error", (err) => {
-        console.error(`启动litd失败: ${err.message}`)
+        console.error(`Start litd failed: ${err.message}`)
       })
       proc.stderr.on("data", (data) => {
         console.error(`[litd] ${data}`)
@@ -193,6 +193,7 @@ function startService(name) {
   })
 }
 function stopService(name) {
+  const { LIT_NETWORK } = getConfig()
   return new Promise((resolve, reject) => {
     if (!services[name]) {
       return reject(new Error(`${name} does not exist`))
@@ -253,7 +254,7 @@ function stopService(name) {
     }
 
     if (name === "litd") {
-      exec(`lncli --network=${process.env.LIT_NETWORK} stop`, async (err, stdout) => {
+      exec(`lncli --network=${LIT_NETWORK} stop`, async (err, stdout) => {
         if (!err) {
           console.log(`${name} stopped gracefully: ${stdout}`)
           return resolve(true)

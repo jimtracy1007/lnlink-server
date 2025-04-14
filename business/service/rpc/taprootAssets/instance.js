@@ -1,7 +1,10 @@
+const { getConfig } = require("@business/common/getConfig.js")
+
+const config = getConfig()
 const { getConfigFilePath } = require("../../../utils/index.js")
 const TaprootAsset = require("./index.js")
 
-const host = process.env.GRPC_HOST
+const host = config.LINK_GRPC_HOST
 const { certFilePath, originTaprootMacaroonPath } = getConfigFilePath()
 
 class TaprootAssetsInstance {

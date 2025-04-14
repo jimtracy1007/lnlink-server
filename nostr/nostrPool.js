@@ -6,7 +6,13 @@ const dayjs = require("dayjs")
 
 const pool = new SimplePool({ getTimeout: 20 * 1000 })
 
-const relays = [process.env.NOSTR_RELAY_URI]
+const { getConfig } = require("@business/common/getConfig.js")
+
+const config = getConfig()
+
+const { LINK_NOSTR_RELAY_URI } = config
+
+const relays = [LINK_NOSTR_RELAY_URI]
 
 async function buildEvent({ message, kind = 4, targetPubkey, privateKey, tags }) {
   if (!message) {

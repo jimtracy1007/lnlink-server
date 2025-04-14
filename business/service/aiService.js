@@ -1,8 +1,11 @@
+const { getConfig } = require("@business/common/getConfig.js")
+
+const config = getConfig()
 const axios = require("axios")
 const FormData = require("form-data")
 
 const instance = axios.create({
-  baseURL: process.env.AI_BASE_URL,
+  baseURL: config.AI_BASE_URL,
   timeout: 60_000 * 2,
   headers: {
     "Content-Type": "multipart/form-data",

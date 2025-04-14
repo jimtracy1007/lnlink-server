@@ -1,7 +1,6 @@
 const sqlite3 = require("sqlite3").verbose()
 const { getDbPath } = require("../utils/index")
 
-const dbPath = getDbPath()
 const Logger = require("../utils/log4js.js")
 
 const logger = new Logger("init")
@@ -20,6 +19,8 @@ function runQuery(db, query, params = []) {
 }
 
 async function initDb() {
+  const dbPath = getDbPath()
+  console.log("🚀 ~ initDb ~ dbPath:", dbPath)
   const db = new sqlite3.Database(dbPath, (err) => {
     if (err) {
       logger.error(`Dbinit initDb error:${err.message}`)

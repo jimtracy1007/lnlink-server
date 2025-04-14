@@ -1,7 +1,10 @@
 const { Buffer } = require("node:buffer")
 const fs = require("node:fs")
+
 const { WALLET_STATE_CODE, WALLET_STATE } = require("@constants/index.js")
+
 const { nip04, getPublicKey } = require("nostr-tools")
+
 const LndInstance = require("../service/rpc/lnd/instance.js")
 const TaprootAssetsInstance = require("../service/rpc/taprootAssets/instance.js")
 const getWalletInstance = require("../service/rpc/walletUnlocker/instance.js")
@@ -14,6 +17,7 @@ const {
   satsToTaprootAssetByRate,
 } = require("../utils/index")
 const linkCache = require("../utils/linkCache.js")
+const { getConfig } = require("./getConfig.js")
 
 function getLNDConfigJson() {
   const { lndConfigFilePath } = getConfigFilePath()
@@ -135,7 +139,8 @@ async function decryptNostrString(enctryptStr) {
   return `${decodeStr}`
 }
 async function isConnectPeer({ node_pubkey }) {
-  const NODE_PUBKEY = node_pubkey || process.env.NOSTR_NODE_NPUBKEY
+  const { LINK_NOSTR_NODE_NPUBKEY } = getConfig()
+  const NODE_PUBKEY = node_pubkey || LINK_NOSTR_NODE_NPUBKEY
   const lightningService = getLightningService()
   const retListpeers = await lightningService.listPeers({})
   return (

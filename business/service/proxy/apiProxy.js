@@ -1,16 +1,21 @@
 const fs = require("node:fs")
 const { writeLNDConfig, getLNDConfigJson } = require("@business/common")
+const { getConfig } = require("@business/common/getConfig.js")
+
+const config = getConfig()
 const {
   getConfigFilePath,
   getCacheMacaroon,
 } = require("@business/utils/index")
 const { REISTE_ROBOT_ADDR } = require("@constants/index")
+
 const { listenerNostrEvent } = require("@nostr/listenerNostrEvent")
 const { setProfile } = require("@nostr/nostrPool.js")
-
 const { nip19, getPublicKey, generatePrivateKey } = require("nostr-tools")
 const { getTerminalStatus } = require("../litdService.js")
 const { registerNode, nstInitWallet } = require("../lndService.js")
+
+const { LINK_NOSTR_RELAY_URI } = config
 
 async function init(username, password, owner, officialAddr) {
   const passwordToStr = password?.toString()
@@ -42,7 +47,7 @@ async function init(username, password, owner, officialAddr) {
       owner,
       nodeAddr: pubkey,
       wrappersk: sk,
-      relayUri: process.env.NOSTR_RELAY_URI,
+      relayUri: LINK_NOSTR_RELAY_URI,
       officialAddr: registeRobotAddr,
       registe: false,
     }
@@ -69,7 +74,7 @@ async function init(username, password, owner, officialAddr) {
       username,
       owner,
       nodeAddr: pubkey,
-      relayUri: process.env.NOSTR_RELAY_URI,
+      relayUri: LINK_NOSTR_RELAY_URI,
       registe: false,
       isWalletInitialized: true,
     }
@@ -105,7 +110,7 @@ async function initOwner(username, owner, officialAddr, nodeType, miningRate) {
     owner,
     nodeAddr: pubkey,
     wrappersk: sk,
-    relayUri: process.env.NOSTR_RELAY_URI,
+    relayUri: LINK_NOSTR_RELAY_URI,
     officialAddr: registeRobotAddr,
     registe: false,
     isWalletInitialized: false,
@@ -117,7 +122,7 @@ async function initOwner(username, owner, officialAddr, nodeType, miningRate) {
     username,
     owner,
     nodeAddr: pubkey,
-    relayUri: process.env.NOSTR_RELAY_URI,
+    relayUri: LINK_NOSTR_RELAY_URI,
     officialAddr: registeRobotAddr,
     registe: false,
     isWalletInitialized: false,
@@ -141,7 +146,7 @@ async function initOwnerNostrAddr(owner) {
     owner,
     wrappersk: sk,
     nodeAddr: pubkey,
-    relayUri: process.env.NOSTR_RELAY_URI,
+    relayUri: LINK_NOSTR_RELAY_URI,
     registe: false,
     isWalletInitialized: false,
   }

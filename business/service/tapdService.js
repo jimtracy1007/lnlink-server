@@ -1,10 +1,13 @@
 const { Buffer } = require("node:buffer")
+const { getConfig } = require("@business/common/getConfig.js")
+
+const config = getConfig()
+
 const {
   WALLET_STATE_CODE,
   SATS_ID,
   INVOICE_STATUS,
 } = require("@constants/index.js")
-
 const Decimal = require("decimal.js")
 const {
   getTprService,
@@ -29,10 +32,11 @@ const {
   getLNDOwner,
 } = require("./dbService.js")
 
+const { LINK_UNISERVE_SERVER_HOST, LINK_NOSTR_NODE_NPUBKEY } = config
 const logger = new Logger("tapd")
 const syncUniverse = withChecks(async (args) => {
   const {
-    universe_host = process.env.UNISERVE_SERVER_HOST,
+    universe_host = LINK_UNISERVE_SERVER_HOST,
     sync_mode = 1,
     sync_targets,
   } = args
@@ -292,7 +296,7 @@ const fundChannel = withChecks(async (args) => {
 
   const { asset_amount, asset_id, fee_rate_sat_per_vbyte, push_sat } = args
 
-  const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY
+  const NODE_PUBKEY = LINK_NOSTR_NODE_NPUBKEY
   if (!NODE_PUBKEY) {
     throw new Error("NODE_PUBKEY is not set")
   }
@@ -328,7 +332,7 @@ const addInvoice = withChecks(async (args) => {
     lnlinkUser,
     event_id,
   } = args
-  const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY
+  const NODE_PUBKEY = LINK_NOSTR_NODE_NPUBKEY
   let linkUserId
   if (lnlinkUser) {
     linkUserId = lnlinkUser.id
@@ -393,7 +397,7 @@ const sendPayment = withChecks(async (args) => {
   const decimalAmount = asset_amount
     ? new Decimal(asset_amount).mul(10 ** decimal).toNumber()
     : 0
-  const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY
+  const NODE_PUBKEY = LINK_NOSTR_NODE_NPUBKEY
   if (!NODE_PUBKEY) {
     throw new Error("NODE_PUBKEY is not set")
   }
@@ -455,7 +459,6 @@ const listAssets = withChecks(
     const offset = page_index * page_size
     const universeService = getUniverseService()
 
-    // const NETWORK = process.env.LIT_NETWORK
     const balances = await listTprBalances({ asset_id: true })
 
     const retListAsset = await universeService.assetRoots({

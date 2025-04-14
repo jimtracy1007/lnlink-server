@@ -1,6 +1,9 @@
 const fs = require("node:fs")
 // @ts-nocheck
 const path = require("node:path")
+const { getConfig } = require("@business/common/getConfig.js")
+
+const config = getConfig()
 const grpc = require("@grpc/grpc-js")
 const protoLoader = require("@grpc/proto-loader")
 
@@ -94,7 +97,7 @@ function getClient(clientType = CLIENT_TYPE.TAPRPC, { host, macaroonFilePath, ma
       macaroonCreds,
     )
     client = new priceoraclerpc.PriceOracle(
-      process.env.ORACLE_SERVER_HOST,
+      config.LINK_ORACLE_SERVER_HOST,
       temCreds,
     )
     break }

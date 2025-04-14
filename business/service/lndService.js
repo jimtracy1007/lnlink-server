@@ -1,21 +1,24 @@
 const { Buffer } = require("node:buffer")
 const fs = require("node:fs")
 const path = require("node:path")
+const { getConfig } = require("@business/common/getConfig.js")
+
+const config = getConfig()
 const { isLocalENV } = require("@constants/index")
+
 const {
   WALLET_STATE_CODE,
   ACCOUNT_TYPE,
   FLASH_REGISTER_PERMISSIONS,
 } = require("@constants/index.js")
-
 const packageJSON = require("@package.json")
+
 const {
   nip19,
   nip04,
   generatePrivateKey,
   getPublicKey,
 } = require("nostr-tools")
-
 const {
   getWalletService,
   getWalletState,
@@ -37,8 +40,8 @@ const {
 } = require("../utils/index.js")
 const linkCache = require("../utils/linkCache.js")
 const linkEvent = require("../utils/linkEvent.js")
-const { getFlashAccountRegiter } = require("../utils/lnlink.js")
 
+const { getFlashAccountRegiter } = require("../utils/lnlink.js")
 const { sendRegtestBTC } = require("./bitcoinService.js")
 const { getTransactionsByNetwork, insertLnlinkUser } = require("./dbService.js")
 
@@ -58,6 +61,8 @@ const logger = new Logger("lnd")
 
 async function newAddress(args) {
   const { type } = args
+
+  const { LIT_NETWORK } = config
   if (type === null || type === undefined) {
     throw new Error("type is required")
   }
@@ -65,7 +70,7 @@ async function newAddress(args) {
   const address = await lightningService.newAddress({
     type,
   })
-  if (process.env.LIT_NETWORK === "regtest") {
+  if (LIT_NETWORK === "regtest") {
     await sendRegtestBTC(address.address, 0.5)
   }
   return address
@@ -229,7 +234,8 @@ async function getNSTPendingChannelList() {
 }
 
 async function isConnectPeer({ node_pubkey }) {
-  const NODE_PUBKEY = node_pubkey || process.env.NOSTR_NODE_NPUBKEY
+  const { LINK_NOSTR_NODE_NPUBKEY } = config
+  const NODE_PUBKEY = node_pubkey || LINK_NOSTR_NODE_NPUBKEY
   const lightningService = getLightningService()
   const retListpeers = await lightningService.listPeers({})
   return (
@@ -278,7 +284,9 @@ async function nstOpenChannel(args) {
   } = args
 
   const lightningService = getLightningService()
-  const NODE_PUBKEY = node_pubkey || process.env.NOSTR_NODE_NPUBKEY
+
+  const { LINK_NOSTR_NODE_NPUBKEY } = config
+  const NODE_PUBKEY = node_pubkey || LINK_NOSTR_NODE_NPUBKEY
 
   const hadConnect = await isConnectPeer({ node_pubkey: NODE_PUBKEY })
   let ret
@@ -599,10 +607,12 @@ async function wrapperInitWallet(args) {
   if (!seed) {
     throw new Error("Get seed error.")
   }
+
+  const { LINK_DEBUG } = config
   const ret = await walletUnlockerService.initWallet({
     wallet_password: Buffer.from(wallet_password),
     cipher_seed_mnemonic: seed,
-    stateless_init: process.env.DEBUG !== "true",
+    stateless_init: LINK_DEBUG !== "true" || LINK_DEBUG !== true,
   })
   logger.info(
     `LND lndService initWallet RPC response ->macaroon length:${ret?.admin_macaroon?.length}`,
@@ -733,8 +743,10 @@ async function nstCloseChannel(args) {
 
 async function nstConnectPeer(args) {
   const { pubkey, host, perm, timeout, withinfo } = args
-  const NODE_PUBKEY = pubkey || process.env.NOSTR_NODE_NPUBKEY
-  const HOST = host || process.env.NOSTR_NODE_HOST
+
+  const { LINK_NOSTR_NODE_NPUBKEY, LINK_NOSTR_NODE_HOST } = config
+  const NODE_PUBKEY = pubkey || LINK_NOSTR_NODE_NPUBKEY
+  const HOST = host || LINK_NOSTR_NODE_HOST
 
   const lightningService = getLightningService()
   let ret = false
@@ -794,6 +806,7 @@ async function nstConnectPeer(args) {
 async function nstUnlock(args) {
   const { wallet_password, withinfo } = args
 
+  const { LINK_DEBUG } = config
   const lndConfig = getLNDConfigJson()
 
   const sk = lndConfig.wrappersk
@@ -814,7 +827,7 @@ async function nstUnlock(args) {
     const retChangePassword = await walletUnlockerService.changePassword({
       current_password: Buffer.from(decodeWalletPassword),
       new_password: Buffer.from(decodeWalletPassword),
-      stateless_init: process.env.DEBUG !== "true",
+      stateless_init: LINK_DEBUG !== "true" || LINK_DEBUG !== true,
     })
 
     if (retChangePassword?.admin_macaroon) {
@@ -842,10 +855,11 @@ async function nstUnlockForce(args) {
   const { walletUnlockerService } = getWalletService()
   const recovery_window_number = Number(recovery_window) || 2500
 
+  const { LINK_DEBUG } = config
   await walletUnlockerService.unlockWallet({
     wallet_password: Buffer.from(wallet_password),
     recovery_window: recovery_window_number,
-    stateless_init: process.env.DEBUG !== "true",
+    stateless_init: LINK_DEBUG !== "true" || LINK_DEBUG !== true,
   })
 
   setCacheMacaroon(wallet_password)

@@ -1,4 +1,5 @@
 const path = require("node:path")
+
 const bodyParser = require("body-parser")
 const cookieParser = require("cookie-parser")
 const express = require("express")
@@ -6,9 +7,10 @@ const express = require("express")
 const createError = require("http-errors")
 const logger = require("morgan")
 require("module-alias/register")
+
 const lndRouter = require("./api/index.js")
 const init = require("./business/init/index.js")
-const { PORT } = require("./constants/index.js")
+const { LINK_HTTP_PORT } = require("./constants/index.js")
 
 const app = express()
 
@@ -41,7 +43,7 @@ app.use((err, req, res) => {
   res.render("error")
 })
 
-app.set("port", PORT)
+app.set("port", LINK_HTTP_PORT)
 
 const server = http.createServer(app)
 
@@ -50,9 +52,9 @@ function onError(error) {
     throw error
   }
 
-  const bind = typeof PORT === "string"
-    ? `Pipe ${PORT}`
-    : `Port ${PORT}`
+  const bind = typeof LINK_HTTP_PORT === "string"
+    ? `Pipe ${LINK_HTTP_PORT}`
+    : `Port ${LINK_HTTP_PORT}`
 
   // handle specific listen errors with friendly messages
   switch (error.code) {
@@ -68,10 +70,10 @@ function onError(error) {
 }
 
 function onListening() {
-  debug(`Listening on ${PORT}`)
+  debug(`Listening on ${LINK_HTTP_PORT}`)
   init()
 }
-server.listen(PORT)
+server.listen(LINK_HTTP_PORT)
 server.on("error", onError)
 server.on("listening", onListening)
 

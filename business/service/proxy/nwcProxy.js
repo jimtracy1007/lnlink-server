@@ -1,6 +1,10 @@
 const { Buffer } = require("node:buffer")
+const { getConfig } = require("@business/common/getConfig.js")
+
+const config = getConfig()
 const dayjs = require("dayjs")
 const Decimal = require("decimal.js")
+
 const {
   NWC_PERMISSIONS,
   INVOICE_STATUS,
@@ -8,10 +12,9 @@ const {
   SATS_ID,
   WHITE_PUBKEY_LIST,
 } = require("../../../constants/index.js")
-
 const { getLightningService, combineResult } = require("../../common/index")
-const { satsToTaprootAssetByRate } = require("../../utils/index.js")
 
+const { satsToTaprootAssetByRate } = require("../../utils/index.js")
 const linkCache = require("../../utils/linkCache.js")
 const Logger = require("../../utils/log4js")
 const {
@@ -20,14 +23,15 @@ const {
   get_mine_flash_account,
   get_mine_transaction,
 } = require("../buyFlashAccountService.js")
+
 const {
   insertTransaction,
   getTransactionsByFilter,
   updateTransactionByFilter,
   getAvailableUserSumAuthLimit,
 } = require("../dbService.js")
-
 const { getCacheNodeInfo, getOpenedChannelList } = require("../lndService.js")
+
 const {
   generateLnlink,
   getLnlinkUserList,
@@ -172,7 +176,7 @@ function nwcProxy() {
             nwc_user: {
               name: lnlinkUser.name,
               pubkey: lnlinkUser.pubkey,
-              official_pubkey: process.env.NOSTR_NODE_NPUBKEY,
+              official_pubkey: config.LINK_NOSTR_NODE_NPUBKEY,
               account_type: lnlinkUser.account_type,
               social_id: lnlinkUser.social_id,
               auth_limit: lnlinkUser.auth_limit,
@@ -550,7 +554,7 @@ function nwcProxy() {
           pay_req: invoice,
         })
         const destination = decodeInvoice.destination
-        const NETWORK = process.env.LIT_NETWORK
+        const NETWORK = config.LIT_NETWORK
         const destinationPubkeys = WHITE_PUBKEY_LIST[NETWORK]
 
         if (

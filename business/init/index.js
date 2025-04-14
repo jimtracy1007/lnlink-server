@@ -1,3 +1,6 @@
+const { getConfig } = require("@business/common/getConfig.js")
+
+const config = getConfig()
 const { listenerNostrEvent } = require("@nostr/listenerNostrEvent")
 const initJobListener = require("../job/index")
 const startLitd = require("../job/startLitd")
@@ -11,7 +14,8 @@ async function init() {
   initJobListener()
   await startLitd()
   listenerNostrEvent()
-  if (process.env.CUR_ENV === "local") {
+
+  if (config.CUR_ENV === "local") {
     setCacheMacaroon("12345678")
   }
 }

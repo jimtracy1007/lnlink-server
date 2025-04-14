@@ -1,7 +1,10 @@
 const fs = require("node:fs")
+const { getConfig } = require("@business/common/getConfig.js")
+
+const config = getConfig()
 const WalletUnlocker = require("./index")
 
-const host = process.env.GRPC_HOST
+const host = config.LINK_GRPC_HOST
 const { getConfigFilePath } = require("../../../utils/index.js")
 
 const { certFilePath } = getConfigFilePath()

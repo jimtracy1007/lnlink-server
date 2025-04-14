@@ -1,3 +1,6 @@
+const { getConfig } = require("@business/common/getConfig.js")
+
+const config = getConfig()
 const { isLndInitialized, getLightningService } = require("../common/index")
 const { isConnectPeer } = require("../service/lndService")
 const Logger = require("../utils/log4js")
@@ -9,9 +12,9 @@ async function connectPeer() {
     logger.info("Job connectPeer skip reason: LND not initialized yet.")
     return
   }
-  const NODE_PUBKEY = process.env.NOSTR_NODE_NPUBKEY
-  const HOST = process.env.NOSTR_NODE_HOST
-  if (!process.env.NOSTR_NODE_NPUBKEY || !process.env.NOSTR_NODE_HOST) {
+
+  const { LINK_NOSTR_NODE_NPUBKEY, LINK_NOSTR_NODE_HOST } = config
+  if (!LINK_NOSTR_NODE_NPUBKEY || !LINK_NOSTR_NODE_HOST) {
     throw new Error("Remote peer info is not set yet.")
   }
   const isConnected = await isConnectPeer({})
@@ -21,8 +24,8 @@ async function connectPeer() {
     const lightningService = getLightningService()
     await lightningService.connectPeer({
       addr: {
-        pubkey: NODE_PUBKEY,
-        host: HOST,
+        pubkey: LINK_NOSTR_NODE_NPUBKEY,
+        host: LINK_NOSTR_NODE_HOST,
       },
       perm: true,
       timeout: 30,

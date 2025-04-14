@@ -1,4 +1,8 @@
 const { Buffer } = require("node:buffer")
+const { getConfig } = require("@business/common/getConfig.js")
+
+const config = getConfig()
+
 const {
   ACCOUNT_TYPE,
   EXPIRE_TIME_MAP,
@@ -9,9 +13,9 @@ const {
 const dayjs = require("dayjs")
 const Decimal = require("decimal.js")
 const { nip19, getPublicKey, generatePrivateKey } = require("nostr-tools")
+
 const { getLNDConfigJson } = require("../common/index.js")
 const { stringToFixedBytes } = require("../utils/lnlink.js")
-
 const Logger = require("../utils/log4js.js")
 const {
   getLnlinkUser,
@@ -25,6 +29,7 @@ const {
 const { getOpenedChannelList } = require("./lndService.js")
 const { getAssetDecimal } = require("./tapdService.js")
 
+const { LINK_OFFICIAL_RELAY_URI, LINK_FLASH_SITE_BASE_URI } = config
 const logger = new Logger("nwc")
 
 async function getLnlinkInfo(args) {
@@ -193,7 +198,8 @@ async function generateLnlink(args) {
     throw new Error("Available balance is not enough")
   }
   const p = nip19.decode(nodeAddr).data
-  const relay = process.env.OFFICIAL_RELAY_URI
+  const { LINK_OFFICIAL_RELAY_URI } = config
+  const relay = LINK_OFFICIAL_RELAY_URI
   const skSalt = `${social_id}${name}${nodeAddr}${dayjs().unix()}`
   const skBuffer = stringToFixedBytes(skSalt, 32)
   const sk
@@ -227,11 +233,13 @@ async function generateLnlink(args) {
   }
   else {
     logger.info("NWC: generateLnlink success")
+
+    const { LINK_FLASH_SITE_BASE_URI } = config
     const connect_str = `nostr+walletconnect://${p}?relay=${relay}&secret=${sk}`
     return {
       pubkey,
       connect_str,
-      flash_account_url: `${process.env.FLASH_SITE_BASE_URI}?lnlink=${connect_str}`,
+      flash_account_url: `${LINK_FLASH_SITE_BASE_URI}?lnlink=${connect_str}`,
     }
   }
 }
@@ -256,8 +264,8 @@ async function getLnlinkUserList(args) {
   const mapUserList = ret?.list?.map((item) => {
     const temItem = { ...item }
     if (Number(item.account_type) === ACCOUNT_TYPE.FLASH) {
-      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${process.env.OFFICIAL_RELAY_URI}&secret=${item.sk}`
-      temItem.flash_account_url = `${process.env.FLASH_SITE_BASE_URI}?lnlink=${temItem.connect_str}`
+      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${LINK_OFFICIAL_RELAY_URI}&secret=${item.sk}`
+      temItem.flash_account_url = `${LINK_FLASH_SITE_BASE_URI}?lnlink=${temItem.connect_str}`
     }
     return temItem
   })
@@ -289,8 +297,8 @@ async function updateLnlinkUserStatus(args) {
   const mapUserList = retList?.list?.map((item) => {
     const temItem = { ...item }
     if (Number(item.account_type) === ACCOUNT_TYPE.FLASH) {
-      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${process.env.OFFICIAL_RELAY_URI}&secret=${item.sk}`
-      temItem.flash_account_url = `${process.env.FLASH_SITE_BASE_URI}?lnlink=${temItem.connect_str}`
+      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${LINK_OFFICIAL_RELAY_URI}&secret=${item.sk}`
+      temItem.flash_account_url = `${LINK_FLASH_SITE_BASE_URI}?lnlink=${temItem.connect_str}`
     }
     return temItem
   })

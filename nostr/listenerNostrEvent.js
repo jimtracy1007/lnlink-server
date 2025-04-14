@@ -22,7 +22,7 @@ const {
   EVENT_HANDLE_STATUS,
   ACCOUNT_TYPE,
   SATS_ID,
-  PORT,
+  LINK_HTTP_PORT,
 } = require("../constants/index.js")
 const {
   relays,
@@ -32,9 +32,15 @@ const {
 } = require("./nostrPool.js")
 
 const logger = new Logger("lnd")
+const { getConfig } = require("@business/common/getConfig.js")
+
+const config = getConfig()
+
 const { verifyMessage } = require("ethers")
 
 const { getReadOnlyAccountSk } = require("../business/service/lndService.js")
+
+const { LINK_LNFI_NODE_SITE_URL } = config
 
 async function parseAndExecute(message, subFrom, eventId) {
   try {
@@ -46,7 +52,6 @@ async function parseAndExecute(message, subFrom, eventId) {
       include_expired: true,
     })
 
-    // 直接尝试解析 JSON
     let obj
     try {
       obj = JSON.parse(message)
@@ -147,7 +152,6 @@ async function preCallAuth(methodName, code, subFrom, social_args_id) {
     || account_type === ACCOUNT_TYPE.FLASH_REGISTER
   ) {
     const jsonPermissions = JSON.parse(permissions)
-    // console.log("🚀 ~ preCallAuth ~ jsonPermissions:", jsonPermissions)
 
     if (!jsonPermissions.includes(methodName)) {
       authValid = false
@@ -433,13 +437,13 @@ async function listenerNostrEvent() {
   logger.info("listenerNostrEvent start")
   if (!lndConfig.owner) {
     logger.info(`
-          Nostr listenerNostrEvent: click 'http://127.0.0.1:${PORT}/initOwner.html' to init wallet owner.
+          Nostr listenerNostrEvent: click 'http://127.0.0.1:${LINK_HTTP_PORT}/initOwner.html' to init wallet owner.
         `)
     return
   }
   if (!lndConfig.isWalletInitialized) {
     logger.info(`
-      Nostr listenerNostrEvent: click ${process.env.LNFI_NODE_SITE_URL}?owner=${lndConfig.owner}&npub=${lndConfig.nodeAddr} to init wallet.
+      Nostr listenerNostrEvent: click ${LINK_LNFI_NODE_SITE_URL}?owner=${lndConfig.owner}&npub=${lndConfig.nodeAddr} to init wallet.
     `)
   }
 

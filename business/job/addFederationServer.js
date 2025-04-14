@@ -1,3 +1,6 @@
+const { getConfig } = require("@business/common/getConfig.js")
+
+const config = getConfig()
 const { isTapdInitialized, getUniverseService } = require("../common/index")
 const Logger = require("../utils/log4js")
 
@@ -6,12 +9,13 @@ const logger = new Logger("job")
 async function addFederationServer() {
   try {
     const isInitialized = await isTapdInitialized()
+
     if (isInitialized) {
       logger.info(`Job addFederationServer start`)
       const universeService = getUniverseService()
       const listUniverses = await universeService.listFederationServers({})
       const isAdded = listUniverses?.servers?.find(
-        item => item.host === process.env.UNISERVE_SERVER_HOST,
+        item => item.host === config.LINK_UNISERVE_SERVER_HOST,
       )
       if (isAdded) {
         logger.info(
@@ -23,7 +27,7 @@ async function addFederationServer() {
           .addFederationServer({
             servers: [
               {
-                host: process.env.UNISERVE_SERVER_HOST,
+                host: config.LINK_UNISERVE_SERVER_HOST,
               },
             ],
           })
@@ -38,7 +42,7 @@ async function addFederationServer() {
       logger.info("Job addFederationServer start call syncUniverse")
       const syncUniverseRet = await universeService
         .syncUniverse({
-          universe_host: process.env.UNISERVE_SERVER_HOST,
+          universe_host: config.LINK_UNISERVE_SERVER_HOST,
           sync_mode: 1,
         })
         .catch((err) => {
