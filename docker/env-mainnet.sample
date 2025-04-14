@@ -18,7 +18,6 @@ LND_EXTERNALIP=172.31.82.195
 LND_TLSEXTRADOMAIN=flash-lnd.lnfi.network
 LND_TLSEXTRAIP=172.31.82.195
 LND_ALIAS=lnd-flash-lnfi
-LND_TOR=active
 
 # Litd.TaprootAssets
 TAPD_TLSEXTRADOMAIN=flash-tapd.lnfi.network

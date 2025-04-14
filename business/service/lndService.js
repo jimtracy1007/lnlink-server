@@ -7,9 +7,9 @@ const {
   ACCOUNT_TYPE,
   FLASH_REGISTER_PERMISSIONS,
 } = require("@constants/index.js")
-const {
-  execSendMessageAndReturn,
-} = require("@nostr/nostrPool.js")
+// const {
+//   execSendMessageAndReturn,
+// } = require("@nostr/nostrPool.js")
 const packageJSON = require("@package.json")
 const {
   nip19,
@@ -461,11 +461,11 @@ async function registerLnd() {
 
   const user = getLNDConfigJson()
   // const lightningService = getLightningService()
-  const refInfo = await getCacheNodeInfo()
-  const nodepubkey = refInfo?.identity_pubkey
-  if (!nodepubkey) {
-    throw new Error("nodepubkey is null")
-  }
+  // const refInfo = await getCacheNodeInfo()
+  // const nodepubkey = refInfo?.identity_pubkey
+  // if (!nodepubkey) {
+  //   throw new Error("nodepubkey is null")
+  // }
   // const sk = user.wrappersk
   const owner = user.owner
   // const link = user.nodeAddr

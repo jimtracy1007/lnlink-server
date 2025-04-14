@@ -22,7 +22,7 @@ export LIT_DATA_PATH="./docker/volumes"
 export LND_TLSEXTRADOMAIN="localhost"
 export LND_TLSEXTRAIP="127.0.0.1"
 export LND_ALIAS="lnd-lnfi"
-export LND_TOR="active"
+# export LND_TOR="active"
 
 # Litd.TaprootAssets
 export TAPD_TLSEXTRADOMAIN="localhost"
