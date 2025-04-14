@@ -7,9 +7,7 @@ const {
   ACCOUNT_TYPE,
   FLASH_REGISTER_PERMISSIONS,
 } = require("@constants/index.js")
-// const {
-//   execSendMessageAndReturn,
-// } = require("@nostr/nostrPool.js")
+
 const packageJSON = require("@package.json")
 const {
   nip19,
@@ -611,10 +609,6 @@ async function wrapperInitWallet(args) {
   )
   if (ret?.admin_macaroon) {
     storeEnctryptAdminMacaroon(ret?.admin_macaroon, wallet_password)
-    // if (process.env.LIT_NETWORK === 'mainnet') {
-    // linkEvent.emit('bakeLoopMacaroon', wallet_password)
-    // linkEvent.emit("bakeTaprMacaroon", wallet_password);
-    // }
   }
   return ret
 }
@@ -828,8 +822,9 @@ async function nstUnlock(args) {
         retChangePassword?.admin_macaroon,
         decodeWalletPassword,
       )
-      // linkEvent.emit('bakeLoopMacaroon', decodeWalletPassword);
-      linkEvent.emit("bakeTaprMacaroon", decodeWalletPassword)
+      if (state === WALLET_STATE_CODE.SERVER_ACTIVE) {
+        linkEvent.emit("bakeTaprMacaroon", decodeWalletPassword)
+      }
     }
   }
   const ret = {
