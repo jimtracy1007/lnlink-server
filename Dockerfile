@@ -21,4 +21,4 @@ COPY ./ ./
 EXPOSE 8443 10009 9735 3000 8090
 
 ENTRYPOINT []
-CMD ["node","./app.js"]
+CMD ["node","./app.js"] 
