@@ -36,7 +36,39 @@ async function terminateableRetryExecute(fn, args, taskName, maxRetries = 0, del
   }
   retry()
 }
+
+async function retryUntilSuccess(fn, args, taskName, maxRetries = 10, delay = 1000, logger) {
+  return new Promise((resolve, reject) => {
+    const retry = async (attempt = 1) => {
+      try {
+        const ret = await fn(...args)
+        if (ret !== undefined) {
+          logger.info(`✅ Attempt ${taskName} succeeded`)
+          resolve(ret)
+          return
+        }
+        throw new Error(`${taskName} returned falsy value`)
+      }
+      catch (error) {
+        logger.warn(`Attempt ${attempt}/${maxRetries} for ${taskName} failed: ${error.message}`)
+
+        if (attempt >= maxRetries) {
+          logger.error(`❌ ${taskName} failed after ${maxRetries} attempts`)
+          reject(error)
+          return
+        }
+
+        setTimeout(() => {
+          retry(attempt + 1).catch(reject)
+        }, delay)
+      }
+    }
+    retry(1).catch(reject)
+  })
+}
+
 module.exports = {
   executeWithRetry,
   terminateableRetryExecute,
+  retryUntilSuccess,
 }

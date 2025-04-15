@@ -28,6 +28,7 @@ module.exports = {
 
   // Link
   LINK_GRPC_HOST: "localhost:10009",
+  LINK_OWNER: "npub1qxv7fg6npraas9h406954yv728rhr2nsv98kp3zwu4pcynazngasnwg0qc",
   LINK_NOSTR_RELAY_URI: "wss://relay01.lnfi.network",
   LINK_OFFICIAL_RELAY_URI: "wss://relay01.lnfi.network",
   LINK_NO_TLS: 0,
@@ -36,6 +37,7 @@ module.exports = {
   LINK_NOSTR_NODE_NPUBKEY: "03e930877b96563d8b32ff6521410e6329a1bab766881386d771e718ac17c38a5d",
   LINK_LNFI_NODE_API_BASE_URL: "https://dev-node-api.unift.xyz",
   LINK_LNFI_NODE_SITE_URL: "https://devoflnnode.unift.xyz/#/",
+  // LINK_LNFI_NODE_SITE_URL: "http://localhost:3021/#/",
   LINK_UNISERVE_SERVER_HOST: "54.92.19.81:10009",
   LINK_ORACLE_SERVER_HOST: "oracle.ln.exchange:443",
   LINK_FLASH_SITE_BASE_URI: "https://devofflash.unift.xyz",

@@ -4,13 +4,13 @@ const path = require("node:path")
 const { getConfig } = require("@business/common/getConfig.js")
 
 const config = getConfig()
-const { isLocalENV } = require("@constants/index")
+const { retryUntilSuccess } = require("@business/utils/executeWithRetry.js")
 
+const { isLocalENV } = require("@constants/index")
 const {
   WALLET_STATE_CODE,
 } = require("@constants/index.js")
 const packageJSON = require("@package.json")
-
 const {
   nip04,
   generatePrivateKey,
@@ -984,9 +984,14 @@ async function nstGetTransactions(args) {
 
 async function startLink() {
   const isStartTor = !isLocalENV
-  const ret = await startTerminal(isStartTor)
-  const nodeinfo = await getNSTNodeInfo()
-  ret.nodeInfo = nodeinfo
+  const ret = {}
+  const linkStatus = await startTerminal(isStartTor)
+  ret.linkStatus = linkStatus
+  const stateRet = await retryUntilSuccess(getWalletState, [false], "getWalletState", 10, 1000, logger)
+  if (stateRet !== undefined) {
+    const nodeinfo = await getNSTNodeInfo()
+    ret.nodeInfo = nodeinfo
+  }
   return ret
 }
 
