@@ -2,7 +2,6 @@ module.exports = {
   // Litd
   LIT_NAME: "jim",
   LIT_NETWORK: "regtest",
-  LIT_PORT_HTTPS: 8543,
   LIT_PORT_LND: 10009,
   LIT_TLSEXTRAIP: "127.0.0.1",
   LIT_TLSEXTRADOMAIN: "localhost",
