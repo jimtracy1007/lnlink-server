@@ -8,7 +8,7 @@ const addFederationJob = require("./addFederationServer")
 const connectPeer = require("./connectPeer")
 const JobManager = require("./jobManager")
 const checkInvoice = require("./lnd/checkInvoice")
-const { listenerBakeTaprootEvent, listenerBakeLoopEvent, listenerStartLitdEvent, listenerListenNostrEvent } = require("./lnd/customEvent")
+const { listenerBakeTaprootEvent, listenerBakeLoopEvent, listenerStartLitdEvent, listenerListenNostrEvent, listenerInitAccountEvent } = require("./lnd/customEvent")
 const invoiceChange = require("./lnd/invoiceChange")
 // const sendAtMessage = require("./sendAtMsg")
 
@@ -260,6 +260,7 @@ function initJobListener() {
   listenerBakeLoopEvent()
   listenerStartLitdEvent(startJobs)
   listenerListenNostrEvent()
+  listenerInitAccountEvent()
 }
 // Graceful shutdown function for external use
 startJobs.shutdown = async () => {

@@ -155,8 +155,8 @@ async function initOwnerNostrAddr(owner) {
   writeLNDConfig(data)
   const ret = getLNDConfigJson()
   if (ret.owner) {
-    // listenerNostrEvent()
     linkEvent.emit("listenNostrEvent")
+    linkEvent.emit("initAccount")
   }
   return ret
 }

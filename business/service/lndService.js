@@ -8,13 +8,10 @@ const { isLocalENV } = require("@constants/index")
 
 const {
   WALLET_STATE_CODE,
-  ACCOUNT_TYPE,
-  FLASH_REGISTER_PERMISSIONS,
 } = require("@constants/index.js")
 const packageJSON = require("@package.json")
 
 const {
-  nip19,
   nip04,
   generatePrivateKey,
   getPublicKey,
@@ -41,9 +38,8 @@ const {
 const linkCache = require("../utils/linkCache.js")
 const linkEvent = require("../utils/linkEvent.js")
 
-const { getFlashAccountRegiter } = require("../utils/lnlink.js")
 const { sendRegtestBTC } = require("./bitcoinService.js")
-const { getTransactionsByNetwork, insertLnlinkUser } = require("./dbService.js")
+const { getTransactionsByNetwork } = require("./dbService.js")
 
 const {
   getTerminalStatus,
@@ -465,7 +461,7 @@ async function registerLnd() {
     throw new Error("Wallet not ready or locked")
   } */
 
-  const user = getLNDConfigJson()
+  // const user = getLNDConfigJson()
   // const lightningService = getLightningService()
   // const refInfo = await getCacheNodeInfo()
   // const nodepubkey = refInfo?.identity_pubkey
@@ -473,9 +469,9 @@ async function registerLnd() {
   //   throw new Error("nodepubkey is null")
   // }
   // const sk = user.wrappersk
-  const owner = user.owner
+  // const owner = user.owner
   // const link = user.nodeAddr
-  const name = user.username || user.alias
+  // const name = user.username || user.alias
   // const msgStr = `${nodepubkey}_${link}_${owner}_${name}`
 
   /* const signatureRet = await lightningService.signMessage({
@@ -496,7 +492,7 @@ async function registerLnd() {
     logger.error(`Lnd lndService registerLnd err,${e.message}`)
   })
   logger.info(`LND lndService register result: ${registerRet ? JSON.stringify(registerRet) : registerRet}`) */
-  const flashResiter = getFlashAccountRegiter()
+  /* const flashResiter = getFlashAccountRegiter()
   await insertLnlinkUser({
     name: "flash_register",
     pubkey: flashResiter.pk,
@@ -526,7 +522,7 @@ async function registerLnd() {
     parent_pubkey: null,
   })
 
-  return true
+  return true */
 
 /*   if (registerRet?.code === 0) {
     if (!user.registe) {
@@ -673,7 +669,6 @@ async function nstInitWallet(args) {
     wallet_password: passwordToStr,
     cipher_seed_mnemonic: seed,
   })
-  registerNode()
   lndConfig.isWalletInitialized = true
   writeLNDConfig(lndConfig)
   const cipherSeedMnemonic = linkCache.get("cipherSeedMnemonic")

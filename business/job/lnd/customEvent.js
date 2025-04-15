@@ -4,6 +4,7 @@ const { terminateableRetryExecute } = require("../../utils/executeWithRetry")
 const linkEvent = require("../../utils/linkEvent")
 
 const logger = new Logger("job")
+const { initAccount } = require("@business/service/accountService.js")
 const { bakeLoopMacaroon } = require("../../service/lndService.js")
 const { bakeTaprootMacaroon } = require("../../service/tapdService.js")
 
@@ -57,4 +58,19 @@ function listenerListenNostrEvent() {
     listenerNostrEvent()
   })
 }
-module.exports = { listenerBakeTaprootEvent, listenerBakeLoopEvent, listenerStartLitdEvent, listenerListenNostrEvent }
+function listenerInitAccountEvent() {
+  if (linkEvent.listenerCount("initAccount") > 0) {
+    linkEvent.removeAllListeners("initAccount")
+  }
+  linkEvent.on("initAccount", async () => {
+    logger.info("Job initAccount start listener")
+    initAccount()
+  })
+}
+module.exports = {
+  listenerBakeTaprootEvent,
+  listenerBakeLoopEvent,
+  listenerStartLitdEvent,
+  listenerListenNostrEvent,
+  listenerInitAccountEvent,
+}
