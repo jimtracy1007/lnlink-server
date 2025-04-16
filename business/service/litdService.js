@@ -115,8 +115,9 @@ async function constructLitdArgs(includeTor = false) {
     `--taproot-assets.tlsextraip=${TAPD_TLSEXTRAIP}`,
     "--taproot-assets.tlsextraip=127.0.0.1",
     "--taproot-assets.universe.public-access=r",
-    // "--taproot-assets.universe.sync-all-assets",
-    // "--taproot-assets.allow-public-uni-proof-courier",
+    // TODO: 增加特定资产同步功能后删除
+    "--taproot-assets.universe.sync-all-assets",
+    "--taproot-assets.allow-public-uni-proof-courier",
     "--taproot-assets.allow-public-stats",
     `--taproot-assets.experimental.rfq.priceoracleaddress=rfqrpc://${ORACLE_SERVER_HOST}`,
     "--faraday-mode=disable",
@@ -152,9 +153,28 @@ function checkProcess(name) {
     if (!services[name]) {
       return reject(new Error(`${name} does not exist.`))
     }
+
     if (name === "tor") {
       exec(`pgrep -f '^${services[name].command}$'`, (_err, stdout) => {
         resolve(stdout.trim() ? "Running" : "Stopped")
+      })
+    }
+    else if (name === "litd") {
+      exec(`pgrep -f '^${services[name].command}( |$)'`, (_err, stdout) => {
+        if (!stdout.trim()) {
+          resolve("Stopped")
+          return
+        }
+
+        exec(`lncli state`, (err) => {
+          if (err) {
+            console.log("litd process exists but service is not responding")
+            resolve("Not Responding")
+          }
+          else {
+            resolve("Running")
+          }
+        })
       })
     }
     else {

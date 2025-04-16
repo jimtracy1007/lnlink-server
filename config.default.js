@@ -28,7 +28,7 @@ module.exports = {
 
   // Link
   LINK_GRPC_HOST: "localhost:10009",
-  LINK_OWNER: "npub1qxv7fg6npraas9h406954yv728rhr2nsv98kp3zwu4pcynazngasnwg0qc",
+  LINK_OWNER: "",
   LINK_NOSTR_RELAY_URI: "wss://relay01.lnfi.network",
   LINK_OFFICIAL_RELAY_URI: "wss://relay01.lnfi.network",
   LINK_NO_TLS: 0,

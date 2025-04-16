@@ -36,7 +36,6 @@ const {
   storeEnctryptLoopMacaroon,
 } = require("../utils/index.js")
 const linkCache = require("../utils/linkCache.js")
-const linkEvent = require("../utils/linkEvent.js")
 
 const { sendRegtestBTC } = require("./bitcoinService.js")
 const { getTransactionsByNetwork } = require("./dbService.js")
@@ -669,6 +668,7 @@ async function nstInitWallet(args) {
     wallet_password: passwordToStr,
     cipher_seed_mnemonic: seed,
   })
+  linkCache.set("tempPassword", password)
   lndConfig.isWalletInitialized = true
   writeLNDConfig(lndConfig)
   const cipherSeedMnemonic = linkCache.get("cipherSeedMnemonic")
@@ -830,9 +830,7 @@ async function nstUnlock(args) {
         retChangePassword?.admin_macaroon,
         decodeWalletPassword,
       )
-      if (state === WALLET_STATE_CODE.SERVER_ACTIVE) {
-        linkEvent.emit("bakeTaprMacaroon", decodeWalletPassword)
-      }
+      linkCache.set("tempPassword", wallet_password)
     }
   }
   const ret = {

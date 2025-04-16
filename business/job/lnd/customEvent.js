@@ -1,32 +1,41 @@
 const Logger = require("@business/utils/log4js.js")
 const { listenerNostrEvent } = require("@nostr/listenerNostrEvent")
-const { terminateableRetryExecute } = require("../../utils/executeWithRetry")
+const { terminateableRetryExecute, retryUntilSuccess } = require("../../utils/executeWithRetry")
 const linkEvent = require("../../utils/linkEvent")
 
 const logger = new Logger("job")
 const { initAccount } = require("@business/service/accountService.js")
 const { bakeLoopMacaroon } = require("../../service/lndService.js")
 const { bakeTaprootMacaroon } = require("../../service/tapdService.js")
+const linkCache = require("../../utils/linkCache")
 
 function listenerBakeTaprootEvent() {
-  if (linkEvent.listenerCount("bakeTaprMacaroon") > 0) {
-    return
+  if (linkEvent.listenerCount("bakeTapdMacaroon") > 0) {
+    linkEvent.removeAllListeners("bakeTapdMacaroon")
   }
-  linkEvent.on("bakeTaprMacaroon", async (password) => {
-    logger.info("Job bakeTaprMacaroon start listener")
-    terminateableRetryExecute(
+  linkEvent.on("bakeTapdMacaroon", async () => {
+    logger.info("Job bakeTapdMacaroon start listener - will retry until server is in correct state")
+    const password = linkCache.get("tempPassword")
+    if (!password) {
+      logger.error("No password found in linkCache")
+      return
+    }
+    retryUntilSuccess(
       bakeTaprootMacaroon,
-      { origin_secret: password },
+      [{ secret: password }],
       "bakeTaproot",
-      0,
-      60 * 1000,
+      10,
+      3 * 1000,
       logger,
+    ).then(
+      () => logger.info("Successfully baked Taproot macaroon"),
+      err => logger.error(`Failed to bake Taproot macaroon after all retries: ${err.message}`),
     )
   })
 }
 function listenerBakeLoopEvent() {
   if (linkEvent.listenerCount("bakeLoopMacaroon") > 0) {
-    return
+    linkEvent.removeAllListeners("bakeLoopMacaroon")
   }
   linkEvent.on("bakeLoopMacaroon", async (password) => {
     logger.info("Job bakeLoopMacaroon Start listener")
