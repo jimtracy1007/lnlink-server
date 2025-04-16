@@ -1,6 +1,6 @@
 {
-  "name": "lnd-nostr-link",
-  "version": "3.0.1",
+  "name": "ln-link",
+  "version": "3.0.2",
   "private": true,
   "scripts": {
     "start:local": "dotenv -e .env.local nodemon ./app.js",
