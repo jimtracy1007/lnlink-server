@@ -607,7 +607,7 @@ async function wrapperInitWallet(args) {
   const ret = await walletUnlockerService.initWallet({
     wallet_password: Buffer.from(wallet_password),
     cipher_seed_mnemonic: seed,
-    stateless_init: LINK_DEBUG !== "true" || LINK_DEBUG !== true,
+    stateless_init: !(LINK_DEBUG === "true" || LINK_DEBUG === true),
   })
   logger.info(
     `LND lndService initWallet RPC response ->macaroon length:${ret?.admin_macaroon?.length}`,
@@ -822,7 +822,7 @@ async function nstUnlock(args) {
     const retChangePassword = await walletUnlockerService.changePassword({
       current_password: Buffer.from(decodeWalletPassword),
       new_password: Buffer.from(decodeWalletPassword),
-      stateless_init: LINK_DEBUG !== "true" || LINK_DEBUG !== true,
+      stateless_init: !(LINK_DEBUG === "true" || LINK_DEBUG === true),
     })
 
     if (retChangePassword?.admin_macaroon) {
@@ -852,7 +852,7 @@ async function nstUnlockForce(args) {
   await walletUnlockerService.unlockWallet({
     wallet_password: Buffer.from(wallet_password),
     recovery_window: recovery_window_number,
-    stateless_init: LINK_DEBUG !== "true" || LINK_DEBUG !== true,
+    stateless_init: !(LINK_DEBUG === "true" || LINK_DEBUG === true),
   })
 
   setCacheMacaroon(wallet_password)
