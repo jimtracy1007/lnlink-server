@@ -1,8 +1,12 @@
+FROM lnfi/rgb-lightning-node:0.1.0 as rgbbuilder
+
 FROM lightninglabs/lightning-terminal:v0.14.0-alpha
 
 RUN apk update && apk add --no-cache nodejs npm
 RUN apk --no-cache add tor
 RUN apk add --no-cache curl
+RUN apk add ca-certificates openssl
+
 RUN adduser -D -u 1000 toruser
 COPY torrc /etc/tor/torrc
 
@@ -24,7 +28,9 @@ VOLUME /root/.logs
 
 COPY ./ ./
 
-EXPOSE 8443 10009 9735 8090
+COPY --from=rgbbuilder /usr/bin/rgb-lightning-node /usr/bin/rgb-lightning-node
+
+EXPOSE 8443 10009 9735 8090 3001 9736
 
 ENTRYPOINT []
 CMD ["node","./app.js"] 
