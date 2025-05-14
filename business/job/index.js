@@ -3,6 +3,7 @@ const { getWalletService } = require("../common/index")
 const { getTerminalStatus } = require("../service/litdService")
 
 const linkCache = require("../utils/linkCache")
+const linkEvent = require("../utils/linkEvent")
 const Logger = require("../utils/log4js.js")
 const addFederationJob = require("./addFederationServer")
 const connectPeer = require("./connectPeer")
@@ -79,19 +80,6 @@ const STATE_MACHINE = {
     ) */
   // },
   [WALLET_STATE_CODE.SERVER_ACTIVE]: (jobManager) => {
-    // Tasks for server active state (includes RPC active tasks as well)
-    // First add RPC active tasks
-    /* jobManager.addCronTask(
-      TASK_CONFIG.register.name,
-      TASK_CONFIG.register.schedule,
-      TASK_CONFIG.register.task,
-    ) */
-    /* jobManager.addCronTask(
-      TASK_CONFIG.sendAtMessage.name,
-      TASK_CONFIG.sendAtMessage.schedule,
-      TASK_CONFIG.sendAtMessage.task,
-    ) */
-
     // Then add server active specific tasks
     jobManager.addCronTask(
       TASK_CONFIG.connectPeer.name,
@@ -124,7 +112,7 @@ function cleanupAllResources() {
 
 // Error handling function
 async function handleJobError(jobManager, error, retryCount) {
-  logger.error(`Job error occurred (attempt ${retryCount + 1}/${MAX_RETRIES}):`, error)
+  console.error(`Job error occurred (attempt ${retryCount + 1}/${MAX_RETRIES}):`, error)
 
   // Cleanup all tasks and subscriptions
   cleanupAllResources()
@@ -158,6 +146,9 @@ async function onStartJobs() {
         logger.info(`State changed:${state}`)
         linkCache.set("walletState", state)
         STATE_MACHINE[state]?.(jobManager)
+        if (state === WALLET_STATE_CODE.SERVER_ACTIVE) {
+          linkEvent.emit("bakeTapdMacaroon")
+        }
       })
 
       // Handle invoice updates
@@ -256,11 +247,11 @@ async function startJobs() {
 }
 
 function initJobListener() {
+  listenerListenNostrEvent()
+  listenerInitAccountEvent()
   listenerBakeTaprootEvent()
   listenerBakeLoopEvent()
   listenerStartLitdEvent(startJobs)
-  listenerListenNostrEvent()
-  listenerInitAccountEvent()
 }
 // Graceful shutdown function for external use
 startJobs.shutdown = async () => {

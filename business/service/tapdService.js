@@ -128,6 +128,7 @@ async function bakeTaprootMacaroon(args) {
       storeEnctryptTaprMacaroon(bufferBakeMacaroon, `${password}`)
       if (bufferBakeMacaroon.length) {
         enabled = true
+        linkCache.del("tempPassword")
       }
       return {
         enabled,
@@ -139,6 +140,7 @@ async function bakeTaprootMacaroon(args) {
   }
   else {
     enabled = false
+    linkCache.del("tempPassword")
   }
   return {
     enabled,

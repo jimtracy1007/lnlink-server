@@ -117,13 +117,13 @@ async function checkWalletState(expectState = WALLET_STATE_CODE.SERVER_ACTIVE) {
   return true
 }
 async function checkTprEnabled() {
-  const { originTaprootMacaroonPath }
+  const { taprootMacaroonPath }
     = getConfigFilePath()
   const state = await getWalletState(true)
   const { taprootMacaroon } = getCacheMacaroon()
   if (
     !taprootMacaroon
-    || !fs.existsSync(originTaprootMacaroonPath)
+    || !fs.existsSync(taprootMacaroonPath)
     || state !== WALLET_STATE_CODE.SERVER_ACTIVE
   ) {
     return false
@@ -246,17 +246,14 @@ async function isLndInitialized() {
 async function isTapdInitialized() {
   const state = await getWalletState(true)
   const { taprootMacaroon } = getCacheMacaroon()
-  const { originTaprootMacaroonPath } = getConfigFilePath()
   if (state !== WALLET_STATE_CODE.SERVER_ACTIVE) {
     throw new Error("LND is not server-active yet.")
   }
-  if (!originTaprootMacaroonPath) {
-    throw new Error("TaprootAssets not enabled")
-  }
+
   if (!taprootMacaroon) {
     throw new Error("TaprootAssets not enabled")
   }
-  return state === WALLET_STATE_CODE.SERVER_ACTIVE && taprootMacaroon && originTaprootMacaroonPath
+  return state === WALLET_STATE_CODE.SERVER_ACTIVE && taprootMacaroon
 }
 function isExistLitd() {
   const { certFilePath } = getConfigFilePath()

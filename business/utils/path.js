@@ -1,15 +1,12 @@
 const fs = require("node:fs")
-const path = require("node:path")
+// const path = require("node:path")
 const { getConfig } = require("@business/common/getConfig.js")
 const { isLocalENV } = require("@constants/index")
 
 function getConfigFilePath() {
   const config = getConfig()
   const { LIT_NAME, LIT_DATA_PATH, LIT_NETWORK, MACAROON_FILE_PATH, LND_CERT_FILE_PATH, LINK_NO_TLS, LND_CONFIG_FILE_PATH } = config
-  const baseUrl = `../../docker/volumes/${LIT_NAME}/link`
-  if (!fs.existsSync(path.join(__dirname, baseUrl))) {
-    fs.mkdirSync(path.join(__dirname, baseUrl), { recursive: true })
-  }
+
   const relativeConfigPath
       = isLocalENV
         ? `${LIT_DATA_PATH}/${LIT_NAME}/link/lnNodeConfig.json`
@@ -29,7 +26,7 @@ function getConfigFilePath() {
         : `/root/.tapd/data/${LIT_NETWORK}/admin.macaroon`
   const taprootMacaroonPath
       = isLocalENV
-        ? `${LIT_DATA_PATH}/${LIT_NAME}/link/taproot.macaroon`
+        ? `${LIT_DATA_PATH}/${LIT_NAME}link/taproot.macaroon`
         : "/root/.link/taproot.macaroon"
   const relativeTlsCertPath
       = isLocalENV
@@ -90,12 +87,11 @@ function getDbPath() {
         ? `${LIT_DATA_PATH}/${LIT_NAME}/link/link.db`
         : "/root/.link/link.db"
 
-  if (!isLocalENV) {
-    const path = "/root/.link"
-    if (!fs.existsSync(path)) {
-      fs.mkdirSync(path, { recursive: true })
-    }
+  const path = !isLocalENV ? "/root/.link" : `${LIT_DATA_PATH}/${LIT_NAME}/link`
+  if (!fs.existsSync(path)) {
+    fs.mkdirSync(path, { recursive: true })
   }
+
   return dbPath
 }
 function getMempoolBaseUrl(network) {

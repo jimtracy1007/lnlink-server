@@ -79,8 +79,8 @@ services:
       - "3001"
       - "9736"
     ports:
-      - "${LIT_PORT_HTTPS}:8443"
-      - "${LIT_PORT_LND}:10009"
+      # - "${LIT_PORT_HTTPS}:8443"
+      # - "${LIT_PORT_LND}:10009"
       - "${LINK_PORT}:8090"
       - "3001:3001"
       - "9736:9736"

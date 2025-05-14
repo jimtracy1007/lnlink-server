@@ -1,21 +1,29 @@
 const { getConfig } = require("@business/common/getConfig.js")
 
 const config = getConfig()
-const { getConfigFilePath } = require("../../../utils/index.js")
+const { getConfigFilePath, getCacheMacaroon } = require("../../../utils/index.js")
 const TaprootAsset = require("./index.js")
 
 const host = config.LINK_GRPC_HOST
-const { certFilePath, originTaprootMacaroonPath } = getConfigFilePath()
+const { certFilePath } = getConfigFilePath()
 
 class TaprootAssetsInstance {
   static instance = null
   static getInstance() {
     if (!TaprootAssetsInstance.instance) {
+      const { isMacaroonDecrypted, taprootMacaroon } = getCacheMacaroon()
+
+      const macaroonStr = isMacaroonDecrypted
+        ? taprootMacaroon.toString("hex")
+        : ""
+      if (!macaroonStr) {
+        throw new Error("Taproot Asset Service not available.")
+      }
       TaprootAssetsInstance.instance = new TaprootAsset({
         host,
         certFilePath,
-        // macaroonStr: macaroonStr,
-        macaroonFilePath: originTaprootMacaroonPath,
+        macaroonStr,
+        // macaroonFilePath: originTaprootMacaroonPath,
       })
       console.log(
         `start new TaprootAssets instance... ${host} ${certFilePath}`,

@@ -36,7 +36,6 @@ const {
   storeEnctryptLoopMacaroon,
 } = require("../utils/index.js")
 const linkCache = require("../utils/linkCache.js")
-const linkEvent = require("../utils/linkEvent.js")
 
 const { sendRegtestBTC } = require("./bitcoinService.js")
 const { getTransactionsByNetwork } = require("./dbService.js")
@@ -608,7 +607,7 @@ async function wrapperInitWallet(args) {
   const ret = await walletUnlockerService.initWallet({
     wallet_password: Buffer.from(wallet_password),
     cipher_seed_mnemonic: seed,
-    stateless_init: LINK_DEBUG !== "true" || LINK_DEBUG !== true,
+    stateless_init: !(LINK_DEBUG === "true" || LINK_DEBUG === true),
   })
   logger.info(
     `LND lndService initWallet RPC response ->macaroon length:${ret?.admin_macaroon?.length}`,
@@ -669,6 +668,7 @@ async function nstInitWallet(args) {
     wallet_password: passwordToStr,
     cipher_seed_mnemonic: seed,
   })
+  linkCache.set("tempPassword", password)
   lndConfig.isWalletInitialized = true
   writeLNDConfig(lndConfig)
   const cipherSeedMnemonic = linkCache.get("cipherSeedMnemonic")
@@ -822,7 +822,7 @@ async function nstUnlock(args) {
     const retChangePassword = await walletUnlockerService.changePassword({
       current_password: Buffer.from(decodeWalletPassword),
       new_password: Buffer.from(decodeWalletPassword),
-      stateless_init: LINK_DEBUG !== "true" || LINK_DEBUG !== true,
+      stateless_init: !(LINK_DEBUG === "true" || LINK_DEBUG === true),
     })
 
     if (retChangePassword?.admin_macaroon) {
@@ -830,9 +830,7 @@ async function nstUnlock(args) {
         retChangePassword?.admin_macaroon,
         decodeWalletPassword,
       )
-      if (state === WALLET_STATE_CODE.SERVER_ACTIVE) {
-        linkEvent.emit("bakeTaprMacaroon", decodeWalletPassword)
-      }
+      linkCache.set("tempPassword", wallet_password)
     }
   }
   const ret = {
@@ -854,7 +852,7 @@ async function nstUnlockForce(args) {
   await walletUnlockerService.unlockWallet({
     wallet_password: Buffer.from(wallet_password),
     recovery_window: recovery_window_number,
-    stateless_init: LINK_DEBUG !== "true" || LINK_DEBUG !== true,
+    stateless_init: !(LINK_DEBUG === "true" || LINK_DEBUG === true),
   })
 
   setCacheMacaroon(wallet_password)
