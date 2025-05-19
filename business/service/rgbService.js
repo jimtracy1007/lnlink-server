@@ -28,7 +28,7 @@ async function constructLitdArgs() {
     "--max-media-upload-size-mb=5",
   ]
 
-  return args
+  return [...services.rgb.baseArgs, ...args]
 }
 
 function checkProcess(name) {
@@ -61,8 +61,17 @@ async function getRGBStatus() {
 function startService(name, includeTor = false) {
   return new Promise((resolve, reject) => {
     if (name === "rgb") {
+      const env = includeTor
+        ? {
+            ALL_PROXY: `socks5:${TOR_CONFIG.TOR_SOCKS}`,
+            HTTP_PROXY: `socks5:${TOR_CONFIG.TOR_SOCKS}`,
+            HTTPS_PROXY: `socks5:${TOR_CONFIG.TOR_SOCKS}`,
+          }
+        : {}
+      console.log(services[name].command, services[name].args, env)
       const proc = spawn(services[name].command, services[name].args, {
         stdio: "pipe",
+        env,
       })
       services[name].process = proc
       proc.stdout.on("data", (data) => {
@@ -85,16 +94,8 @@ function startService(name, includeTor = false) {
       })
     }
     else if (name === "tor") {
-      const env = includeTor
-        ? {
-            ALL_PROXY: `socks5:${TOR_CONFIG.TOR_SOCKS}`,
-            HTTP_PROXY: `socks5:${TOR_CONFIG.TOR_SOCKS}`,
-            HTTPS_PROXY: `socks5:${TOR_CONFIG.TOR_SOCKS}`,
-          }
-        : {}
       const proc = spawn(services[name].command, services[name].args, {
         stdio: "pipe",
-        env,
       })
       services[name].process = proc
       proc.stdout.on("data", (data) => {
