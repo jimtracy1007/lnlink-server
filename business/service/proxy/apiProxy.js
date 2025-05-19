@@ -190,7 +190,8 @@ async function getInfo() {
   const linkStatus = []
   const retTerminalStatus = await getTerminalStatus()
   const retRGBStatus = await getRGBStatus()
-  linkStatus.push(...retTerminalStatus, retRGBStatus)
+  const combineStatus = [...new Set([...retTerminalStatus, ...retRGBStatus])]
+  linkStatus.push(...combineStatus)
   return {
     username,
     owner,

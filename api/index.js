@@ -65,9 +65,10 @@ router.post("/ai", async (req, res) => {
     sendResponse(res, 500, e.message, null)
   }
 })
-router.post("/startRGB", async (_, res) => {
+router.post("/startRGB", async (req, res) => {
   try {
-    const ret = await startRGB()
+    const { includeTor } = req.body
+    const ret = await startRGB(includeTor)
     sendResponse(res, 200, "success", ret)
   }
   catch (e) {

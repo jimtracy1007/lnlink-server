@@ -1,6 +1,7 @@
 const { spawn, exec } = require("node:child_process")
 const { getConfig } = require("@business/common/getConfig.js")
 // const linkEvent = require("@business/utils/linkEvent")
+const { isLocalENV } = require("@constants/index")
 
 const services = {
   rgb: {
@@ -9,14 +10,16 @@ const services = {
     args: null,
     process: null,
   },
+  tor: { command: "tor", args: [], process: null },
 }
-
+const TOR_CONFIG = {
+  TOR_SOCKS: "127.0.0.1:9050",
+  TOR_CONTROL: "127.0.0.1:9051",
+}
 async function constructLitdArgs() {
   const config = getConfig()
 
-  const {
-    RGB_NETWORK,
-  } = config
+  const { RGB_NETWORK } = config
 
   const args = [
     "--daemon-listening-port=3001",
@@ -28,58 +31,108 @@ async function constructLitdArgs() {
   return args
 }
 
-function checkProcess() {
-  return new Promise((resolve) => {
-    exec(`pgrep -f 'rgb-lightning-node'`, (_err, stdout) => {
-      resolve(stdout.trim() ? "Running" : "Stopped")
-    })
+function checkProcess(name) {
+  return new Promise((resolve, reject) => {
+    if (name === "tor") {
+      exec(`pgrep -f '^${services[name].command}$'`, (_err, stdout) => {
+        resolve(stdout.trim() ? "Running" : "Stopped")
+      })
+    }
+    else if (name === "rgb") {
+      exec(`pgrep -f 'rgb-lightning-node'`, (_err, stdout) => {
+        resolve(stdout.trim() ? "Running" : "Stopped")
+      })
+    }
+    else {
+      return reject(new Error(`${name} does not exist.`))
+    }
   })
 }
 
 async function getRGBStatus() {
-  const state = await checkProcess()
-  return { service_name: "rgb", status: state }
+  return Promise.all(
+    Object.keys(services).map(async (name) => {
+      const state = await checkProcess(name)
+      return { service_name: name, status: state }
+    }),
+  )
 }
 
-function startService(name = "rgb") {
+function startService(name, includeTor = false) {
   return new Promise((resolve, reject) => {
-    const proc = spawn(services[name].command, services[name].args, {
-      stdio: "pipe",
-    })
-    services[name].process = proc
-    proc.stdout.on("data", (data) => {
-      const output = data.toString().replace(/\n+/g, "\n").trim()
-      if (output) {
-        console.log(`[rgb] ${output}`)
-      }
-      if (output.includes("Listening on")) {
-        console.log("rgb is ready")
-        resolve(true)
-      }
-    })
-    proc.on("error", (err) => {
-      console.error(`Start rgb failed: ${err.message}`)
-      reject(err)
-    })
-    proc.stderr.on("data", (data) => {
-      console.error(`[rgb] ${data}`)
-      reject(new Error(`Start rgb failed: ${data}`))
-    })
+    if (name === "rgb") {
+      const proc = spawn(services[name].command, services[name].args, {
+        stdio: "pipe",
+      })
+      services[name].process = proc
+      proc.stdout.on("data", (data) => {
+        const output = data.toString().replace(/\n+/g, "\n").trim()
+        if (output) {
+          console.log(`[rgb] ${output}`)
+        }
+        if (output.includes("Listening on")) {
+          console.log("rgb is ready")
+          resolve(true)
+        }
+      })
+      proc.on("error", (err) => {
+        console.error(`Start rgb failed: ${err.message}`)
+        reject(err)
+      })
+      proc.stderr.on("data", (data) => {
+        console.error(`[rgb] ${data}`)
+        reject(new Error(`Start rgb failed: ${data}`))
+      })
+    }
+    else if (name === "tor") {
+      const env = includeTor
+        ? {
+            ALL_PROXY: `socks5:${TOR_CONFIG.TOR_SOCKS}`,
+            HTTP_PROXY: `socks5:${TOR_CONFIG.TOR_SOCKS}`,
+            HTTPS_PROXY: `socks5:${TOR_CONFIG.TOR_SOCKS}`,
+          }
+        : {}
+      const proc = spawn(services[name].command, services[name].args, {
+        stdio: "pipe",
+        env,
+      })
+      services[name].process = proc
+      proc.stdout.on("data", (data) => {
+        const output = data.toString().replace(/\n+/g, "\n").trim()
+        if (output) {
+          console.log(`[tor] ${output}`)
+        }
+        if (output.includes("100%")) {
+          console.log("[tor] is ready")
+          resolve(true)
+        }
+      })
+      proc.on("error", (err) => {
+        console.error(`Start tor failed: ${err.message}`)
+        reject(err)
+      })
+      proc.stderr.on("data", (data) => {
+        console.error(`[tor] ${data}`)
+        reject(new Error(`Start tor failed: ${data}`))
+      })
+    }
   })
 }
-async function startRGB() {
+async function startRGB(includeTor = false) {
   const startStatus = await getRGBStatus()
-  const additionalArgs = await constructLitdArgs() // Get additional arguments
+  const enableTor = isLocalENV ? false : includeTor
+  const rgbStatus = startStatus.find(item => item.service_name === "rgb")
+  const torStatus = startStatus.find(item => item.service_name === "tor")
 
-  // Combine base arguments with additional arguments
-  services.rgb.args = [...services.rgb.baseArgs, ...additionalArgs]
-
-  if (startStatus.status === "Stopped") {
+  if (torStatus?.status === "Stopped" && enableTor) {
+    await startService("tor")
+  }
+  if (rgbStatus?.status === "Stopped") {
     console.log("starting rgb")
+    services.rgb.args = await constructLitdArgs()
     await startService("rgb")
   }
   const endStatus = await getRGBStatus()
-  // linkEvent.emit("startJobs") // commented out
   return endStatus
 }
 
@@ -105,7 +158,9 @@ async function stopRGB() {
               new Promise((res) => {
                 exec(`kill -15 ${pid}`, (err) => {
                   if (err) {
-                    console.error(`Failed to stop ${name} process ${pid}: ${err.message}`)
+                    console.error(
+                      `Failed to stop ${name} process ${pid}: ${err.message}`,
+                    )
                     res(false) // Resolve with false for this pid if killing fails
                   }
                   else {
@@ -115,21 +170,26 @@ async function stopRGB() {
                 })
               }),
           ),
-        ).then((results) => {
-          resolve(results.every(r => r)) // Resolve true if all killed, false otherwise
-        }).catch(reject) // Propagate any errors from Promise.all
+        )
+          .then((results) => {
+            resolve(results.every(r => r)) // Resolve true if all killed, false otherwise
+          })
+          .catch(reject) // Propagate any errors from Promise.all
       })
     })
   }
 
   // Attempt graceful shutdown first
-  return new Promise((resolve, reject) => { // Keeping the top-level promise for consistent return type
+  return new Promise((resolve, reject) => {
+    // Keeping the top-level promise for consistent return type
     exec(`pkill -SIGTERM -f 'rgb-lightning-node'`, async (err, stdout) => {
       if (!err) {
         console.log(`${name} stopped gracefully: ${stdout}`)
         return resolve(true)
       }
-      console.warn(`Graceful shutdown of ${name} failed: ${err.message}. Attempting to kill process.`) // Log error
+      console.warn(
+        `Graceful shutdown of ${name} failed: ${err.message}. Attempting to kill process.`,
+      ) // Log error
       // If graceful shutdown fails, find and kill the process
       try {
         const killed = await findAndKillProcess("rgb-lightning-node")
