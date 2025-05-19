@@ -14,78 +14,79 @@ const { REISTE_ROBOT_ADDR } = require("@constants/index")
 const { setProfile } = require("@nostr/nostrPool.js")
 const { nip19, getPublicKey, generatePrivateKey } = require("nostr-tools")
 const { getTerminalStatus } = require("../litdService.js")
-const { registerNode, nstInitWallet } = require("../lndService.js")
+// const { registerNode, nstInitWallet } = require("../lndService.js")
+const { getRGBStatus } = require("../rgbService.js")
 
 const { LINK_NOSTR_RELAY_URI } = config
 
-async function init(username, password, owner, officialAddr) {
-  const passwordToStr = password?.toString()
-  try {
-    if (!username || !password || !owner) {
-      throw new Error("username, password, or owner is null.")
-    }
-    if (passwordToStr && passwordToStr.length < 8) {
-      throw new Error("Password length must be at least 8 characters")
-    }
-    if (!username?.trim() || !passwordToStr || !owner?.trim()) {
-      throw new Error("username or password or owner is required")
-    }
-    if (!/^npub[a-z0-9]{59,}$/.test(owner)) {
-      throw new Error("owner format error")
-    }
-    const { isInitOwner, isMacaroonDecrypted } = getCacheMacaroon()
+// async function init(username, password, owner, officialAddr) {
+//   const passwordToStr = password?.toString()
+//   try {
+//     if (!username || !password || !owner) {
+//       throw new Error("username, password, or owner is null.")
+//     }
+//     if (passwordToStr && passwordToStr.length < 8) {
+//       throw new Error("Password length must be at least 8 characters")
+//     }
+//     if (!username?.trim() || !passwordToStr || !owner?.trim()) {
+//       throw new Error("username or password or owner is required")
+//     }
+//     if (!/^npub[a-z0-9]{59,}$/.test(owner)) {
+//       throw new Error("owner format error")
+//     }
+//     const { isInitOwner, isMacaroonDecrypted } = getCacheMacaroon()
 
-    if (isInitOwner && isMacaroonDecrypted) {
-      throw new Error("You have already initialized")
-    }
+//     if (isInitOwner && isMacaroonDecrypted) {
+//       throw new Error("You have already initialized")
+//     }
 
-    const sk = generatePrivateKey()
+//     const sk = generatePrivateKey()
 
-    const pubkey = nip19.npubEncode(getPublicKey(sk))
-    const registeRobotAddr = officialAddr || REISTE_ROBOT_ADDR
-    const data = {
-      username,
-      owner,
-      nodeAddr: pubkey,
-      wrappersk: sk,
-      relayUri: LINK_NOSTR_RELAY_URI,
-      officialAddr: registeRobotAddr,
-      registe: false,
-    }
-    data.isWalletInitialized = false
+//     const pubkey = nip19.npubEncode(getPublicKey(sk))
+//     const registeRobotAddr = officialAddr || REISTE_ROBOT_ADDR
+//     const data = {
+//       username,
+//       owner,
+//       nodeAddr: pubkey,
+//       wrappersk: sk,
+//       relayUri: LINK_NOSTR_RELAY_URI,
+//       officialAddr: registeRobotAddr,
+//       registe: false,
+//     }
+//     data.isWalletInitialized = false
 
-    writeLNDConfig(data)
+//     writeLNDConfig(data)
 
-    await nstInitWallet({
-      origin_password: passwordToStr,
-    })
-    data.isWalletInitialized = true
+//     await nstInitWallet({
+//       origin_password: passwordToStr,
+//     })
+//     data.isWalletInitialized = true
 
-    writeLNDConfig(data)
+//     writeLNDConfig(data)
 
-    await setProfile({
-      wrappersk: sk,
-      name: username,
-    }).catch((e) => {
-      console.log(`setProfile error: ${e.message}`)
-    })
-    registerNode()
-    // listenerNostrEvent()
-    linkEvent.emit("listenNostrEvent")
-    const ret = {
-      username,
-      owner,
-      nodeAddr: pubkey,
-      relayUri: LINK_NOSTR_RELAY_URI,
-      registe: false,
-      isWalletInitialized: true,
-    }
-    return ret
-  }
-  catch (e) {
-    throw new Error(e.message)
-  }
-}
+//     await setProfile({
+//       wrappersk: sk,
+//       name: username,
+//     }).catch((e) => {
+//       console.log(`setProfile error: ${e.message}`)
+//     })
+//     registerNode()
+//     // listenerNostrEvent()
+//     linkEvent.emit("listenNostrEvent")
+//     const ret = {
+//       username,
+//       owner,
+//       nodeAddr: pubkey,
+//       relayUri: LINK_NOSTR_RELAY_URI,
+//       registe: false,
+//       isWalletInitialized: true,
+//     }
+//     return ret
+//   }
+//   catch (e) {
+//     throw new Error(e.message)
+//   }
+// }
 
 async function initOwner(username, owner, officialAddr, nodeType, miningRate) {
   if (!username || !owner) {
@@ -161,12 +162,12 @@ async function initOwnerNostrAddr(owner) {
   return ret
 }
 
-async function initWallet(password) {
-  await nstInitWallet({ origin_password: password })
-  const lndConfig = getLNDConfigJson()
-  lndConfig.isWalletInitialized = true
-  writeLNDConfig(lndConfig)
-}
+// async function initWallet(password) {
+//   await nstInitWallet({ origin_password: password })
+//   const lndConfig = getLNDConfigJson()
+//   lndConfig.isWalletInitialized = true
+//   writeLNDConfig(lndConfig)
+// }
 
 async function getInfo() {
   const { lndConfigFilePath } = getConfigFilePath()
@@ -186,8 +187,10 @@ async function getInfo() {
     isWalletInitialized,
   } = lndConfig
 
+  const linkStatus = []
   const retTerminalStatus = await getTerminalStatus()
-
+  const retRGBStatus = await getRGBStatus()
+  linkStatus.push(...retTerminalStatus, retRGBStatus)
   return {
     username,
     owner,
@@ -196,28 +199,28 @@ async function getInfo() {
     registe,
     registeRobot,
     isWalletInitialized,
-    linkStatus: retTerminalStatus,
+    linkStatus,
   }
 }
 
-async function register() {
-  const { isInitOwner, isMacaroonDecrypted } = getCacheMacaroon()
-  const hasInit = isInitOwner && isMacaroonDecrypted
-  if (!hasInit) {
-    throw new Error("Please initialize the wallet first")
-  }
-  const ret = await registerNode()
-  const lndConfig = getLNDConfigJson()
-  lndConfig.registe = ret?.code === 0
-  writeLNDConfig(lndConfig)
-  return ret
-}
+// async function register() {
+//   const { isInitOwner, isMacaroonDecrypted } = getCacheMacaroon()
+//   const hasInit = isInitOwner && isMacaroonDecrypted
+//   if (!hasInit) {
+//     throw new Error("Please initialize the wallet first")
+//   }
+//   const ret = await registerNode()
+//   const lndConfig = getLNDConfigJson()
+//   lndConfig.registe = ret?.code === 0
+//   writeLNDConfig(lndConfig)
+//   return ret
+// }
 
 module.exports = {
-  init,
+  // init,
   initOwner,
-  initWallet,
+  // initWallet,
   getInfo,
-  register,
+  // register,
   initOwnerNostrAddr,
 }

@@ -25,7 +25,7 @@ VOLUME /root/.tapd
 VOLUME /root/.loop
 VOLUME /root/.tor
 VOLUME /root/.logs
-
+VOLUME /root/.rgb
 COPY ./ ./
 
 COPY --from=rgbbuilder /usr/bin/rgb-lightning-node /usr/bin/rgb-lightning-node

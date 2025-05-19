@@ -26,6 +26,10 @@ module.exports = {
   BITCOIND_ZMQBLOCK: "tcp://54.92.19.81:28334",
   BITCOIND_ZMQRAWTX: "tcp://54.92.19.81:28335",
 
+  // RGB
+  RGB_LISTENING_PORT: 3001,
+  RGB_NETWORK: "regtest",
+
   // Link
   LINK_GRPC_HOST: "localhost:10009",
   LINK_OWNER: "",

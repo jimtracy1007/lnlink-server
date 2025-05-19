@@ -5,60 +5,17 @@ const { getConfig } = require("@business/common/getConfig.js")
 
 const config = getConfig()
 const { sendMsgToAgent } = require("@business/service/aiService")
-const { init, initOwner, initWallet, getInfo, register, initOwnerNostrAddr } = require("@business/service/proxy/apiProxy.js")
+const { getInfo, initOwnerNostrAddr } = require("@business/service/proxy/apiProxy.js")
+const { startRGB } = require("@business/service/rgbService")
 const {
   sendResponse,
 } = require("@business/utils/index")
-
-router.post("/init", async (req, res) => {
-  const { username, password, owner, officialAddr } = req?.body
-  try {
-    const passwordToStr = password?.toString()
-    const ret = await init(username, passwordToStr, owner, officialAddr)
-
-    sendResponse(res, 200, "Init success", ret)
-  }
-  catch (e) {
-    sendResponse(res, 500, e.message, null)
-  }
-})
-
-router.post("/initOwner", async (req, res) => {
-  try {
-    const { username, owner, officialAddr, nodeType, miningRate } = req?.body
-    const ret = await initOwner(username, owner, officialAddr, nodeType, miningRate)
-    sendResponse(res, 200, "owner init success", ret)
-  }
-  catch (e) {
-    sendResponse(res, 500, e.message, null)
-  }
-})
 
 router.post("/initOwnerNostrAddr", async (req, res) => {
   try {
     const { owner } = req?.body
     const ret = await initOwnerNostrAddr(owner)
     sendResponse(res, 200, "owner address init success", ret)
-  }
-  catch (e) {
-    sendResponse(res, 500, e.message, null)
-  }
-})
-
-router.post("/initWallet", async (req, res) => {
-  try {
-    const { password } = req?.body
-    await initWallet(password)
-    sendResponse(res, 200, "Init wallet success", null)
-  }
-  catch (e) {
-    sendResponse(res, 500, e.message, null)
-  }
-})
-router.post("/register", async (_, res) => {
-  try {
-    const ret = await register()
-    sendResponse(res, 200, "success", ret)
   }
   catch (e) {
     sendResponse(res, 500, e.message, null)
@@ -102,6 +59,15 @@ router.post("/ai", async (req, res) => {
   const { prompt } = req?.body
   try {
     const ret = await sendMsgToAgent({ message: prompt })
+    sendResponse(res, 200, "success", ret)
+  }
+  catch (e) {
+    sendResponse(res, 500, e.message, null)
+  }
+})
+router.post("/startRGB", async (_, res) => {
+  try {
+    const ret = await startRGB()
     sendResponse(res, 200, "success", ret)
   }
   catch (e) {

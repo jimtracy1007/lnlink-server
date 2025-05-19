@@ -9,16 +9,16 @@ function getConfigFilePath() {
 
   const relativeConfigPath
       = isLocalENV
-        ? `${LIT_DATA_PATH}/${LIT_NAME}/link/lnNodeConfig.json`
+        ? `${LIT_DATA_PATH}/${LIT_NAME}/lnNodeConfig.json`
         : "/root/.link/lnNodeConfig.json"
   const relativeMacaroonPath
       = isLocalENV
-        ? `${LIT_DATA_PATH}/${LIT_NAME}/link/admin.macaroon`
+        ? `${LIT_DATA_PATH}/${LIT_NAME}/admin.macaroon`
         : "/root/.link/admin.macaroon"
 
   const loopMacaroonPath
       = isLocalENV
-        ? `${LIT_DATA_PATH}/${LIT_NAME}/link/loop.macaroon`
+        ? `${LIT_DATA_PATH}/${LIT_NAME}/loop.macaroon`
         : "/root/.link/loop.macaroon"
   const originTaprootMacaroonPath
       = isLocalENV
@@ -26,7 +26,7 @@ function getConfigFilePath() {
         : `/root/.tapd/data/${LIT_NETWORK}/admin.macaroon`
   const taprootMacaroonPath
       = isLocalENV
-        ? `${LIT_DATA_PATH}/${LIT_NAME}link/taproot.macaroon`
+        ? `${LIT_DATA_PATH}/${LIT_NAME}/taproot.macaroon`
         : "/root/.link/taproot.macaroon"
   const relativeTlsCertPath
       = isLocalENV

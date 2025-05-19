@@ -2,7 +2,7 @@ const path = require("node:path")
 const DEFAULT_ENV = require("../../config.default.js")
 
 let staticConfigCache = null
-
+console.log("process.env", process.env)
 function getStaticConfig() {
   if (!staticConfigCache) {
     staticConfigCache = {

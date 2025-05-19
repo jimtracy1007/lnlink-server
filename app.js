@@ -25,7 +25,7 @@ const debug = require("debug")("lndWrapper:server")
 const http = require("node:http")
 
 app.get("/", (_, res) => {
-  res.sendFile(path.join(__dirname, "public/index.html"))
+  res.sendFile(path.join(__dirname, "public/initOwner.html"))
 })
 app.use("/api/lnd", lndRouter)
 
@@ -52,9 +52,10 @@ function onError(error) {
     throw error
   }
 
-  const bind = typeof LINK_HTTP_PORT === "string"
-    ? `Pipe ${LINK_HTTP_PORT}`
-    : `Port ${LINK_HTTP_PORT}`
+  const bind
+    = typeof LINK_HTTP_PORT === "string"
+      ? `Pipe ${LINK_HTTP_PORT}`
+      : `Port ${LINK_HTTP_PORT}`
 
   // handle specific listen errors with friendly messages
   switch (error.code) {
