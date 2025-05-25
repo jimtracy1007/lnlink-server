@@ -5,7 +5,7 @@ const { isLocalENV } = require("@constants/index")
 
 const services = {
   rgb: {
-    command: "rgb-lightning-node",
+    command: process.env.BINARY_PATH ? process.env.BINARY_PATH + "/rgb-lightning-node" : "rgb-lightning-node",
     baseArgs: ["/root/.rgb"],
     args: null,
     process: null,

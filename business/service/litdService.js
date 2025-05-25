@@ -6,7 +6,7 @@ const { isLocalENV } = require("@constants/index")
 
 const services = {
   litd: {
-    command: "litd",
+    command: process.env.BINARY_PATH ? process.env.BINARY_PATH + "/litd" : "litd",
     args: null,
     process: null,
 

@@ -2,13 +2,16 @@
   "name": "ln-link",
   "version": "3.0.2",
   "private": true,
+  "main": "main.js",
   "scripts": {
     "start:local": "dotenv -e .env.local nodemon ./app.js",
-    "start:litd":"dotenv -e .env.local node ./start.local.litd.js",
+    "start:litd": "dotenv -e .env.local node ./start.local.litd.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "lint:staged": "lint-staged",
-    "preinstall": "npx husky"
+    "preinstall": "npx husky",
+    "start:electron": "electron .",
+    "dev": "concurrently \"npm run start:local\" \"npm run start:electron\""
   },
   "_moduleAliases": {
     "@api": "api",
@@ -35,6 +38,7 @@
     "dotenv": "^16.4.5",
     "dotenv-cli": "^7.3.0",
     "ecpair": "^2.1.0",
+    "electron": "^36.3.1",
     "ethers": "^6.13.5",
     "express": "^4.18.2",
     "fetch-h2": "^3.0.2",

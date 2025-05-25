@@ -53,7 +53,7 @@
                     for (let key in res.data) {
                         let li = ` <li class="list-group-item"><label style="font-weight:bold;padding-right:10px">${key}: </label><span>${res.data[key]}</span></li>`
                         if (key === 'manageUrl') {
-                            li = ` <li class="list-group-item"><label style="font-weight:bold;padding-right:10px">${key}: </label><span><a href="${res.data[key]}" target="_blank">Click to manage</a></span></li>`
+                            li = ` <li class="list-group-item"><label style="font-weight:bold;padding-right:10px">${key}: </label><span><a href="${res.data[key]}">Click to manage</a></span></li>`
                         }
                         list.innerHTML += li
                     }
