@@ -437,7 +437,7 @@ async function listenerNostrEvent() {
   logger.info("listenerNostrEvent start")
   if (!lndConfig.owner) {
     logger.info(`
-          Nostr listenerNostrEvent: click 'http://127.0.0.1:${LINK_HTTP_PORT}/initOwner.html' to init wallet owner.
+          Nostr listenerNostrEvent: click 'http://127.0.0.1:${LINK_HTTP_PORT}' to init wallet owner.
         `)
     return
   }
