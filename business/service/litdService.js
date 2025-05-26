@@ -86,7 +86,7 @@ async function constructLitdArgs(includeTor = false) {
     // `--lnd.externalip=${LND_EXTERNALIP}`,
     `--lnd.rpclisten=0.0.0.0:${LND_RPC_PORT}`,
     `--lnd.listen=0.0.0.0:${LND_LISTEN_PORT}`,
-    `--lnd.restlisten=0.0.0.0:${LND_REST_PORT}`,
+    // `--lnd.restlisten=0.0.0.0:${LND_REST_PORT}`,
     `--lnd.debuglevel=${LND_DEBUG_LEVEL}`,
     "--lnd.rpcmiddleware.enable",
     "--lnd.protocol.wumbo-channels",
