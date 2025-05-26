@@ -33,6 +33,7 @@ const {
   LND_RPC_PORT=10009, 
   LND_LISTEN_PORT=9735,
   LND_REST_PORT=8080,
+  ENABLE_TOR=false,
 } = config
 const services = {
   litd: {
@@ -353,7 +354,7 @@ function stopService(name) {
 async function startTerminal(includeTor = false) {
   const startStatus = await getTerminalStatus()
 
-  const enableTor = isLocalENV ? false : includeTor
+  const enableTor = isLocalENV ? false : ENABLE_TOR ? ENABLE_TOR : includeTor
   const litdStatus = startStatus.find(item => item.service_name === "litd")
 
   const torStatus = startStatus.find(item => item.service_name === "tor")
