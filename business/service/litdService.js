@@ -3,7 +3,7 @@ const { writeLNDConfig } = require("@business/common")
 const { getConfig } = require("@business/common/getConfig.js")
 const linkEvent = require("@business/utils/linkEvent")
 const { isLocalENV } = require("@constants/index")
-
+const config = getConfig()
 const services = {
   litd: {
     command: process.env.BINARY_PATH ? process.env.BINARY_PATH + "/litd" : "litd",
@@ -40,7 +40,7 @@ const services = {
 } */
 
 async function constructLitdArgs(includeTor = false) {
-  const config = getConfig()
+
 
   const {
     LIT_NETWORK,
@@ -61,6 +61,7 @@ async function constructLitdArgs(includeTor = false) {
     BITCOIND_ZMQRAWTX,
     LOOP_SERVER,
     TAPD_TLSEXTRAIP,
+    LIT_DATA_PATH,
   } = config
 
   const TOR_CONFIG = {
@@ -70,6 +71,7 @@ async function constructLitdArgs(includeTor = false) {
   const { TOR_SOCKS, TOR_CONTROL } = TOR_CONFIG
   const args = [
     "--disableui",
+    `--lit-dir=${LIT_DATA_PATH}/${LIT_NAME}/litd`,
     `--network=${LIT_NETWORK}`,
     `--tlsextradomain=${LIT_TLSEXTRADOMAIN}`,
     `--tlsextradomain=${LIT_NAME}-litd-${LIT_NETWORK}`,
@@ -77,6 +79,10 @@ async function constructLitdArgs(includeTor = false) {
     `--tlsextraip=${LIT_TLSEXTRAIP}`,
     "--tlsextraip=127.0.0.1",
     "--lnd-mode=integrated",
+    `--lnd.datadir=${LIT_DATA_PATH}/${LIT_NAME}/lnd`,
+    `--lnd.tlscertpath=${LIT_DATA_PATH}/${LIT_NAME}/lnd/tls.cert`,
+    `--lnd.tlskeypath=${LIT_DATA_PATH}/${LIT_NAME}/lnd/tls.key`,
+    "--lnd.noseedbackup",
     "--lnd.bitcoin.active",
     `--lnd.bitcoin.${LIT_NETWORK}`,
     "--lnd.bitcoin.node=bitcoind",
@@ -111,6 +117,7 @@ async function constructLitdArgs(includeTor = false) {
     "--autopilot.disable",
 
     "--taproot-assets-mode=integrated",
+    `--taproot-assets.datadir=${LIT_DATA_PATH}/${LIT_NAME}/tapd`,
     `--taproot-assets.tlsextradomain=${TAPD_TLSEXTRADOMAIN}`,
     `--taproot-assets.tlsextraip=${TAPD_TLSEXTRAIP}`,
     "--taproot-assets.tlsextraip=127.0.0.1",
