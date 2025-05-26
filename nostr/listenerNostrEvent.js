@@ -443,7 +443,7 @@ async function listenerNostrEvent() {
   }
   if (!lndConfig.isWalletInitialized) {
     logger.info(`
-      Nostr listenerNostrEvent: click ${LINK_LNFI_NODE_SITE_URL}?owner=${lndConfig.owner}&npub=${lndConfig.nodeAddr} to init wallet.
+      Nostr listenerNostrEvent: click ${LINK_LNFI_NODE_SITE_URL.replace(/\/#\/|\/#|\/$/, "")}/#/?owner=${lndConfig.owner}&npub=${lndConfig.nodeAddr} to init wallet.
     `)
   }
 

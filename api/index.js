@@ -48,7 +48,7 @@ router.get("/info", async (_, res) => {
       registeRobot,
       isWalletInitialized,
       ...linkStatusObj,
-      manageUrl: `${LINK_LNFI_NODE_SITE_URL.replace("/#/", "")}/#/?owner=${owner}&npub=${nodeAddr}`,
+      manageUrl: `${LINK_LNFI_NODE_SITE_URL.replace(/\/#\/|\/#|\/$/, "")}/#/?owner=${owner}&npub=${nodeAddr}`,
     })
   }
   catch (e) {

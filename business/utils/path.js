@@ -1,9 +1,9 @@
 const fs = require("node:fs")
 const { getConfig } = require("@business/common/getConfig.js")
-const config = getConfig()
-const { LIT_NETWORK, MACAROON_FILE_PATH, LND_CERT_FILE_PATH, LINK_NO_TLS, LND_CONFIG_FILE_PATH,LIT_LOCAL_BASE_PATH } = config
 
-// const LIT_LOCAL_BASE_PATH = `${LIT_DATA_PATH}/${LIT_NAME}`
+const config = getConfig()
+const { LIT_NETWORK, MACAROON_FILE_PATH, LND_CERT_FILE_PATH, LINK_NO_TLS, LND_CONFIG_FILE_PATH, LIT_LOCAL_BASE_PATH } = config
+
 function getConfigFilePath() {
   const relativeConfigPath
       = LIT_LOCAL_BASE_PATH
@@ -86,7 +86,7 @@ function getDbPath() {
         ? `${LIT_LOCAL_BASE_PATH}/link/link.db`
         : "/root/.link/link.db"
 
-  const path = LIT_LOCAL_BASE_PATH ?`${LIT_LOCAL_BASE_PATH}/link` : "/root/.link";
+  const path = LIT_LOCAL_BASE_PATH ? `${LIT_LOCAL_BASE_PATH}/link` : "/root/.link"
   if (!fs.existsSync(path)) {
     fs.mkdirSync(path, { recursive: true })
   }

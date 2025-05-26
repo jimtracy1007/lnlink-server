@@ -4,8 +4,7 @@
   "private": true,
   "main": "main.js",
   "scripts": {
-    "start:local": "dotenv -e .env.local nodemon ./app.js",
-    "start:litd": "dotenv -e .env.local node ./start.local.litd.js",
+    "start:local": "dotenv -e ./docker/litd.env.local nodemon ./app.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "lint:staged": "lint-staged",

@@ -447,107 +447,24 @@ async function getCacheNodeInfo(refresh = true) {
   }
 }
 
-async function registerLnd() {
-  /*  const { adminMacaroon } = getCacheMacaroon()
-  if (!adminMacaroon) {
-    throw new Error("Macaroon is not init.")
-  }
-  const walletState = await getWalletState(true)
-  if (
-    walletState < WALLET_STATE_CODE.RPC_ACTIVE
-    || walletState === WALLET_STATE_CODE.WAITING_TO_START
-  ) {
-    throw new Error("Wallet not ready or locked")
-  } */
+// async function registerLnd() {
 
-  // const user = getLNDConfigJson()
-  // const lightningService = getLightningService()
-  // const refInfo = await getCacheNodeInfo()
-  // const nodepubkey = refInfo?.identity_pubkey
-  // if (!nodepubkey) {
-  //   throw new Error("nodepubkey is null")
-  // }
-  // const sk = user.wrappersk
-  // const owner = user.owner
-  // const link = user.nodeAddr
-  // const name = user.username || user.alias
-  // const msgStr = `${nodepubkey}_${link}_${owner}_${name}`
+// }
 
-  /* const signatureRet = await lightningService.signMessage({
-    msg: Buffer.from(msgStr),
-  })
-  const signature = signatureRet?.signature
-
-  const sendTo = nip19.decode(user.officialAddr).data
-  const message = `register micro pubkey ${nodepubkey} owner ${owner} name ${name} signature ${signature} npub ${link}`
-
-  const registerRet = await execSendMessageAndReturn({
-    message,
-    sendToNostrAddress: sendTo,
-    robotPrivatekey: sk,
-    kind: 4,
-    from: nip19.decode(link).data,
-  }).catch((e) => {
-    logger.error(`Lnd lndService registerLnd err,${e.message}`)
-  })
-  logger.info(`LND lndService register result: ${registerRet ? JSON.stringify(registerRet) : registerRet}`) */
-  /* const flashResiter = getFlashAccountRegiter()
-  await insertLnlinkUser({
-    name: "flash_register",
-    pubkey: flashResiter.pk,
-    sk: flashResiter.sk,
-    node_pubkey: nip19.decode(user.nodeAddr).data,
-    relay: user.relayUri,
-    asset_id: null,
-    account_type: ACCOUNT_TYPE.FLASH_REGISTER,
-    social_id: null,
-    auth_limit: 0,
-    permissions: JSON.stringify(FLASH_REGISTER_PERMISSIONS),
-    expire_time: Number.MAX_SAFE_INTEGER,
-    parent_pubkey: null,
-  })
-  await insertLnlinkUser({
-    name,
-    pubkey: nip19.decode(owner).data,
-    sk: null,
-    node_pubkey: nip19.decode(user.nodeAddr).data,
-    relay: user.relayUri,
-    asset_id: null,
-    account_type: ACCOUNT_TYPE.OWNER,
-    social_id: null,
-    auth_limit: Number.MAX_SAFE_INTEGER,
-    permissions: JSON.stringify([]),
-    expire_time: Number.MAX_SAFE_INTEGER,
-    parent_pubkey: null,
-  })
-
-  return true */
-
-/*   if (registerRet?.code === 0) {
-    if (!user.registe) {
-      user.registe = true
-      user.pubkey = nodepubkey
-      writeLNDConfig(user)
-      linkCache.set("hasRegistered", true)
-    }
-  }
-  return registerRet */
-}
-
-async function registerNode() {
-  let registerRet = null
-  registerRet = await registerLnd().catch((e) => {
-    logger.warn(`LND lndService registerNode error ${e.message}`)
-  })
-  logger.info(`LND lndService registerNode ${registerRet ? JSON.stringify(registerRet) : ""}`)
-  if (!registerRet) {
-    registerRet = {
-      code: 500,
-      message: "Wallet not ready or locked",
-    }
-  }
-  return registerRet
-}
+// async function registerNode() {
+//   let registerRet = null
+//   registerRet = await registerLnd().catch((e) => {
+//     logger.warn(`LND lndService registerNode error ${e.message}`)
+//   })
+//   logger.info(`LND lndService registerNode ${registerRet ? JSON.stringify(registerRet) : ""}`)
+//   if (!registerRet) {
+//     registerRet = {
+//       code: 500,
+//       message: "Wallet not ready or locked",
+//     }
+//   }
+//   return registerRet
+// }
 async function bakeLoopMacaroon(args) {
   await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE)
   const { secret, origin_secret } = args
@@ -1007,7 +924,7 @@ module.exports = {
   getNSTClosedChannelList,
   nstOpenChannel,
   getNSTNodeConfig,
-  registerNode,
+  // registerNode,
   wrapperInitWallet,
   nstInitWallet,
   nstGenseed,
@@ -1020,7 +937,7 @@ module.exports = {
   nstBakeNode,
   nstRestoreNode,
   nstRestoreChannels,
-  registerLnd,
+  // registerLnd,
   bakeLoopMacaroon,
   nstSignMessage,
   nstVerifyMessage,
