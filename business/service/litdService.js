@@ -3,7 +3,37 @@ const { writeLNDConfig } = require("@business/common")
 const { getConfig } = require("@business/common/getConfig.js")
 const linkEvent = require("@business/utils/linkEvent")
 const { isLocalENV } = require("@constants/index")
+
 const config = getConfig()
+
+const {
+  LIT_NETWORK,
+  LIT_NAME,
+  LIT_TLSEXTRADOMAIN,
+  TAPD_TLSEXTRADOMAIN,
+  LIT_TLSEXTRAIP,
+  LND_DEBUG_LEVEL,
+  LND_TLSEXTRADOMAIN,
+  LND_TLSEXTRAIP,
+  LINK_NOSTR_NODE_NPUBKEY,
+  LINK_NOSTR_NODE_HOST,
+  BITCOIND_RPCHOST,
+  LINK_ORACLE_SERVER_HOST,
+  BITCOIND_RPCUSER,
+  BITCOIND_RPCPASS,
+  BITCOIND_ZMQBLOCK,
+  BITCOIND_ZMQRAWTX,
+  LOOP_SERVER,
+  TAPD_TLSEXTRAIP,
+  LIT_DIR,
+  LND_DATA_DIR,
+  LND_TLS_CERT_PATH,
+  LND_TLS_KEY_PATH,
+  TAPD_DATA_DIR,
+  LND_RPC_PORT=10009, 
+  LND_LISTEN_PORT=9735,
+  LND_REST_PORT=8080,
+} = config
 const services = {
   litd: {
     command: process.env.BINARY_PATH ? process.env.BINARY_PATH + "/litd" : "litd",
@@ -14,55 +44,7 @@ const services = {
   tor: { command: "tor", args: [], process: null },
 }
 
-/* async function initOwnerNostrAddr(owner, LINK_NOSTR_RELAY_URI) {
-  if (!owner) {
-    throw new Error(`ownerNostrAddr is null`)
-  }
-  if (!/^npub[a-z0-9]{59,}$/.test(owner)) {
-    throw new Error("owner nostr address format error")
-  }
-  const sk = generatePrivateKey()
-  const pubkey = nip19.npubEncode(getPublicKey(sk))
-  const data = {
-    owner,
-    wrappersk: sk,
-    nodeAddr: pubkey,
-    relayUri: LINK_NOSTR_RELAY_URI,
-    registe: false,
-    isWalletInitialized: false,
-  }
-  writeLNDConfig(data)
-  const ret = getLNDConfigJson()
-  if (ret.owner) {
-    linkEvent.emit("listenNostrEvent")
-  }
-  return ret
-} */
-
 async function constructLitdArgs(includeTor = false) {
-
-
-  const {
-    LIT_NETWORK,
-    LIT_NAME,
-    LIT_TLSEXTRADOMAIN,
-    TAPD_TLSEXTRADOMAIN,
-    LIT_TLSEXTRAIP,
-    LND_DEBUG_LEVEL,
-    LND_TLSEXTRADOMAIN,
-    LND_TLSEXTRAIP,
-    LINK_NOSTR_NODE_NPUBKEY,
-    LINK_NOSTR_NODE_HOST,
-    BITCOIND_RPCHOST,
-    LINK_ORACLE_SERVER_HOST,
-    BITCOIND_RPCUSER,
-    BITCOIND_RPCPASS,
-    BITCOIND_ZMQBLOCK,
-    BITCOIND_ZMQRAWTX,
-    LOOP_SERVER,
-    TAPD_TLSEXTRAIP,
-    LIT_DATA_PATH,
-  } = config
 
   const TOR_CONFIG = {
     TOR_SOCKS: "127.0.0.1:9050",
@@ -71,7 +53,6 @@ async function constructLitdArgs(includeTor = false) {
   const { TOR_SOCKS, TOR_CONTROL } = TOR_CONFIG
   const args = [
     "--disableui",
-    `--lit-dir=${LIT_DATA_PATH}/${LIT_NAME}/litd`,
     `--network=${LIT_NETWORK}`,
     `--tlsextradomain=${LIT_TLSEXTRADOMAIN}`,
     `--tlsextradomain=${LIT_NAME}-litd-${LIT_NETWORK}`,
@@ -79,10 +60,8 @@ async function constructLitdArgs(includeTor = false) {
     `--tlsextraip=${LIT_TLSEXTRAIP}`,
     "--tlsextraip=127.0.0.1",
     "--lnd-mode=integrated",
-    `--lnd.datadir=${LIT_DATA_PATH}/${LIT_NAME}/lnd`,
-    `--lnd.tlscertpath=${LIT_DATA_PATH}/${LIT_NAME}/lnd/tls.cert`,
-    `--lnd.tlskeypath=${LIT_DATA_PATH}/${LIT_NAME}/lnd/tls.key`,
-    "--lnd.noseedbackup",
+
+    // "--lnd.noseedbackup",
     "--lnd.bitcoin.active",
     `--lnd.bitcoin.${LIT_NETWORK}`,
     "--lnd.bitcoin.node=bitcoind",
@@ -94,9 +73,9 @@ async function constructLitdArgs(includeTor = false) {
     `--lnd.tlsextraip=${LND_TLSEXTRAIP}`,
     "--lnd.tlsextraip=127.0.0.1",
     // `--lnd.externalip=${LND_EXTERNALIP}`,
-    "--lnd.rpclisten=0.0.0.0:10009",
-    "--lnd.listen=0.0.0.0:9735",
-    `--lnd.restlisten=0.0.0.0:8080`,
+    `--lnd.rpclisten=0.0.0.0:${LND_RPC_PORT}`,
+    `--lnd.listen=0.0.0.0:${LND_LISTEN_PORT}`,
+    `--lnd.restlisten=0.0.0.0:${LND_REST_PORT}`,
     `--lnd.debuglevel=${LND_DEBUG_LEVEL}`,
     "--lnd.rpcmiddleware.enable",
     "--lnd.protocol.wumbo-channels",
@@ -117,7 +96,6 @@ async function constructLitdArgs(includeTor = false) {
     "--autopilot.disable",
 
     "--taproot-assets-mode=integrated",
-    `--taproot-assets.datadir=${LIT_DATA_PATH}/${LIT_NAME}/tapd`,
     `--taproot-assets.tlsextradomain=${TAPD_TLSEXTRADOMAIN}`,
     `--taproot-assets.tlsextraip=${TAPD_TLSEXTRAIP}`,
     "--taproot-assets.tlsextraip=127.0.0.1",
@@ -140,6 +118,23 @@ async function constructLitdArgs(includeTor = false) {
     "--loop.server.notls",
     "--pool-mode=disable",
   ]
+
+  if(LIT_DIR){
+    args.push(`--lit-dir=${LIT_DIR}`)
+  }
+  if(LND_DATA_DIR){
+    args.push(`--lnd.datadir=${LND_DATA_DIR}`)
+  }
+  if(LND_TLS_CERT_PATH){
+    args.push(`--lnd.tlscertpath=${LND_TLS_CERT_PATH}`)
+  }
+  if(LND_TLS_KEY_PATH){
+    args.push(`--lnd.tlskeypath=${LND_TLS_KEY_PATH}`)
+  }
+  if(TAPD_DATA_DIR){
+    args.push(`--taproot-assets.datadir=${TAPD_DATA_DIR}`)
+  }
+  
   if (includeTor) {
     // args.push(...["--lnd.tor.active", "--lnd.tor.v3", "--lnd.tor.skip-proxy-for-clearnet-targets", "--lnd.tor.dns=nodes.lightning.directory", `--lnd.tor.socks=${TOR_SOCKS}`, `--lnd.tor.control=${TOR_CONTROL}`])
     args.push(...[

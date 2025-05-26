@@ -1,36 +1,37 @@
 const fs = require("node:fs")
-// const path = require("node:path")
 const { getConfig } = require("@business/common/getConfig.js")
-const { isLocalENV } = require("@constants/index")
+const config = getConfig()
+const { LIT_NETWORK, MACAROON_FILE_PATH, LND_CERT_FILE_PATH, LINK_NO_TLS, LND_CONFIG_FILE_PATH,LOCAL_BASE_PATH } = config
 
+// const LOCAL_BASE_PATH = `${LIT_DATA_PATH}/${LIT_NAME}`
 function getConfigFilePath() {
-  const config = getConfig()
-  const { LIT_NAME, LIT_DATA_PATH, LIT_NETWORK, MACAROON_FILE_PATH, LND_CERT_FILE_PATH, LINK_NO_TLS, LND_CONFIG_FILE_PATH } = config
-
   const relativeConfigPath
-      = isLocalENV
-        ? `${LIT_DATA_PATH}/${LIT_NAME}/link/lnNodeConfig.json`
+      = LOCAL_BASE_PATH
+        ? `${LOCAL_BASE_PATH}/link/lnNodeConfig.json`
         : "/root/.link/lnNodeConfig.json"
   const relativeMacaroonPath
-      = isLocalENV
-        ? `${LIT_DATA_PATH}/${LIT_NAME}/link/admin.macaroon`
+      = LOCAL_BASE_PATH
+        ? `${LOCAL_BASE_PATH}/link/admin.macaroon`
         : "/root/.link/admin.macaroon"
 
   const loopMacaroonPath
-      = isLocalENV
-        ? `${LIT_DATA_PATH}/${LIT_NAME}/link/loop.macaroon`
+      = LOCAL_BASE_PATH
+        ? `${LOCAL_BASE_PATH}/link/loop.macaroon`
         : "/root/.link/loop.macaroon"
+
   const originTaprootMacaroonPath
-      = isLocalENV
-        ? `${LIT_DATA_PATH}/tapd/data/${LIT_NETWORK}/admin.macaroon`
+      = LOCAL_BASE_PATH
+        ? `${LOCAL_BASE_PATH}/tapd/data/${LIT_NETWORK}/admin.macaroon`
         : `/root/.tapd/data/${LIT_NETWORK}/admin.macaroon`
+
   const taprootMacaroonPath
-      = isLocalENV
-        ? `${LIT_DATA_PATH}/${LIT_NAME}/link/taproot.macaroon`
+      = LOCAL_BASE_PATH
+        ? `${LOCAL_BASE_PATH}/link/taproot.macaroon`
         : "/root/.link/taproot.macaroon"
+
   const relativeTlsCertPath
-      = isLocalENV
-        ? `${LIT_DATA_PATH}/${LIT_NAME}/lnd/tls.cert`
+      = LOCAL_BASE_PATH
+        ? `${LOCAL_BASE_PATH}/lnd/tls.cert`
         : "/root/.lnd/tls.cert"
 
   const lndConfigFilePath
@@ -42,27 +43,27 @@ function getConfigFilePath() {
     : LND_CERT_FILE_PATH || relativeTlsCertPath
 
   const channelBackupPath
-      = isLocalENV
-        ? `${LIT_DATA_PATH}/${LIT_NAME}/link/channel-all.bak`
+      = LOCAL_BASE_PATH
+        ? `${LOCAL_BASE_PATH}/link/channel-all.bak`
         : "/root/.link/channel-all.bak"
   const logsPath
-      = isLocalENV
-        ? `${LIT_DATA_PATH}/${LIT_NAME}/logs`
+      = LOCAL_BASE_PATH
+        ? `${LOCAL_BASE_PATH}/logs`
         : "/root/.logs"
 
   const lndNodeOriginPath
-      = isLocalENV
-        ? `${LIT_DATA_PATH}/lnd`
+      = LOCAL_BASE_PATH
+        ? `${LOCAL_BASE_PATH}/lnd`
         : "/root/.lnd"
 
   const targetNodeBackupPath
-      = isLocalENV
-        ? `${LIT_DATA_PATH}/${LIT_NAME}/link/lnd_backup.tar.gz`
+      = LOCAL_BASE_PATH
+        ? `${LOCAL_BASE_PATH}/link/lnd_backup.tar.gz`
         : "/root/.link/lnd_backup.tar.gz"
 
   const basePath
-      = isLocalENV
-        ? `${LIT_DATA_PATH}/${LIT_NAME}`
+      = LOCAL_BASE_PATH
+        ? `${LOCAL_BASE_PATH}`
         : "/root/"
   return {
     lndConfigFilePath,
@@ -80,14 +81,12 @@ function getConfigFilePath() {
 }
 
 function getDbPath() {
-  const config = getConfig()
-  const { LIT_NAME, LIT_DATA_PATH } = config
   const dbPath
-      = isLocalENV
-        ? `${LIT_DATA_PATH}/${LIT_NAME}/link/link.db`
+      = LOCAL_BASE_PATH
+        ? `${LOCAL_BASE_PATH}/link/link.db`
         : "/root/.link/link.db"
 
-  const path = !isLocalENV ? "/root/.link" : `${LIT_DATA_PATH}/${LIT_NAME}/link`
+  const path = LOCAL_BASE_PATH ?`${LOCAL_BASE_PATH}/link` : "/root/.link";
   if (!fs.existsSync(path)) {
     fs.mkdirSync(path, { recursive: true })
   }
@@ -95,7 +94,6 @@ function getDbPath() {
   return dbPath
 }
 function getMempoolBaseUrl(network) {
-  const config = getConfig()
   const { LIT_NETWORK } = config
   const NETWORK = network || LIT_NETWORK
   const baseURl
