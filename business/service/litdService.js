@@ -42,8 +42,9 @@ const {
     : "",
   LND_RPC_PORT = 10009,
   LND_LISTEN_PORT = 9735,
-  LND_REST_PORT = 8080,
   LIT_ENABLE_TOR = false,
+  LIT_TOR_SOCKS_PORT = 9050,
+  LIT_TOR_CONTROL_PORT = 9051,
 } = config
 const services = {
   litd: {
@@ -58,8 +59,8 @@ const services = {
 
 async function constructLitdArgs(includeTor = false) {
   const TOR_CONFIG = {
-    TOR_SOCKS: "127.0.0.1:9050",
-    TOR_CONTROL: "127.0.0.1:9051",
+    TOR_SOCKS: `127.0.0.1:${LIT_TOR_SOCKS_PORT}`,
+    TOR_CONTROL: `127.0.0.1:${LIT_TOR_CONTROL_PORT}`,
   }
   const { TOR_SOCKS, TOR_CONTROL } = TOR_CONFIG
   const args = [
@@ -373,7 +374,6 @@ function stopService(name) {
 }
 async function startTerminal() {
   let isStartTor = false
-  console.log("isLocalENV===>", isLocalENV)
   if (isLocalENV) {
     isStartTor = false
   }

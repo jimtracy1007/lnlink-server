@@ -22,22 +22,7 @@ let currentJobManager = null
 
 // Task Configuration
 const TASK_CONFIG = {
-  // register: {
-  //   name: "cron_register",
-  //   schedule: "*/3 * * * *",
-  //   task: registerLnd,
-  //   priority: 1,
-  //   dependencies: [],
-  //   description: "Periodically register LND service",
-  // },
-  // sendAtMessage: {
-  //   name: "cron_send_at_message",
-  //   schedule: "*/5 * * * *",
-  //   task: sendAtMessage,
-  //   priority: 2,
-  //   dependencies: [],
-  //   description: "Periodically send @ messages",
-  // },
+  
   connectPeer: {
     name: "cron_connect_peer",
     schedule: "*/3 * * * *",
@@ -66,19 +51,7 @@ const TASK_CONFIG = {
 
 // State Machine Configuration
 const STATE_MACHINE = {
-  // [WALLET_STATE_CODE.RPC_ACTIVE]: (jobManager) => {
-  // Tasks for RPC active state
-  /* jobManager.addCronTask(
-      TASK_CONFIG.register.name,
-      TASK_CONFIG.register.schedule,
-      TASK_CONFIG.register.task,
-    ) */
-  /* jobManager.addCronTask(
-      TASK_CONFIG.sendAtMessage.name,
-      TASK_CONFIG.sendAtMessage.schedule,
-      TASK_CONFIG.sendAtMessage.task,
-    ) */
-  // },
+  
   [WALLET_STATE_CODE.SERVER_ACTIVE]: (jobManager) => {
     // Then add server active specific tasks
     jobManager.addCronTask(

@@ -5,27 +5,27 @@ const { isLocalENV } = require("@constants/index")
 
 const config = getConfig()
 
-const { RGB_NETWORK, ENABLE_TOR, LIT_NAME, LIT_NETWORK } = config
+const { RGB_NETWORK, LIT_NAME, LIT_NETWORK,LIT_ENABLE_TOR,RGB_LISTENING_PORT=3001,RGB_LDK_PEER_LISTENING_PORT=9736,LIT_TOR_SOCKS_PORT=9050,LIT_TOR_CONTROL_PORT=9051,LIT_LOCAL_BASE_PATH,BINARY_PATH } = config
 const services = {
   rgb: {
-    command: process.env.BINARY_PATH
-      ? `${process.env.BINARY_PATH}/rgb-lightning-node`
+    command: BINARY_PATH
+      ? `${BINARY_PATH}/rgb-lightning-node`
       : "rgb-lightning-node",
-    baseArgs: ["/root/.rgb"],
+    baseArgs: [LIT_LOCAL_BASE_PATH?"${LIT_LOCAL_BASE_PATH}/rgb":"/root/.rgb"],
     args: null,
     process: null,
   },
   tor: { command: "tor", args: [], process: null },
 }
 const TOR_CONFIG = {
-  TOR_SOCKS: "127.0.0.1:9050",
-  TOR_CONTROL: "127.0.0.1:9051",
+  TOR_SOCKS: `127.0.0.1:${LIT_TOR_SOCKS_PORT}`,
+  TOR_CONTROL: `127.0.0.1:${LIT_TOR_CONTROL_PORT}`,
 }
 async function constructLitdArgs() {
   const args = [
-    "--daemon-listening-port=3001",
+    `--daemon-listening-port=${RGB_LISTENING_PORT}`,
     `--network=${RGB_NETWORK}`,
-    "--ldk-peer-listening-port=9736",
+    `--ldk-peer-listening-port=${RGB_LDK_PEER_LISTENING_PORT}`,
     "--max-media-upload-size-mb=5",
   ]
 
@@ -133,19 +133,23 @@ function startService(name, includeTor = false) {
   })
 }
 
-async function startRGB(includeTor = false) {
+async function startRGB() {
   const startStatus = await getRGBStatus()
-  const enableTor = isLocalENV ? false : ENABLE_TOR || includeTor
+  let isStartTor = false
+  if (isLocalENV) {
+    isStartTor = false
+  }
+  isStartTor = LIT_ENABLE_TOR === "true" || LIT_ENABLE_TOR === true
   const rgbStatus = startStatus.find(item => item.service_name === "rgb")
   const torStatus = startStatus.find(item => item.service_name === "tor")
 
-  if (torStatus?.status === "Stopped" && enableTor) {
+  if (torStatus?.status === "Stopped" && isStartTor) {
     await startService("tor")
   }
   if (rgbStatus?.status === "Stopped") {
     console.log("starting rgb")
     services.rgb.args = await constructLitdArgs()
-    await startService("rgb")
+    await startService("rgb",isStartTor)
   }
   const endStatus = await getRGBStatus()
   return endStatus
@@ -193,7 +197,6 @@ async function stopRGB() {
       })
     })
   }
-
   // Attempt graceful shutdown first
   return new Promise((resolve, reject) => {
     // Keeping the top-level promise for consistent return type
