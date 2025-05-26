@@ -11,7 +11,7 @@ const services = {
     command: BINARY_PATH
       ? `${BINARY_PATH}/rgb-lightning-node`
       : "rgb-lightning-node",
-    baseArgs: [LIT_LOCAL_BASE_PATH?"${LIT_LOCAL_BASE_PATH}/rgb":"/root/.rgb"],
+    baseArgs: [LIT_LOCAL_BASE_PATH?`${LIT_LOCAL_BASE_PATH}/rgb`:"/root/.rgb"],
     args: null,
     process: null,
   },
@@ -52,6 +52,7 @@ function checkProcess(name) {
       else {
         // Original check for non-Docker environment
         exec(`pgrep -f 'rgb-lightning-node'`, (_err, stdout) => {
+          console.log("🚀 ~ exec ~ stdout:", stdout)
           resolve(stdout.trim() ? "Running" : "Stopped")
         })
       }
@@ -141,6 +142,7 @@ async function startRGB() {
   }
   isStartTor = LIT_ENABLE_TOR === "true" || LIT_ENABLE_TOR === true
   const rgbStatus = startStatus.find(item => item.service_name === "rgb")
+  console.log("🚀 ~ startRGB ~ rgbStatus:", rgbStatus)
   const torStatus = startStatus.find(item => item.service_name === "tor")
 
   if (torStatus?.status === "Stopped" && isStartTor) {
