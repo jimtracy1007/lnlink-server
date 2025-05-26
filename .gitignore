@@ -31,3 +31,4 @@ logs/*
 data/*
 bin/darwin-arm64/rgb-lightning-node
 bin/darwin-amd64/rgb-lightning-node
+*.local
