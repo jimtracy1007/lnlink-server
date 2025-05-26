@@ -981,7 +981,8 @@ async function nstGetTransactions(args) {
 }
 
 async function startLink() {
-  const isStartTor = !isLocalENV
+  const { ENABLE_TOR } = config
+  const isStartTor = !isLocalENV || ENABLE_TOR
   const ret = {}
   const linkStatus = await startTerminal(isStartTor)
   ret.linkStatus = linkStatus
