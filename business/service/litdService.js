@@ -149,34 +149,57 @@ async function constructLitdArgs(includeTor = false) {
 
   return args
 }
+
 function checkProcess(name) {
   return new Promise((resolve, reject) => {
     if (!services[name]) {
       return reject(new Error(`${name} does not exist.`))
     }
-
     if (name === "tor") {
       exec(`pgrep -f '^${services[name].command}$'`, (_err, stdout) => {
         resolve(stdout.trim() ? "Running" : "Stopped")
       })
     }
     else if (name === "litd") {
-      exec(`pgrep -f '^${services[name].command}( |$)'`, (_err, stdout) => {
-        if (!stdout.trim()) {
-          resolve("Stopped")
-          return
-        }
-
-        exec(`lncli state`, (err) => {
-          if (err) {
-            console.log("litd process exists but service is not responding")
-            resolve("Not Responding")
+      if (isLocalENV) {
+        // Check process inside Docker container
+        const { LIT_NAME, LIT_NETWORK } = getConfig()
+        exec(`docker exec ${LIT_NAME}-litd-${LIT_NETWORK} pgrep -f '^${services[name].command}( |$)'`, (_err, stdout) => {
+          if (!stdout.trim()) {
+            resolve("Stopped")
+            return
           }
-          else {
-            resolve("Running")
-          }
+          // Assuming lncli is also available in the container
+          exec(`docker exec ${LIT_NAME}-litd-${LIT_NETWORK} lncli state`, (err) => {
+            if (err) {
+              console.log("litd process exists in docker but service is not responding")
+              resolve("Not Responding")
+            }
+            else {
+              resolve("Running")
+            }
+          })
         })
-      })
+      }
+      else {
+        // Original check for non-Docker environment
+        exec(`pgrep -f '^${services[name].command}( |$)'`, (_err, stdout) => {
+          if (!stdout.trim()) {
+            resolve("Stopped")
+            return
+          }
+
+          exec(`lncli state`, (err) => {
+            if (err) {
+              console.log("litd process exists but service is not responding")
+              resolve("Not Responding")
+            }
+            else {
+              resolve("Running")
+            }
+          })
+        })
+      }
     }
     else {
       exec(`pgrep -f '${services[name].command}'`, (_err, stdout) => {
@@ -185,6 +208,7 @@ function checkProcess(name) {
     }
   })
 }
+
 function getTerminalStatus() {
   return Promise.all(
     Object.keys(services).map(async (name) => {

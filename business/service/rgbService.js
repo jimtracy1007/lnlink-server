@@ -39,9 +39,19 @@ function checkProcess(name) {
       })
     }
     else if (name === "rgb") {
-      exec(`pgrep -f 'rgb-lightning-node'`, (_err, stdout) => {
-        resolve(stdout.trim() ? "Running" : "Stopped")
-      })
+      if (isLocalENV) {
+        // Check process inside Docker container
+        const { LIT_NAME, LIT_NETWORK } = getConfig()
+        exec(`docker exec ${LIT_NAME}-rgb-${LIT_NETWORK} pgrep -f 'rgb-lightning-node'`, (_err, stdout) => {
+          resolve(stdout.trim() ? "Running" : "Stopped")
+        })
+      }
+      else {
+        // Original check for non-Docker environment
+        exec(`pgrep -f 'rgb-lightning-node'`, (_err, stdout) => {
+          resolve(stdout.trim() ? "Running" : "Stopped")
+        })
+      }
     }
     else {
       return reject(new Error(`${name} does not exist.`))
@@ -119,6 +129,7 @@ function startService(name, includeTor = false) {
     }
   })
 }
+
 async function startRGB(includeTor = false) {
   const startStatus = await getRGBStatus()
   const enableTor = isLocalENV ? false : includeTor
