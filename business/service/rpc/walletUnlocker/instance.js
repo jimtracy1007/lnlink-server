@@ -12,6 +12,7 @@ const { certFilePath } = getConfigFilePath()
 let walletInstance = null
 function getWalletInstance() {
   const isCertFileExist = certFilePath && fs.existsSync(certFilePath)
+  console.log("🚀 ~ getWalletInstance ~ isCertFileExist:",certFilePath, isCertFileExist)
   if (!walletInstance && isCertFileExist) {
     walletInstance = new WalletUnlocker({
       host,
