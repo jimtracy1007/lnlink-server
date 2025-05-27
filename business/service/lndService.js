@@ -46,6 +46,10 @@ const {
 } = require("./litdService.js")
 
 const {
+  getRGBStatus,
+} = require("./rgbService.js")
+
+const {
   listAssets: listTprAssets,
 } = require("./tapdService.js")
 
@@ -174,8 +178,12 @@ async function getNSTNodeInfo() {
   const lndconfig = getLNDConfigJson()
   const combineInfo = await combineNodeInfoAsync()
   const terminalStatus = await getTerminalStatus()
+  const rgbStatus = await getRGBStatus()
   const linkStatusObj = {}
   terminalStatus.forEach((item) => {
+    linkStatusObj[item.service_name] = item.status
+  })
+  rgbStatus.forEach((item) => {
     linkStatusObj[item.service_name] = item.status
   })
   const version = packageJSON.version

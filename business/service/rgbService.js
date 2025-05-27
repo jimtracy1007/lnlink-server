@@ -5,13 +5,13 @@ const { isLocalENV } = require("@constants/index")
 
 const config = getConfig()
 
-const { RGB_NETWORK, LIT_NAME, LIT_NETWORK,LIT_ENABLE_TOR,RGB_LISTENING_PORT=3001,RGB_LDK_PEER_LISTENING_PORT=9736,LIT_TOR_SOCKS_PORT=9050,LIT_TOR_CONTROL_PORT=9051,LIT_LOCAL_BASE_PATH,BINARY_PATH } = config
+const { RGB_NETWORK, LIT_NAME, LIT_NETWORK, LIT_ENABLE_TOR, RGB_LISTENING_PORT = 3001, RGB_LDK_PEER_LISTENING_PORT = 9736, LIT_TOR_SOCKS_PORT = 9050, LIT_TOR_CONTROL_PORT = 9051, LIT_LOCAL_BASE_PATH, BINARY_PATH } = config
 const services = {
   rgb: {
     command: BINARY_PATH
       ? `${BINARY_PATH}/rgb-lightning-node`
       : "rgb-lightning-node",
-    baseArgs: [LIT_LOCAL_BASE_PATH?`${LIT_LOCAL_BASE_PATH}/rgb`:"/root/.rgb"],
+    baseArgs: [LIT_LOCAL_BASE_PATH ? `${LIT_LOCAL_BASE_PATH}/rgb` : "/root/.rgb"],
     args: null,
     process: null,
   },
@@ -151,7 +151,7 @@ async function startRGB() {
   if (rgbStatus?.status === "Stopped") {
     console.log("starting rgb")
     services.rgb.args = await constructLitdArgs()
-    await startService("rgb",isStartTor)
+    await startService("rgb", isStartTor)
   }
   const endStatus = await getRGBStatus()
   return endStatus
