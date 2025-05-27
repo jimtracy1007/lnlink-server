@@ -7,7 +7,7 @@ async function startLitd() {
   try {
     const isExist = isExistLitd()
     if (isExist) {
-      const ret = await startTerminal(true)
+      const ret = await startTerminal()
       if (ret) {
         logger.info(`lnd job startLitd complete:${JSON.stringify(ret)}`)
       }
