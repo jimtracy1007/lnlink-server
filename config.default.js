@@ -28,7 +28,7 @@ module.exports = {
 
   // RGB
   RGB_LISTENING_PORT: 3001,
-  RGB_PEER_PORT: 9736,
+  RGB_LDK_PEER_LISTENING_PORT: 9736,
   RGB_NETWORK: "regtest",
 
   // Link
