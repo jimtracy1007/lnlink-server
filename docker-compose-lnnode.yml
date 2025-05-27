@@ -6,6 +6,8 @@ services:
       dockerfile: ./Dockerfile
     container_name: ${LIT_NAME}-litd-${LIT_NETWORK}
     hostname: ${LIT_NAME}-litd-${LIT_NETWORK}
+    environment:
+      - LINK_OWNER=${LINK_OWNER}
     restart: always
     volumes:
       - ${LIT_DATA_PATH}/${LIT_NAME}/lit:/root/.lit
@@ -28,7 +30,7 @@ services:
       # - "${LIT_PORT_LND}:10009"
       - "${LINK_PORT}:8090"
       - "${RGB_LISTENING_PORT}:3001"
-      - "9736:9736"
+      # - "${RGB_PEER_PORT}:9736"
     networks:
       - lnfi_network
     logging:
@@ -36,34 +38,7 @@ services:
       options:
         max-file: "3"  # Number of files or file count
         max-size: "50m"  # File size limit
-  electrs:
-    image: registry.gitlab.com/hashbeam/docker/electrs:0.10.9
-    container_name: ${LIT_NAME}-electrs-${LIT_NETWORK}
-    environment:
-      MYUID: 1000
-      MYGID: 1000
-      BTCHOST: "54.92.19.81"
-      BTCRPCPORT: "18443"
-      BTCP2PPORT: "18444"
-      BTCUSER: "lnfi_user"
-      BTCPASS: "lnfi_pass12GA"
-      NETWORK: "regtest"
-      LOG_LEVEL: "info"
-      PORT: "50001"
-      MONITORING_PORT: "24224"
-    volumes:
-      - ${LIT_DATA_PATH}/${LIT_NAME}/electrs:/srv/app/db
-    ports:
-      - 50001:50001
-    networks:
-      - lnfi_network
-  proxy:
-    image: ghcr.io/rgb-tools/rgb-proxy-server:0.3.0
-    container_name: ${LIT_NAME}-proxy-${LIT_NETWORK}
-    ports:
-      - 3000:3000
-    networks:
-      - lnfi_network
+  
 networks:
   lnfi_network:
     external: true

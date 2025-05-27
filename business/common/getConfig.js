@@ -1,4 +1,3 @@
-const path = require("node:path")
 const DEFAULT_ENV = require("../../config.default.js")
 
 let staticConfigCache = null
@@ -20,11 +19,6 @@ function getConfig() {
     const config = {
       ...staticConfig,
     }
-    const LIT_DATA_PATH = path.isAbsolute(config.LIT_DATA_PATH)
-      ? config.LIT_DATA_PATH
-      : path.join(__dirname, config.LIT_DATA_PATH)
-    config.LIT_DATA_PATH = LIT_DATA_PATH
-
     return config
   }
   catch (error) {
