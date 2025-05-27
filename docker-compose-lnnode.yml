@@ -28,7 +28,7 @@ services:
     ports:
       # - "${LIT_PORT_HTTPS}:8443"
       # - "${LIT_PORT_LND}:10009"
-      - "${LINK_PORT}:8090"
+      - "${LINK_HTTP_PORT}:8090"
       - "${RGB_LISTENING_PORT}:3001"
       # - "${RGB_PEER_PORT}:9736"
     networks:
