@@ -3,7 +3,7 @@ const path = require("node:path")
 const bodyParser = require("body-parser")
 const cookieParser = require("cookie-parser")
 const express = require("express")
-global.crypto = require('node:crypto');
+globalThis.crypto = require("node:crypto")
 const createError = require("http-errors")
 const logger = require("morgan")
 require("module-alias/register")
