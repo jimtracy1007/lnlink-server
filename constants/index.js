@@ -132,7 +132,7 @@ const WHITE_PUBKEY_LIST = {
 
 const isLocalENV = process.env.CUR_ENV === "local"
 
-const PORT =  process.env.LINK_HTTP_PORT || "8090"
+const PORT = process.env.LINK_HTTP_PORT || "8090"
 
 module.exports = {
   ASSET_TYPE,
