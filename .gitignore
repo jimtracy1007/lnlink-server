@@ -29,5 +29,5 @@ logs/*
 .DS_Store
 data/*
 bin/darwin-arm64/rgb-lightning-node
-bin/darwin-amd64/rgb-lightning-node
+bin/darwin-x64/rgb-lightning-node
 *.local
