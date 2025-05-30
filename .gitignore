@@ -17,7 +17,6 @@ files/*.macaroon.*
 files/lnNodeConfig.json
 files_bk
 test.js
-*.puml
 .env.dev
 start.local.sh
 nodemon.json
