@@ -45,6 +45,6 @@ module.exports = {
   LINK_LNFI_NODE_SITE_URL: "https://devoflnnode.unift.xyz",
   // LINK_LNFI_NODE_SITE_URL: "http://localhost:3021/#/",
   LINK_UNISERVE_SERVER_HOST: "54.92.19.81:10009",
-  LINK_ORACLE_SERVER_HOST: "oracle.ln.exchange:443",
+  LINK_ORACLE_SERVER_HOST: "bridge-oracle.ln.exchange:443",
   LINK_FLASH_SITE_BASE_URI: "https://devofflash.unift.xyz",
 }

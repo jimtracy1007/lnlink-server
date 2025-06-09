@@ -22,7 +22,7 @@ let currentJobManager = null
 
 // Task Configuration
 const TASK_CONFIG = {
-  
+
   connectPeer: {
     name: "cron_connect_peer",
     schedule: "*/3 * * * *",
@@ -51,7 +51,7 @@ const TASK_CONFIG = {
 
 // State Machine Configuration
 const STATE_MACHINE = {
-  
+
   [WALLET_STATE_CODE.SERVER_ACTIVE]: (jobManager) => {
     // Then add server active specific tasks
     jobManager.addCronTask(

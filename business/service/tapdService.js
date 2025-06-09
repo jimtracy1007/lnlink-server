@@ -296,9 +296,9 @@ const getUniverseInfo = withChecks(async () => {
 const fundChannel = withChecks(async (args) => {
   const tapChannelService = getTapchannelService()
 
-  const { asset_amount, asset_id, fee_rate_sat_per_vbyte, push_sat } = args
+  const { asset_amount, asset_id, fee_rate_sat_per_vbyte, push_sat, node_pubkey } = args
 
-  const NODE_PUBKEY = LINK_NOSTR_NODE_NPUBKEY
+  const NODE_PUBKEY = node_pubkey || LINK_NOSTR_NODE_NPUBKEY
   if (!NODE_PUBKEY) {
     throw new Error("NODE_PUBKEY is not set")
   }
