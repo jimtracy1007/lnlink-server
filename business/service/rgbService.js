@@ -5,7 +5,7 @@ const { isLocalENV } = require("@constants/index")
 
 const config = getConfig()
 
-const { RGB_NETWORK, LIT_NAME, LIT_NETWORK, LIT_ENABLE_TOR, RGB_LISTENING_PORT = 3001, RGB_LDK_PEER_LISTENING_PORT = 9736, LIT_TOR_SOCKS_PORT = 9050, LIT_TOR_CONTROL_PORT = 9051, LIT_LOCAL_BASE_PATH, BINARY_PATH } = config
+const { RGB_NETWORK, LIT_NAME, LIT_NETWORK, LIT_ENABLE_TOR, RGB_LDK_PEER_LISTENING_PORT = 9736, LIT_TOR_SOCKS_PORT = 9050, LIT_TOR_CONTROL_PORT = 9051, LIT_LOCAL_BASE_PATH, BINARY_PATH } = config
 const services = {
   rgb: {
     command: BINARY_PATH
@@ -23,7 +23,7 @@ const TOR_CONFIG = {
 }
 async function constructLitdArgs() {
   const args = [
-    `--daemon-listening-port=${RGB_LISTENING_PORT}`,
+    `--daemon-listening-port=3001`,
     `--network=${RGB_NETWORK}`,
     `--ldk-peer-listening-port=${RGB_LDK_PEER_LISTENING_PORT}`,
     "--max-media-upload-size-mb=5",
