@@ -391,7 +391,6 @@ async function startTerminal() {
     await startService("tor")
   }
   if (litdStatus?.status === "Stopped") {
-    console.log("starting litd")
     await startService("litd")
   }
   const endStatus = await getTerminalStatus()
@@ -410,10 +409,24 @@ async function configTerminal(config = {}) {
   const startRet = await startTerminal()
   return startRet
 }
+async function stopTerminal() {
+  const stopRet = await stopService("litd")
+  return stopRet
+}
+async function restartTerminal() {
+  const stopRet = await stopTerminal()
+  if (stopRet) {
+    const startRet = await startTerminal()
+    return startRet
+  }
+  return false
+}
 module.exports = {
   startTerminal,
   getTerminalStatus,
   configTerminal,
   stopService,
   startService,
+  stopTerminal,
+  restartTerminal,
 }

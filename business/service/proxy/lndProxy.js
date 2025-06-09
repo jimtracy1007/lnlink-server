@@ -12,7 +12,7 @@ const {
   generateTestSendInvoice,
 } = require("../lightsparkService.js")
 
-const { getTerminalStatus, configTerminal } = require("../litdService.js")
+const { getTerminalStatus, configTerminal, stopTerminal, restartTerminal } = require("../litdService.js")
 
 const {
   send,
@@ -141,6 +141,21 @@ function lndProxy() {
         readonly: true,
       }
     }, WALLET_STATE_CODE.SERVER_ACTIVE),
+    stopLitd: async () => {
+      return {
+        method: stopTerminal,
+        argNames: [],
+        readonly: false,
+      }
+    },
+    restartLitd: async () => {
+      return {
+        method: restartTerminal,
+        argNames: [],
+        readonly: false,
+      }
+    },
+    // -------rgb
     // -------channel
     addInvoice: withCheckWallet(() => {
       return {

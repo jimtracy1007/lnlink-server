@@ -11,7 +11,6 @@ const JobManager = require("./jobManager")
 const checkInvoice = require("./lnd/checkInvoice")
 const { listenerBakeTaprootEvent, listenerBakeLoopEvent, listenerStartLitdEvent, listenerListenNostrEvent, listenerInitAccountEvent } = require("./lnd/customEvent")
 const invoiceChange = require("./lnd/invoiceChange")
-// const sendAtMessage = require("./sendAtMsg")
 
 const logger = new Logger("job")
 const REST_RETRY_TIME = 3000
@@ -213,7 +212,6 @@ async function startJobs() {
     }
   }
   catch (error) {
-    console.log("🚀 ~ startJobs ~ error:", error)
     logger.error("Failed to start jobs:", error)
     setTimeout(() => startJobs(), 5 * 1000)
   }
