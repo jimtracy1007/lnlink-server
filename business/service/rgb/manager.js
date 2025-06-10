@@ -223,8 +223,20 @@ async function stopRGB() {
   })
 }
 
+async function restartRGB() {
+  const startStatus = await getRGBStatus()
+  const rgbStatus = startStatus.find(item => item.service_name === "rgb")
+  if (rgbStatus?.status === "Running") {
+    await stopRGB()
+  }
+  await startRGB()
+  const endStatus = await getRGBStatus()
+  return endStatus
+}
+
 module.exports = {
   startRGB,
   getRGBStatus,
   stopRGB,
+  restartRGB,
 }

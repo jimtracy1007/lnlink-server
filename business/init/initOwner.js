@@ -15,6 +15,7 @@ async function initOwner() {
     const lndConfig = getLNDConfigJson()
     if (lndConfig?.owner) {
       logger.warn("initOwnerNostrAddr owner is already set,skip")
+      linkEvent.emit("initAccount")
       return lndConfig
     }
     if (!owner) {

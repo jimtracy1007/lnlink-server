@@ -34,6 +34,48 @@ async function sendAsset({
   return ret
 }
 
+async function sendBTC({
+  address,
+  amount,
+  fee_rate = 5,
+  skip_sync = false,
+}) {
+  if (!address) {
+    throw new Error("address is required")
+  }
+  if (!amount) {
+    throw new Error("amount is required")
+  }
+  if (amount <= 0) {
+    throw new Error("amount must be greater than 0")
+  }
+  if (fee_rate <= 0) {
+    throw new Error("fee_rate must be greater than 0")
+  }
+  const ret = await rgbClient.onchain.sendBTC({
+    address,
+    amount,
+    fee_rate,
+    skip_sync,
+  })
+  return ret
+}
+
+async function newAddress() {
+  const ret = await rgbClient.onchain.getAddress()
+  return ret
+}
+
+async function getBTCBalance() {
+  const ret = await rgbClient.onchain.getBTCBalance({
+    skip_sync: false,
+  })
+  return ret
+}
+
 module.exports = {
   sendAsset,
+  newAddress,
+  sendBTC,
+  getBTCBalance,
 }
