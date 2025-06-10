@@ -128,6 +128,11 @@ async function getLNDOwner() {
   const ret = await db.get(sql)
   return ret
 }
+async function getFlashRegister() {
+  const sql = `select id,name,pubkey,sk,node_pubkey,relay,account_type, social_id, auth_limit, permissions, expire_time,create_time,status,asset_id,parent_pubkey from "lnlink_users" where account_type=${ACCOUNT_TYPE.FLASH_REGISTER}`
+  const ret = await db.get(sql)
+  return ret
+}
 
 async function getTotalAuthLimitByParent({ parent_pubkey, asset_id }) {
   const sql = `select sum(auth_limit) as total from "lnlink_users" where parent_pubkey = ? and asset_id = ?`
@@ -564,6 +569,7 @@ module.exports = {
   statLnLinkUserData,
   getLnlinkUser,
   getLNDOwner,
+  getFlashRegister,
   insertLnlinkUser,
   updateLnlinkUser,
   insertTransaction,
