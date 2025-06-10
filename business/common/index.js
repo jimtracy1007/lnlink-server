@@ -3,7 +3,7 @@ const fs = require("node:fs")
 
 const { WALLET_STATE_CODE, WALLET_STATE } = require("@constants/index.js")
 
-const { nip04, getPublicKey } = require("nostr-tools")
+const { nip04, getPublicKey, generatePrivateKey } = require("nostr-tools")
 
 const LndInstance = require("../service/rpc/lnd/instance.js")
 const TaprootAssetsInstance = require("../service/rpc/taprootAssets/instance.js")
@@ -294,6 +294,15 @@ async function getOpenedChannelList() {
   const channelList = list
   return channelList
 }
+function getReadOnlyAccountSk() {
+  const cacheReadOnlyAccountSk = linkCache.get("readOnlyAccountSk")
+  if (cacheReadOnlyAccountSk) {
+    return cacheReadOnlyAccountSk
+  }
+  const readOnlyAccountSk = generatePrivateKey()
+  linkCache.set("readOnlyAccount", readOnlyAccountSk)
+  return readOnlyAccountSk
+}
 
 module.exports = {
   writeLNDConfig,
@@ -318,4 +327,5 @@ module.exports = {
   isTapdInitialized,
   getOpenedChannelList,
   isExistLitd,
+  getReadOnlyAccountSk,
 }

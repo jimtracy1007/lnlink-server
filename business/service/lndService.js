@@ -13,7 +13,6 @@ const {
 const packageJSON = require("@package.json")
 const {
   nip04,
-  generatePrivateKey,
   getPublicKey,
 } = require("nostr-tools")
 const {
@@ -26,6 +25,7 @@ const {
   decryptNostrString,
   checkTprEnabled,
   getOpenedChannelList,
+  getReadOnlyAccountSk,
 } = require("../common/index.js")
 const {
   getConfigFilePath,
@@ -164,16 +164,6 @@ async function getNSTChannelList() {
   }
 }
 
-function getReadOnlyAccountSk() {
-  const cacheReadOnlyAccountSk = linkCache.get("readOnlyAccountSk")
-  if (cacheReadOnlyAccountSk) {
-    return cacheReadOnlyAccountSk
-  }
-  const readOnlyAccountSk = generatePrivateKey()
-  linkCache.set("readOnlyAccount", readOnlyAccountSk)
-  return readOnlyAccountSk
-}
-
 async function getNSTNodeInfo() {
   const lndconfig = getLNDConfigJson()
   const combineInfo = await combineNodeInfoAsync()
@@ -195,6 +185,7 @@ async function getNSTNodeInfo() {
       return []
     })
     : []
+  const readOnlyAccountSk = getReadOnlyAccountSk()
   const data = {
     pubkey: combineInfo?.identity_pubkey || lndconfig?.pubkey,
     block_height: combineInfo?.block_height || 0,
@@ -212,7 +203,7 @@ async function getNSTNodeInfo() {
     mining_rate: lndconfig.miningRate,
     taproot_assets_enabled: taprootAssetsEnabled,
     taproot_asset_list,
-    read_only_account_sk: getReadOnlyAccountSk(),
+    read_only_account_sk: readOnlyAccountSk,
   }
   return data
 }
