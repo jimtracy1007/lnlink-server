@@ -142,7 +142,7 @@ async function startRGB() {
   }
   isStartTor = LIT_ENABLE_TOR === "true" || LIT_ENABLE_TOR === true
   const rgbStatus = startStatus.find(item => item.service_name === "rgb")
-  console.log("🚀 ~ startRGB ~ rgbStatus:", rgbStatus)
+  // console.log("🚀 ~ startRGB ~ rgbStatus:", rgbStatus)
   const torStatus = startStatus.find(item => item.service_name === "tor")
 
   if (torStatus?.status === "Stopped" && isStartTor) {

@@ -6,6 +6,9 @@ services:
       dockerfile: ./Dockerfile
     container_name: ${LIT_NAME}-litd-${LIT_NETWORK}
     hostname: ${LIT_NAME}-litd-${LIT_NETWORK}
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
     environment:
       - LINK_OWNER=${LINK_OWNER}
     restart: always

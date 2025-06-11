@@ -76,10 +76,21 @@ function tapchannelService(client) {
     })
   }
 
+  const decodeAssetPayReq = (request) => {
+    return new Promise((resolve, reject) => {
+      client.decodeAssetPayReq(request, (err, response) => {
+        if (err) {
+          reject(err)
+        }
+        resolve(convertBuffers(response))
+      })
+    })
+  }
   return {
     fundChannel,
     sendPayment,
     addInvoice,
+    decodeAssetPayReq,
   }
 }
 module.exports = tapchannelService

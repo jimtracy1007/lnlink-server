@@ -303,7 +303,14 @@ function getReadOnlyAccountSk() {
   linkCache.set("readOnlyAccount", readOnlyAccountSk)
   return readOnlyAccountSk
 }
-
+function checkObjectArgs(obj, requiredKeys = []) {
+  for (const key of requiredKeys) {
+    if (obj[key] === undefined) {
+      throw new Error(`${key} is required`)
+    }
+  }
+  return true
+}
 module.exports = {
   writeLNDConfig,
   getLNDConfigJson,
@@ -328,4 +335,5 @@ module.exports = {
   getOpenedChannelList,
   isExistLitd,
   getReadOnlyAccountSk,
+  checkObjectArgs,
 }

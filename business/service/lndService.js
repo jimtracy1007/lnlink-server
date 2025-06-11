@@ -47,7 +47,7 @@ const {
 
 const {
   getRGBStatus,
-} = require("./rgbService.js")
+} = require("./rgb")
 
 const {
   listAssets: listTprAssets,

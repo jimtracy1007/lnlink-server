@@ -1,6 +1,6 @@
 module.exports = {
   // Litd
-  LIT_NAME: "jim",
+  LIT_NAME: "link",
   LIT_NETWORK: "regtest",
   LIT_PORT_LND: 10009,
   LIT_TLSEXTRAIP: "127.0.0.1",
@@ -44,12 +44,11 @@ module.exports = {
   LINK_NO_TLS: 0,
   LINK_DEBUG: true,
   LINK_NOSTR_NODE_HOST: "regtest.lnfi.network:9735",
-  LINK_NOSTR_NODE_NPUBKEY:
-    "027d2f1be71dc24c60b15070489d4ef274dd6aac236d02c67c76d6935defba56a6",
+  LINK_NOSTR_NODE_NPUBKEY: "027d2f1be71dc24c60b15070489d4ef274dd6aac236d02c67c76d6935defba56a6",
   LINK_LNFI_NODE_API_BASE_URL: "https://dev-node-api.unift.xyz",
   LINK_LNFI_NODE_SITE_URL: "https://devoflnnode.unift.xyz",
   // LINK_LNFI_NODE_SITE_URL: "http://localhost:3021/#/",
   LINK_UNISERVE_SERVER_HOST: "regtest.lnfi.network:10009",
-  LINK_ORACLE_SERVER_HOST: "bridge-oracle.lnfi.network:443",
+  LINK_ORACLE_SERVER_HOST: "bridge-oracle.ln.exchange:443",
   LINK_FLASH_SITE_BASE_URI: "https://devofflash.unift.xyz",
 }

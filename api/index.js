@@ -6,7 +6,7 @@ const { getConfig } = require("@business/common/getConfig.js")
 const config = getConfig()
 const { sendMsgToAgent } = require("@business/service/aiService")
 const { getInfo, initOwnerNostrAddr } = require("@business/service/proxy/apiProxy.js")
-const { startRGB } = require("@business/service/rgbService")
+const { startRGB } = require("@business/service/rgb")
 const {
   sendResponse,
 } = require("@business/utils/index")

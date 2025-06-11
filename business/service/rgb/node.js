@@ -1,6 +1,6 @@
 const { getConfig } = require("@business/common/getConfig.js")
+const { getLNDConfigJson, getReadOnlyAccountSk, decryptNostrString } = require("@business/common/index")
 const packageJSON = require("@package.json")
-const { getLNDConfigJson, getReadOnlyAccountSk, decryptNostrString } = require("../common/index")
 const rgbClient = require("./client")
 const { getRGBStatus } = require("./manager")
 

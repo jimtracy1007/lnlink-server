@@ -1,41 +1,132 @@
+const crypto = require("node:crypto")
+const { checkObjectArgs } = require("@business/common")
 const rgbClient = require("./client")
+
+async function listPeers() {
+  const ret = await rgbClient.lightning.listPeers()
+  return ret
+}
+
+async function connectPeer({
+  peer_pubkey_and_opt_addr,
+}) {
+  const connectPeerArgs = {
+    peer_pubkey_and_opt_addr,
+  }
+  checkObjectArgs(connectPeerArgs, ["peer_pubkey_and_opt_addr"])
+  const ret = await rgbClient.lightning.connectPeer(connectPeerArgs)
+  return ret
+}
+
+async function disconnectPeer({
+  peer_pubkey,
+}) {
+  const disconnectPeerArgs = {
+    peer_pubkey,
+  }
+  checkObjectArgs(disconnectPeerArgs, ["peer_pubkey"])
+  const ret = await rgbClient.lightning.disconnectPeer(disconnectPeerArgs)
+  return ret
+}
 
 async function listChannels() {
   const ret = await rgbClient.lightning.listChannels()
   return ret
 }
-/*
-"peer_pubkey_and_opt_addr": "031eb3863cfab3a41dcc5107df4eecc4a1fb118c2a71618b33e0a073d10fb3f10b@34.84.66.29:9736",
-  "capacity_sat": 3010000,
-  "push_msat": 1500000,
-  "asset_amount": 10000000,
-  "asset_id": "rgb:njloAuGT-PtzPz8W-JgnLSuE-I~xgPCs-NYbra7Y-Y6bXGv0",
-  "public": true,
-  "with_anchors": true,
-  "fee_base_msat": 0,
-  "fee_proportional_millionths": 0,
-  "temporary_channel_id": "a8b60c8ce3067b5fc881d4831323e26751daec3b64353c8df3205ec5d838f2c4" */
 
-/*   async function openChannel({
+async function openChannel({
+  peer_pubkey_and_opt_addr,
+  capacity_sat = 30 * 10000,
+  push_msat = 15 * 10000 * 1000,
+  asset_amount,
+  asset_id,
+  isPublic = true,
+  with_anchors = true,
+  fee_base_msat = 0,
+  fee_proportional_millionths = 0,
+}) {
+  const openChannelArgs = {
     peer_pubkey_and_opt_addr,
     capacity_sat,
     push_msat,
     asset_amount,
     asset_id,
-    public,
+    public: isPublic,
     with_anchors,
     fee_base_msat,
     fee_proportional_millionths,
+  }
+
+  checkObjectArgs(openChannelArgs, ["peer_pubkey_and_opt_addr", "capacity_sat"])
+  const randomBytes = crypto.randomBytes(32)
+  const temporary_channel_id = openChannelArgs.temporary_channel_id || randomBytes.toString("hex")
+  openChannelArgs.temporary_channel_id = temporary_channel_id
+  const ret = await rgbClient.lightning.openChannel(openChannelArgs)
+  return ret
+}
+
+async function closeChannel({
+  channel_id,
+  peer_pubkey,
+  force = false,
 }) {
-  const ret = await rgbClient.lightning.openChannel({
-    peer_pubkey_and_opt_addr,
-    capacity_sat,
-    push_msat=,
-    asset_amount,
+  const closeChannelArgs = {
+    channel_id,
+    peer_pubkey,
+    force,
+  }
+  checkObjectArgs(closeChannelArgs, ["channel_id", "peer_pubkey"])
+  const ret = await rgbClient.lightning.closeChannel(closeChannelArgs)
+  return ret
+}
+
+async function createInvoice({
+  amt_msat = 3 * 1000 * 1000,
+  expiry_sec = 60 * 60,
+  asset_id,
+  asset_amount,
+  memo = "",
+  preimage = "",
+}) {
+  const createInvoiceArgs = {
+    amt_msat,
+    expiry_sec,
     asset_id,
-  })
-} */
+    asset_amount,
+    memo,
+    preimage,
+  }
+
+  const ret = await rgbClient.lightning.createInvoice(createInvoiceArgs)
+  return ret
+}
+
+async function payInvoice({
+  invoice,
+}) {
+  const payInvoiceArgs = { invoice }
+  checkObjectArgs(payInvoiceArgs, ["invoice"])
+  const ret = await rgbClient.lightning.payInvoice(payInvoiceArgs)
+  return ret
+}
+
+async function decodeLnInvoice({
+  invoice,
+}) {
+  const decodeInvoiceArgs = { invoice }
+  checkObjectArgs(decodeInvoiceArgs, ["invoice"])
+  const ret = await rgbClient.lightning.decodeLnInvoice(decodeInvoiceArgs)
+  return ret
+}
 
 module.exports = {
+  connectPeer,
   listChannels,
+  openChannel,
+  closeChannel,
+  listPeers,
+  disconnectPeer,
+  createInvoice,
+  payInvoice,
+  decodeLnInvoice,
 }

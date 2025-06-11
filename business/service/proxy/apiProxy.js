@@ -15,7 +15,7 @@ const { setProfile } = require("@nostr/nostrPool.js")
 const { nip19, getPublicKey, generatePrivateKey } = require("nostr-tools")
 const { getTerminalStatus } = require("../litdService.js")
 // const { registerNode, nstInitWallet } = require("../lndService.js")
-const { getRGBStatus } = require("../rgbService.js")
+const { getRGBStatus } = require("../rgb")
 
 const { LINK_NOSTR_RELAY_URI } = config
 

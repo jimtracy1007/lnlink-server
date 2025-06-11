@@ -511,6 +511,13 @@ const listAssets = withChecks(
   },
 )
 
+const decodeAssetPayReq = withChecks(async (args) => {
+  const tapChannelService = getTapchannelService()
+  const { invoice } = args
+  const retDecodeAssetPayReq = await tapChannelService.decodeAssetPayReq({ invoice })
+  return retDecodeAssetPayReq
+})
+
 module.exports = {
   bakeTaprootMacaroon,
   newTprAddr,
@@ -526,4 +533,5 @@ module.exports = {
   queryRateTick,
   getAssetDecimal,
   getAssetName,
+  decodeAssetPayReq,
 }

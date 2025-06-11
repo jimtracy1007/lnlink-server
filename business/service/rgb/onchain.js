@@ -1,38 +1,8 @@
+const { checkObjectArgs } = require("@business/common")
 const { getConfig } = require("@business/common/getConfig.js")
 const rgbClient = require("./client")
 
 const config = getConfig()
-async function sendAsset({
-  asset_id,
-  amount,
-  recipient_id,
-  donation = false,
-  fee_rate = 5,
-  min_confirmations = 1,
-  transport_endpoints = [config.RGB_PROXY_ENDPOINT],
-  skip_sync = false,
-}) {
-  if (!asset_id) {
-    throw new Error("asset_id is required")
-  }
-  if (!amount) {
-    throw new Error("amount is required")
-  }
-  if (!recipient_id) {
-    throw new Error("recipient_id is required")
-  }
-  const ret = await rgbClient.rgb.sendAsset({
-    asset_id,
-    amount,
-    recipient_id,
-    donation,
-    fee_rate,
-    min_confirmations,
-    transport_endpoints,
-    skip_sync,
-  })
-  return ret
-}
 
 async function sendBTC({
   address,
@@ -72,10 +42,65 @@ async function getBTCBalance() {
   })
   return ret
 }
+// rgb
+async function createRgbInvoice({
+  asset_id,
+  duration_seconds = 60 * 60,
+  min_confirmations = 1,
+}) {
+  const ret = await rgbClient.rgb.createRgbInvoice({
+    asset_id,
+    duration_seconds,
+    min_confirmations,
+  })
+  return ret
+}
+
+async function payRgbInvoice({
+  invoice,
+  fee_rate = 5,
+  skip_sync = false,
+  transport_endpoints = [config.RGB_PROXY_ENDPOINT],
+}) {
+  checkObjectArgs(invoice, ["invoice"])
+  const ret = await rgbClient.rgb.payRgbInvoice({
+    invoice,
+    fee_rate,
+    skip_sync,
+    transport_endpoints,
+  })
+  return ret
+}
+
+async function decodeRgbInvoice({
+  invoice,
+}) {
+  checkObjectArgs(invoice, ["invoice"])
+  const ret = await rgbClient.rgb.decodeRgbInvoice({ invoice })
+  return ret
+}
+
+async function refreshTransfers({ skip_sync = false }) {
+  const ret = await rgbClient.rgb.refreshTransfers({ skip_sync })
+  return ret
+}
+
+async function getAssetBalance({ asset_id }) {
+  const getAssetBalanceArgs = {
+    asset_id,
+  }
+  checkObjectArgs(getAssetBalanceArgs, ["asset_id"])
+  const ret = await rgbClient.rgb.getAssetBalance(getAssetBalanceArgs)
+  return ret
+}
 
 module.exports = {
-  sendAsset,
+  payRgbInvoice,
   newAddress,
   sendBTC,
   getBTCBalance,
+  createRgbInvoice,
+  decodeRgbInvoice,
+  refreshTransfers,
+  getAssetBalance,
 }

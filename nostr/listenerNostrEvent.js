@@ -11,6 +11,7 @@ const {
 
 const lndProxy = require("../business/service/proxy/lndProxy.js")
 const nwcProxy = require("../business/service/proxy/nwcProxy.js")
+const rgbProxy = require("../business/service/proxy/rgbProxy.js")
 const { executeWithRetry } = require("../business/utils/executeWithRetry.js")
 const {
   sleep,
@@ -45,13 +46,12 @@ const { LINK_LNFI_NODE_SITE_URL } = config
 async function parseAndExecute(message, subFrom, eventId) {
   try {
     const lndProxies = lndProxy()
+    const rgbProxies = rgbProxy()
     const readOnlyAccount = getPublicKey(getReadOnlyAccountSk())
-
     const lnlinkUser = await getLnlinkUser({
       pubkey: subFrom,
       include_expired: true,
     })
-
     let obj
     try {
       obj = JSON.parse(message)
@@ -73,19 +73,24 @@ async function parseAndExecute(message, subFrom, eventId) {
       })
     }
 
-    const { method, params } = obj
+    const { method, params, node_type = "lnd" } = obj
 
     const callParams = { ...params, event_id: eventId, lnlinkUser }
 
-    if (!lndProxies[method]) {
-      return JSON.stringify({
-        code: 404,
-        data: null,
-        msg: `Method '${method}' not supported`,
-      })
+    let proxy = null
+    if (node_type === "lnd") {
+      if (!lndProxies[method]) {
+        return JSON.stringify({
+          code: 404,
+          data: null,
+          msg: `Method '${method}' not supported`,
+        })
+      }
+      proxy = await lndProxies[method]()
     }
-
-    const proxy = await lndProxies[method]()
+    else if (node_type === "rgb") {
+      proxy = await rgbProxies[method]()
+    }
     if (subFrom === readOnlyAccount && !proxy.readonly) {
       return JSON.stringify({
         code: 403,
