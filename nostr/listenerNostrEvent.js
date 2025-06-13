@@ -1,23 +1,23 @@
-const dayjs = require("dayjs")
-const { nip19, nip04, getPublicKey } = require("nostr-tools")
-const { getLNDConfigJson } = require("../business/common/index.js")
+const { getLNDConfigJson } = require("@business/common/index.js")
 const {
   getNWCList,
   insertEvent,
   getUnReplayEvents,
   updateEvent,
   getLnlinkUser,
-} = require("../business/service/dbService.js")
+} = require("@business/service/dbService.js")
+const lndProxy = require("@business/service/proxy/lndProxy.js")
+const nwcProxy = require("@business/service/proxy/nwcProxy.js")
 
-const lndProxy = require("../business/service/proxy/lndProxy.js")
-const nwcProxy = require("../business/service/proxy/nwcProxy.js")
-const rgbProxy = require("../business/service/proxy/rgbProxy.js")
-const { executeWithRetry } = require("../business/utils/executeWithRetry.js")
+const rgbProxy = require("@business/service/proxy/rgbProxy.js")
+const { executeWithRetry } = require("@business/utils/executeWithRetry.js")
 const {
   sleep,
-} = require("../business/utils/index.js")
-const { getFlashAccountRegiter } = require("../business/utils/lnlink.js")
-const Logger = require("../business/utils/log4js.js")
+} = require("@business/utils/index.js")
+const { getFlashAccountRegiter } = require("@business/utils/lnlink.js")
+const Logger = require("@business/utils/log4js.js")
+const dayjs = require("dayjs")
+const { nip19, nip04, getPublicKey } = require("nostr-tools")
 const {
   NWC_PERMISSIONS,
   EVENT_HANDLE_STATUS,
@@ -37,9 +37,9 @@ const { getConfig } = require("@business/common/getConfig.js")
 
 const config = getConfig()
 
-const { verifyMessage } = require("ethers")
+const { getReadOnlyAccountSk } = require("@business/service/lndService.js")
 
-const { getReadOnlyAccountSk } = require("../business/service/lndService.js")
+const { verifyMessage } = require("ethers")
 
 const { LINK_LNFI_NODE_SITE_URL } = config
 
@@ -204,6 +204,7 @@ async function preCallAuth(methodName, code, subFrom, social_args_id) {
 
   return { ret, authValid, lnlinkUser }
 }
+
 async function parseEvent(event, sk) {
   try {
     const content = event.content

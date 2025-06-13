@@ -7,6 +7,7 @@ const {
   listPeers,
   openChannel,
   payInvoice,
+  listChannels,
 } = require("./lightning")
 const {
   getRGBStatus,
@@ -56,4 +57,5 @@ module.exports = {
   getBTCBalance,
   newAddress,
   sendBTC,
+  listChannels
 }

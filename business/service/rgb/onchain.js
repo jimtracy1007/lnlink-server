@@ -22,7 +22,7 @@ async function sendBTC({
   if (fee_rate <= 0) {
     throw new Error("fee_rate must be greater than 0")
   }
-  const ret = await rgbClient.onchain.sendBTC({
+  const ret = await rgbClient.onchain.sendBtc({
     address,
     amount,
     fee_rate,

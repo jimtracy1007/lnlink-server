@@ -10,7 +10,6 @@ const {
   getBTCBalance,
   getCombinedNodeInfo,
   getNodeState,
-  initWallet,
   listChannels,
   listPeers,
   newAddress,
@@ -79,7 +78,7 @@ function rgbProxy() {
     },
     initWallet: async () => {
       return {
-        method: initWallet,
+        method: unlockNode,
         argNames: ["password"],
         readonly: false,
       }

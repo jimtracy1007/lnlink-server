@@ -4,8 +4,9 @@ const path = require("node:path")
 const { getConfig } = require("@business/common/getConfig.js")
 
 const config = getConfig()
-const { retryUntilSuccess } = require("@business/utils/executeWithRetry.js")
+const { getNodeState: getRGBNodeState } = require("@business/service/rgb")
 
+const { retryUntilSuccess } = require("@business/utils/executeWithRetry.js")
 const { isLocalENV } = require("@constants/index")
 const {
   WALLET_STATE_CODE,
@@ -167,6 +168,7 @@ async function getNSTChannelList() {
 async function getNSTNodeInfo() {
   const lndconfig = getLNDConfigJson()
   const combineInfo = await combineNodeInfoAsync()
+
   const terminalStatus = await getTerminalStatus()
   const rgbStatus = await getRGBStatus()
   const linkStatusObj = {}
@@ -178,7 +180,8 @@ async function getNSTNodeInfo() {
   })
   const version = packageJSON.version
   const taprootAssetsEnabled = await checkTprEnabled().catch(() => false)
-
+  const retRgbState = await getRGBNodeState()
+  const rgbState = retRgbState.state
   const taproot_asset_list = taprootAssetsEnabled
     ? await listTprAssets().catch((e) => {
       console.error("listTprAssets", e.message)
@@ -191,7 +194,7 @@ async function getNSTNodeInfo() {
     block_height: combineInfo?.block_height || 0,
     synced_to_chain: combineInfo?.synced_to_chain || false,
     name: lndconfig?.username,
-    status: { state: combineInfo?.state, ...linkStatusObj, registe: lndconfig.registe, isWalletInitialized: lndconfig.isWalletInitialized },
+    status: { state: combineInfo?.state, rgb_state: rgbState, ...linkStatusObj, registe: lndconfig.registe, is_wallet_initialized: lndconfig.isWalletInitialized },
     owner: lndconfig?.owner,
     node_addr: lndconfig.nodeAddr,
     balance: combineInfo?.balance,
