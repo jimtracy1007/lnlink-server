@@ -1,20 +1,33 @@
 const crypto = require("node:crypto")
 const { checkObjectArgs } = require("@business/common")
+const { getCombinedNodeInfo } = require("./node")
 const rgbClient = require("./client")
-
+const MIN_CAPACITY_SAT = 30 * 10000
+const DEFAULT_PUSH_MSAT = 15 * 10000 * 1000
 async function listPeers() {
   const ret = await rgbClient.lightning.listPeers()
   return ret
 }
 
 async function connectPeer({
-  peer_pubkey_and_opt_addr,
+  pubkey,
+  host,
+  withinfo = false,
 }) {
   const connectPeerArgs = {
-    peer_pubkey_and_opt_addr,
+    pubkey,
+    host,
   }
-  checkObjectArgs(connectPeerArgs, ["peer_pubkey_and_opt_addr"])
-  const ret = await rgbClient.lightning.connectPeer(connectPeerArgs)
+  checkObjectArgs(connectPeerArgs, ["pubkey", "host"])
+
+  const peer_pubkey_and_addr = `${pubkey}@${host}`
+  const ret = await rgbClient.lightning.connectPeer({
+    peer_pubkey_and_addr,
+  })
+  if (withinfo) {
+    const nodeInfo = await getCombinedNodeInfo()
+    ret.node_info = nodeInfo
+  }
   return ret
 }
 
@@ -35,18 +48,22 @@ async function listChannels() {
 }
 
 async function openChannel({
-  peer_pubkey_and_opt_addr,
-  capacity_sat = 30 * 10000,
-  push_msat = 15 * 10000 * 1000,
+  pubkey,
+  host,
+  capacity_sat = MIN_CAPACITY_SAT,
+  push_msat = DEFAULT_PUSH_MSAT,
   asset_amount,
   asset_id,
   isPublic = true,
   with_anchors = true,
-  fee_base_msat = 0,
+  fee_base_msat = 1000,
   fee_proportional_millionths = 0,
+  withinfo = false,
 }) {
+ 
   const openChannelArgs = {
-    peer_pubkey_and_opt_addr,
+    pubkey,
+    host,
     capacity_sat,
     push_msat,
     asset_amount,
@@ -57,11 +74,21 @@ async function openChannel({
     fee_proportional_millionths,
   }
 
-  checkObjectArgs(openChannelArgs, ["peer_pubkey_and_opt_addr", "capacity_sat"])
+  checkObjectArgs(openChannelArgs, ["pubkey", "host", "capacity_sat"])
+
+  if(capacity_sat<MIN_CAPACITY_SAT){
+    throw new Error(`capacity_sat must be greater than ${MIN_CAPACITY_SAT}`)
+  }
+  
+  openChannelArgs.peer_pubkey_and_opt_addr = `${pubkey}@${host}`
   const randomBytes = crypto.randomBytes(32)
   const temporary_channel_id = openChannelArgs.temporary_channel_id || randomBytes.toString("hex")
   openChannelArgs.temporary_channel_id = temporary_channel_id
   const ret = await rgbClient.lightning.openChannel(openChannelArgs)
+  if (withinfo) {
+    const nodeInfo = await getCombinedNodeInfo()
+    ret.node_info = nodeInfo
+  }
   return ret
 }
 

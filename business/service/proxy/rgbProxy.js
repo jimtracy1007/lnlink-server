@@ -21,6 +21,8 @@ const {
   startRGB,
   stopRGB,
   unlockNode,
+  createUtxos,
+  listUnspents,
 } = require("../rgb")
 
 function rgbProxy() {
@@ -104,8 +106,22 @@ function rgbProxy() {
         readonly: false,
       }
     },
+    createUtxos: async () => {
+      return {
+        method: createUtxos,
+        argNames: ["up_to", "num", "size", "fee_rate"],
+        readonly: false,
+      }
+    },
+    listUnspents: async () => {
+      return {
+        method: listUnspents,
+        argNames: [],
+        readonly: true,
+      }
+    },
     // ---assets & channels
-    newRgbInvoice: async () => {
+    createRgbInvoice: async () => {
       return {
         method: createRgbInvoice,
         argNames: ["asset_id"],
@@ -130,7 +146,7 @@ function rgbProxy() {
     connectPeer: async () => {
       return {
         method: connectPeer,
-        argNames: ["peer_pubkey_and_opt_addr"],
+        argNames: ["pubkey", "host"],
         readonly: false,
       }
     },
@@ -158,7 +174,7 @@ function rgbProxy() {
     openChannel: async () => {
       return {
         method: openChannel,
-        argNames: ["peer_pubkey_and_opt_addr"],
+        argNames: ["pubkey","host","fee_base_msat","capacity_sat"],
         readonly: false,
       }
     },

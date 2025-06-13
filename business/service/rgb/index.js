@@ -30,6 +30,8 @@ const {
   payRgbInvoice,
   refreshTransfers,
   sendBTC,
+  createUtxos,
+  listUnspents,
 } = require("./onchain")
 
 module.exports = {
@@ -57,5 +59,7 @@ module.exports = {
   getBTCBalance,
   newAddress,
   sendBTC,
-  listChannels
+  listChannels,
+  createUtxos,
+  listUnspents, 
 }

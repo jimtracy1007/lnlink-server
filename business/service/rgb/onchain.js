@@ -75,7 +75,8 @@ async function payRgbInvoice({
 async function decodeRgbInvoice({
   invoice,
 }) {
-  checkObjectArgs(invoice, ["invoice"])
+  
+  checkObjectArgs({invoice}, ["invoice"])
   const ret = await rgbClient.rgb.decodeRgbInvoice({ invoice })
   return ret
 }
@@ -93,6 +94,41 @@ async function getAssetBalance({ asset_id }) {
   const ret = await rgbClient.rgb.getAssetBalance(getAssetBalanceArgs)
   return ret
 }
+/* 
+"up_to": true,
+    "num": 100,
+    "size": 300000,
+    "fee_rate": 5,
+    "skip_sync": false
+*/
+async function createUtxos({
+  up_to=true,
+  num,
+  size,
+  fee_rate=5,
+  skip_sync=false,
+}) {
+  const createUtxosArgs = {
+    up_to,
+    num,
+    size,
+    fee_rate,
+    skip_sync,
+  }
+  checkObjectArgs(createUtxosArgs, ["up_to", "num", "size", "fee_rate", "skip_sync"])
+  const ret = await rgbClient.onchain.createUtxos(createUtxosArgs)
+  return ret
+}
+
+async function listUnspents({
+  skip_sync=false,
+}) {
+  const listUnspentsArgs = {
+    skip_sync,
+  }
+  const ret = await rgbClient.onchain.listUnspents(listUnspentsArgs)
+  return ret
+}
 
 module.exports = {
   payRgbInvoice,
@@ -103,4 +139,6 @@ module.exports = {
   decodeRgbInvoice,
   refreshTransfers,
   getAssetBalance,
+  createUtxos,
+  listUnspents,
 }

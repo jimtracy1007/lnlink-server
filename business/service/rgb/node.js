@@ -111,12 +111,17 @@ async function getCombinedNodeInfo() {
 
   let rgbAssetsList = [];
   if (rgbAssetsListResult.status === "fulfilled") {
-    rgbAssetsList = rgbAssetsListResult.value?.nft_assets ?? [];
+
+    rgbAssetsList = rgbAssetsListResult.value?.nia ?? [];
   } else {
     logger.warn(
       `getCombinedNodeInfo - listAssets err--->${rgbAssetsListResult.reason}`
     );
   }
+  // call refreshTransfers async
+  rgbClient.rgb.refreshTransfers({ skip_sync: false }).catch((e) => {
+    logger.warn(`getCombinedNodeInfo - refreshTransfers err--->${e.message}`);
+  });
 
   const data = {
     pubkey: nodeInfo?.pubkey ?? null,
