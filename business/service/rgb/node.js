@@ -26,7 +26,7 @@ async function getNodeState() {
       status.state = 3;
       break;
     case "Running":
-      status.state = 2;
+      status.state = 4;
       break;
     default:
       status.state = 0;
