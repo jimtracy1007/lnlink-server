@@ -61,5 +61,5 @@ module.exports = {
   sendBTC,
   listChannels,
   createUtxos,
-  listUnspents, 
+  listUnspents,
 }

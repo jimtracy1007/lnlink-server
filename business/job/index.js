@@ -7,10 +7,17 @@ const linkEvent = require("../utils/linkEvent")
 const Logger = require("../utils/log4js.js")
 const addFederationJob = require("./addFederationServer")
 const connectPeer = require("./connectPeer")
-const JobManager = require("./jobManager")
 const checkInvoice = require("./lnd/checkInvoice")
-const { listenerBakeTaprootEvent, listenerBakeLoopEvent, listenerStartLitdEvent, listenerListenNostrEvent, listenerInitAccountEvent } = require("./lnd/customEvent")
+const {
+  listenerBakeTaprootEvent,
+  listenerBakeLoopEvent,
+  listenerStartLitdEvent,
+  listenerListenNostrEvent,
+  listenerInitAccountEvent,
+} = require("./lnd/customEvent")
 const invoiceChange = require("./lnd/invoiceChange")
+const LndJobManager = require("./lndJobManager")
+const { listenerRgbStartEvent } = require("./rgb/customEvent")
 
 const logger = new Logger("job")
 const REST_RETRY_TIME = 3000
@@ -21,7 +28,6 @@ let currentJobManager = null
 
 // Task Configuration
 const TASK_CONFIG = {
-
   connectPeer: {
     name: "cron_connect_peer",
     schedule: "*/3 * * * *",
@@ -50,7 +56,6 @@ const TASK_CONFIG = {
 
 // State Machine Configuration
 const STATE_MACHINE = {
-
   [WALLET_STATE_CODE.SERVER_ACTIVE]: (jobManager) => {
     // Then add server active specific tasks
     jobManager.addCronTask(
@@ -84,7 +89,10 @@ function cleanupAllResources() {
 
 // Error handling function
 async function handleJobError(jobManager, error, retryCount) {
-  console.error(`Job error occurred (attempt ${retryCount + 1}/${MAX_RETRIES}):`, error)
+  console.error(
+    `Job error occurred (attempt ${retryCount + 1}/${MAX_RETRIES}):`,
+    error,
+  )
 
   // Cleanup all tasks and subscriptions
   cleanupAllResources()
@@ -108,7 +116,7 @@ async function onStartJobs() {
   try {
     const { walletStateService } = await getWalletService()
     const initJobs = async () => {
-      const jobManager = new JobManager({ walletStateService })
+      const jobManager = new LndJobManager({ walletStateService })
 
       // Start state monitoring
       jobManager.startStateMonitoring()
@@ -152,14 +160,25 @@ async function onStartJobs() {
             // Handle result if it's a Promise
             if (result && typeof result.then === "function") {
               const resolvedResult = await result
-              logger.info(resolvedResult ? `Task ${config.name} completed successfully: ${resolvedResult}` : `Task ${config.name} completed successfully`)
+              logger.info(
+                resolvedResult
+                  ? `Task ${config.name} completed successfully: ${resolvedResult}`
+                  : `Task ${config.name} completed successfully`,
+              )
             }
             else {
-              logger.info(result ? `Task ${config.name} completed successfully: ${result}` : `Task ${config.name} completed successfully`)
+              logger.info(
+                result
+                  ? `Task ${config.name} completed successfully: ${result}`
+                  : `Task ${config.name} completed successfully`,
+              )
             }
           }
           catch (err) {
-            logger.error(`Error handling success result for task ${config.name}:`, err)
+            logger.error(
+              `Error handling success result for task ${config.name}:`,
+              err,
+            )
           }
         })
 
@@ -195,11 +214,14 @@ async function onStartJobs() {
   }
 }
 
-async function startJobs() {
+async function startLndJobs() {
   try {
     const terminalStatus = await getTerminalStatus()
 
-    if (terminalStatus.find(item => item.service_name === "litd")?.status === "Running") {
+    if (
+      terminalStatus.find(item => item.service_name === "litd")?.status
+      === "Running"
+    ) {
       logger.info("Starting litd service...")
 
       cleanupAllResources()
@@ -213,7 +235,7 @@ async function startJobs() {
   }
   catch (error) {
     logger.error("Failed to start jobs:", error)
-    setTimeout(() => startJobs(), 5 * 1000)
+    setTimeout(() => startLndJobs(), 5 * 1000)
   }
 }
 
@@ -222,10 +244,11 @@ function initJobListener() {
   listenerInitAccountEvent()
   listenerBakeTaprootEvent()
   listenerBakeLoopEvent()
-  listenerStartLitdEvent(startJobs)
+  listenerStartLitdEvent(startLndJobs)
+  listenerRgbStartEvent()
 }
 // Graceful shutdown function for external use
-startJobs.shutdown = async () => {
+startLndJobs.shutdown = async () => {
   logger.info("Shutting down jobs...")
   cleanupAllResources()
   logger.info("Jobs shutdown complete")
@@ -233,7 +256,7 @@ startJobs.shutdown = async () => {
 
 process.on("SIGINT", () => {
   logger.info("SIGINT received, shutting down jobs...")
-  startJobs.shutdown()
+  startLndJobs.shutdown()
   process.exit(0)
 })
 

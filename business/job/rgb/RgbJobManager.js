@@ -1,14 +1,10 @@
 const EventEmitter = require("node:events")
-const { WALLET_STATE_CODE } = require("@constants/index")
+const { sleep } = require("@business/utils/index")
 const cron = require("node-cron")
-const { getLightningService } = require("../common/index")
-const { sleep } = require("../utils/index")
 
-class JobManager extends EventEmitter {
-  constructor({ walletStateService }) {
+class RgbJobManager extends EventEmitter {
+  constructor() {
     super()
-    this.lightningService = null
-    this.walletStateService = walletStateService
     this.tasks = new Map()
     this.subscriptions = new Map()
     this.currentState = null
@@ -29,83 +25,6 @@ class JobManager extends EventEmitter {
       }
     }
     throw lastError
-  }
-
-  startStateMonitoring() {
-    return this.withRetry(async () => {
-      if (this.subscriptions.has("state")) {
-        this.cancelSubscription("state")
-      }
-
-      const stateSubscription = this.createSubscription(
-        "state",
-        () => this.walletStateService.subscribeState(),
-      )
-
-      stateSubscription
-        .on("data", async (state) => {
-          await this.handleStateChange(state)
-        })
-        .on("error", (err) => {
-          this.handleStateError(err)
-        })
-
-      return stateSubscription
-    })
-  }
-
-  async handleStateChange(state) {
-    this.currentState = state.state
-    if (state.state >= WALLET_STATE_CODE.RPC_ACTIVE) {
-      if (!this.lightningService) {
-        this.lightningService = await getLightningService()
-      }
-    }
-    this.emit("state_changed", state)
-    if (state.state === WALLET_STATE_CODE.SERVER_ACTIVE) {
-      this.startInvoiceSubscription()
-    }
-    else {
-      this.stopInvoiceSubscription()
-    }
-  }
-
-  handleStateError(err) {
-    this.emit("state_error", err)
-  }
-
-  startInvoiceSubscription() {
-    if (this.subscriptions.has("invoice")) {
-      this.cancelSubscription("invoice")
-    }
-
-    if (this.currentState !== WALLET_STATE_CODE.SERVER_ACTIVE) {
-      return
-    }
-
-    const invoiceRequest = {}
-
-    const invoiceSubscription = this.createSubscription(
-      "invoice",
-      () => this.lightningService.subscribeInvoices(invoiceRequest),
-    )
-
-    invoiceSubscription
-      .on("data", (invoice) => {
-        this.emit("invoice_update", invoice)
-      })
-      .on("error", (err) => {
-        this.emit("invoice_error", err)
-      })
-
-    return invoiceSubscription
-  }
-
-  stopInvoiceSubscription() {
-    if (this.subscriptions.has("invoice")) {
-      this.cancelSubscription("invoice")
-      this.emit("invoice_stopped")
-    }
   }
 
   createSubscription(name, subscribeFn) {
@@ -280,4 +199,4 @@ class JobManager extends EventEmitter {
   }
 }
 
-module.exports = JobManager
+module.exports = RgbJobManager

@@ -1,17 +1,20 @@
 const crypto = require("node:crypto")
 const { checkObjectArgs } = require("@business/common")
-const { getCombinedNodeInfo } = require("./node")
+const { getConfig } = require("@business/common/getConfig")
 const rgbClient = require("./client")
+const { getCombinedNodeInfo } = require("./node")
+const config = getConfig()
 const MIN_CAPACITY_SAT = 30 * 10000
 const DEFAULT_PUSH_MSAT = 15 * 10000 * 1000
+
 async function listPeers() {
   const ret = await rgbClient.lightning.listPeers()
   return ret
 }
 
 async function connectPeer({
-  pubkey,
-  host,
+  pubkey = config.RGB_REMOTE_NODE_PUBKEY,
+  host = config.RGB_REMOTE_NODE_HOST,
   withinfo = false,
 }) {
   const connectPeerArgs = {
@@ -49,16 +52,16 @@ async function listChannels() {
 async function isConnectPeer({
   pubkey,
 }) {
-  const {peers = []} = await listPeers()
-  const peer = peers.find((peer) => peer.pubkey === pubkey)
+  const { peers = [] } = await listPeers()
+  const peer = peers.find(peer => peer.pubkey === pubkey)
   return {
     is_connected: !!peer,
     peer,
   }
 }
 async function openChannel({
-  pubkey,
-  host,
+  pubkey = config.RGB_REMOTE_NODE_PUBKEY,
+  host = config.RGB_REMOTE_NODE_HOST,
   capacity_sat = MIN_CAPACITY_SAT,
   push_msat = DEFAULT_PUSH_MSAT,
   asset_amount,
@@ -69,7 +72,6 @@ async function openChannel({
   fee_proportional_millionths = 0,
   withinfo = false,
 }) {
-  
   const openChannelArgs = {
     pubkey,
     host,
@@ -82,19 +84,19 @@ async function openChannel({
     fee_base_msat,
     fee_proportional_millionths,
   }
-  const {is_connected, peer} = await isConnectPeer({
+  const { is_connected, peer } = await isConnectPeer({
     pubkey,
   })
-  if(!is_connected){
+  if (!is_connected) {
     throw new Error(`peer ${pubkey} is not connected`)
   }
   openChannelArgs.host = peer.host
   checkObjectArgs(openChannelArgs, ["pubkey", "host", "capacity_sat"])
 
-  if(capacity_sat<MIN_CAPACITY_SAT){
+  if (capacity_sat < MIN_CAPACITY_SAT) {
     throw new Error(`capacity_sat must be greater than ${MIN_CAPACITY_SAT}`)
   }
-  
+
   openChannelArgs.peer_pubkey_and_opt_addr = `${pubkey}@${host}`
   const randomBytes = crypto.randomBytes(32)
   const temporary_channel_id = openChannelArgs.temporary_channel_id || randomBytes.toString("hex")
@@ -138,16 +140,16 @@ async function createInvoice({
     memo,
     preimage,
   }
-  if(!memo){
+  if (!memo) {
     delete createInvoiceArgs.memo
   }
-  if(!preimage){
+  if (!preimage) {
     delete createInvoiceArgs.preimage
   }
-  if(!asset_id){
+  if (!asset_id) {
     delete createInvoiceArgs.asset_id
   }
-  if(!asset_amount){
+  if (!asset_amount) {
     delete createInvoiceArgs.asset_amount
   }
 
@@ -183,4 +185,5 @@ module.exports = {
   createInvoice,
   payInvoice,
   decodeLnInvoice,
+  isConnectPeer,
 }

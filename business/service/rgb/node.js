@@ -1,41 +1,41 @@
-const { getConfig } = require("@business/common/getConfig.js");
+const { getConfig } = require("@business/common/getConfig.js")
 const {
   getLNDConfigJson,
   getReadOnlyAccountSk,
   decryptNostrString,
-} = require("@business/common/index");
-const Logger = require("@business/utils/log4js.js");
-const packageJSON = require("@package.json");
-const rgbClient = require("./client");
+} = require("@business/common/index")
+const Logger = require("@business/utils/log4js.js")
+const packageJSON = require("@package.json")
+const rgbClient = require("./client")
 
-const logger = new Logger("rgb");
-const { getRGBStatus } = require("./manager");
+const logger = new Logger("rgb")
+const { getRGBStatus } = require("./manager")
 
-const config = getConfig();
+const config = getConfig()
 async function getNodeState() {
-  const stateResult = await rgbClient.node.getNodeState();
-  const status = {};
+  const stateResult = await rgbClient.node.getNodeState()
+  const status = {}
   switch (stateResult) {
     case "None":
-      status.state = 0;
-      break;
+      status.state = 0
+      break
     case "Locked":
-      status.state = 1;
-      break;
+      status.state = 1
+      break
     case "Changing":
-      status.state = 3;
-      break;
+      status.state = 3
+      break
     case "Running":
-      status.state = 4;
-      break;
+      status.state = 4
+      break
     default:
-      status.state = 0;
+      status.state = 0
   }
 
-  return status;
+  return status
 }
 async function getCombinedNodeInfo() {
-  const lndconfig = getLNDConfigJson();
+  const lndconfig = getLNDConfigJson()
 
   const [
     nodeInfoResult,
@@ -57,71 +57,75 @@ async function getCombinedNodeInfo() {
     rgbClient.rgb.listAssets({
       filter_asset_schemas: [],
     }),
-  ]);
+  ])
 
-  const readOnlyAccountSk = getReadOnlyAccountSk();
+  const readOnlyAccountSk = getReadOnlyAccountSk()
 
-  const status = {};
+  const status = {}
 
   if (stateResult.status === "fulfilled") {
-    status.state = stateResult.value?.state ?? null;
-  } else {
-    //logger.error(`getCombinedNodeInfo - getNodeState err--->${stateResult.reason}`)
-    status.state = null;
+    status.state = stateResult.value?.state ?? null
+  }
+  else {
+    // logger.error(`getCombinedNodeInfo - getNodeState err--->${stateResult.reason}`)
+    status.state = null
   }
 
   if (retRgbStatusResult.status === "fulfilled") {
     retRgbStatusResult.value.forEach((item) => {
-      status[item.service_name] = item.status;
-    });
+      status[item.service_name] = item.status
+    })
   }
 
-  let nodeInfo = null;
+  let nodeInfo = null
   if (nodeInfoResult.status === "fulfilled") {
-    nodeInfo = nodeInfoResult.value;
+    nodeInfo = nodeInfoResult.value
   }
 
   let balance = {
     colored: { settled: 0, spendable: 0, future: 0 },
     vanilla: { settled: 0, spendable: 0, future: 0 },
-  };
+  }
   if (balanceResult.status === "fulfilled") {
-    balance = balanceResult.value;
-  } else {
+    balance = balanceResult.value
+  }
+  else {
     logger.warn(
-      `getCombinedNodeInfo - getBtcBalance err--->${balanceResult.reason}`
-    );
+      `getCombinedNodeInfo - getBtcBalance err--->${balanceResult.reason}`,
+    )
   }
 
-  let peers = [];
+  let peers = []
   if (peersResult.status === "fulfilled") {
-    peers = peersResult.value?.peers ?? [];
-  } else {
-    logger.warn(`getCombinedNodeInfo - listPeers err--->${peersResult.reason}`);
+    peers = peersResult.value?.peers ?? []
+  }
+  else {
+    logger.warn(`getCombinedNodeInfo - listPeers err--->${peersResult.reason}`)
   }
 
-  let channelList = [];
+  let channelList = []
   if (channelListResult.status === "fulfilled") {
-    channelList = channelListResult.value?.channels ?? [];
-  } else {
+    channelList = channelListResult.value?.channels ?? []
+  }
+  else {
     logger.warn(
-      `getCombinedNodeInfo - listChannels err--->${channelListResult.reason}`
-    );
+      `getCombinedNodeInfo - listChannels err--->${channelListResult.reason}`,
+    )
   }
 
-  let rgbAssetsList = [];
+  let rgbAssetsList = []
   if (rgbAssetsListResult.status === "fulfilled") {
-
-    rgbAssetsList = rgbAssetsListResult.value?.nia ?? [];
-  } else {
+    rgbAssetsList = rgbAssetsListResult.value?.nia ?? []
+  }
+  else {
     logger.warn(
-      `getCombinedNodeInfo - listAssets err--->${rgbAssetsListResult.reason}`
-    );
+      `getCombinedNodeInfo - listAssets err--->${rgbAssetsListResult.reason}`,
+    )
   }
   // call refreshTransfers async
   rgbClient.rgb.refreshTransfers({ skip_sync: false }).catch((e) => {
-    logger.warn(`getCombinedNodeInfo - refreshTransfers err--->${e.message}`);
-  });
+    logger.warn(`getCombinedNodeInfo - refreshTransfers err--->${e.message}`)
+  })
 
   const data = {
     pubkey: nodeInfo?.pubkey ?? null,
@@ -136,30 +140,30 @@ async function getCombinedNodeInfo() {
     version: packageJSON.version,
     rgb_assets_list: rgbAssetsList,
     read_only_account_sk: readOnlyAccountSk,
-  };
+  }
 
-  return data;
+  return data
 }
 
 async function genSeed({ password }) {
   if (!password) {
-    throw new Error("password is required");
+    throw new Error("password is required")
   }
-  const decodeWalletPassword = await decryptNostrString(password);
+  const decodeWalletPassword = await decryptNostrString(password)
   const ret = await rgbClient.node.initNode({
     password: decodeWalletPassword,
-  });
-  return ret;
+  })
+  return ret
 }
 async function unlockNode({ password }) {
   if (!password) {
-    throw new Error("password is required");
+    throw new Error("password is required")
   }
-  const decodeWalletPassword = await decryptNostrString(password);
-  const lndConfig = getLNDConfigJson();
-  const bitcoindRpcHost = config.BITCOIND_RPCHOST?.split(":")[0];
+  const decodeWalletPassword = await decryptNostrString(password)
+  const lndConfig = getLNDConfigJson()
+  const bitcoindRpcHost = config.BITCOIND_RPCHOST?.split(":")[0]
 
-  const bitcoindRpcPort = Number(config.BITCOIND_RPCHOST?.split(":")[1]);
+  const bitcoindRpcPort = Number(config.BITCOIND_RPCHOST?.split(":")[1])
 
   const unlockNodeParams = {
     bitcoind_rpc_username: config.BITCOIND_RPCUSER,
@@ -171,10 +175,10 @@ async function unlockNode({ password }) {
     password: decodeWalletPassword,
     announce_addresses: ["0.0.0.0:9735"],
     announce_alias: `rgb-${lndConfig.username}-lightning`,
-  };
+  }
 
-  const ret = await rgbClient.node.unlockNode(unlockNodeParams);
-  return ret || true;
+  const ret = await rgbClient.node.unlockNode(unlockNodeParams)
+  return ret || true
 }
 
 module.exports = {
@@ -182,4 +186,4 @@ module.exports = {
   getNodeState,
   genSeed,
   unlockNode,
-};
+}

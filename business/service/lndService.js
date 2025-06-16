@@ -184,9 +184,9 @@ async function getNSTNodeInfo() {
   const rgbState = retRgbState.state
   const taproot_asset_list = taprootAssetsEnabled
     ? await listTprAssets().catch((e) => {
-      console.error("listTprAssets", e.message)
-      return []
-    })
+        console.error("listTprAssets", e.message)
+        return []
+      })
     : []
   const readOnlyAccountSk = getReadOnlyAccountSk()
   const data = {

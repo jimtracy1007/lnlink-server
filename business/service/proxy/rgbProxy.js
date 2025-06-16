@@ -146,7 +146,7 @@ function rgbProxy() {
     connectPeer: async () => {
       return {
         method: connectPeer,
-        argNames: ["pubkey", "host"],
+        argNames: [],
         readonly: false,
       }
     },
@@ -174,7 +174,7 @@ function rgbProxy() {
     openChannel: async () => {
       return {
         method: openChannel,
-        argNames: ["pubkey","host","fee_base_msat","capacity_sat"],
+        argNames: ["fee_base_msat", "capacity_sat"],
         readonly: false,
       }
     },

@@ -76,6 +76,7 @@ function listenerInitAccountEvent() {
     initAccount()
   })
 }
+
 module.exports = {
   listenerBakeTaprootEvent,
   listenerBakeLoopEvent,

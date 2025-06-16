@@ -35,6 +35,8 @@ module.exports = {
   RGB_NETWORK: "regtest",
   RGB_ELECTRS_HOST: "34.84.66.29:50001",
   RGB_PROXY_ENDPOINT: "rpc://34.84.66.29:5000/json-rpc",
+  RGB_REMOTE_NODE_PUBKEY: "031eb3863cfab3a41dcc5107df4eecc4a1fb118c2a71618b33e0a073d10fb3f10b",
+  RGB_REMOTE_NODE_HOST: "34.84.66.29:9736",
 
   // Link
   LINK_GRPC_HOST: "localhost:10009",
