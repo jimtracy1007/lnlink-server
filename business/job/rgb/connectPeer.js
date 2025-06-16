@@ -1,12 +1,12 @@
 const { getConfig } = require("@business/common/getConfig.js")
 
 const config = getConfig()
-const { isConnectPeer, getNodeState } = require("@business/service/rgb")
+const { isConnectPeer, getNodeState, connectPeer } = require("@business/service/rgb")
 const Logger = require("@business/utils/log4js")
 const { WALLET_STATE_CODE } = require("@constants/index")
 
 const logger = new Logger("job")
-async function connectPeer() {
+async function callConnectPeer() {
   try {
     const { RGB_REMOTE_NODE_PUBKEY, RGB_REMOTE_NODE_HOST } = config
     if (!RGB_REMOTE_NODE_PUBKEY || !RGB_REMOTE_NODE_HOST) {
@@ -36,4 +36,4 @@ async function connectPeer() {
   }
 }
 
-module.exports = connectPeer
+module.exports = callConnectPeer
