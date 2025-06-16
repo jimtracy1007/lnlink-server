@@ -95,7 +95,7 @@ async function getCombinedNodeInfo() {
 
   let peers = [];
   if (peersResult.status === "fulfilled") {
-    peers = peersResult.value;
+    peers = peersResult.value?.peers ?? [];
   } else {
     logger.warn(`getCombinedNodeInfo - listPeers err--->${peersResult.reason}`);
   }
