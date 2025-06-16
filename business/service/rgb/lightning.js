@@ -123,6 +123,18 @@ async function createInvoice({
     memo,
     preimage,
   }
+  if(!memo){
+    delete createInvoiceArgs.memo
+  }
+  if(!preimage){
+    delete createInvoiceArgs.preimage
+  }
+  if(!asset_id){
+    delete createInvoiceArgs.asset_id
+  }
+  if(!asset_amount){
+    delete createInvoiceArgs.asset_amount
+  }
 
   const ret = await rgbClient.lightning.createInvoice(createInvoiceArgs)
   return ret

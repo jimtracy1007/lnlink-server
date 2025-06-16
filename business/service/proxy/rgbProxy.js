@@ -186,7 +186,7 @@ function rgbProxy() {
       }
     },
     // ---lightning
-    addInvoice: async () => {
+    createInvoice: async () => {
       return {
         method: createInvoice,
         argNames: [],
