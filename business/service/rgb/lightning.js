@@ -46,7 +46,16 @@ async function listChannels() {
   const ret = await rgbClient.lightning.listChannels()
   return ret
 }
-
+async function isConnectPeer({
+  pubkey,
+}) {
+  const {peers = []} = await listPeers()
+  const peer = peers.find((peer) => peer.pubkey === pubkey)
+  return {
+    is_connected: !!peer,
+    peer,
+  }
+}
 async function openChannel({
   pubkey,
   host,
@@ -60,7 +69,7 @@ async function openChannel({
   fee_proportional_millionths = 0,
   withinfo = false,
 }) {
- 
+  
   const openChannelArgs = {
     pubkey,
     host,
@@ -73,7 +82,13 @@ async function openChannel({
     fee_base_msat,
     fee_proportional_millionths,
   }
-
+  const {is_connected, peer} = await isConnectPeer({
+    pubkey,
+  })
+  if(!is_connected){
+    throw new Error(`peer ${pubkey} is not connected`)
+  }
+  openChannelArgs.host = peer.host
   checkObjectArgs(openChannelArgs, ["pubkey", "host", "capacity_sat"])
 
   if(capacity_sat<MIN_CAPACITY_SAT){
