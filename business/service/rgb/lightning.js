@@ -91,7 +91,7 @@ async function openChannel({
     throw new Error(`peer ${pubkey} is not connected`)
   }
   openChannelArgs.host = peer.host
-  checkObjectArgs(openChannelArgs, ["pubkey", "host", "capacity_sat"])
+  checkObjectArgs(openChannelArgs, ["capacity_sat"])
 
   if (capacity_sat < MIN_CAPACITY_SAT) {
     throw new Error(`capacity_sat must be greater than ${MIN_CAPACITY_SAT}`)

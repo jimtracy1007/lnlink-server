@@ -136,11 +136,7 @@ function startService(name, includeTor = false) {
 
 async function startRGB() {
   const startStatus = await getRGBStatus()
-  let isStartTor = false
-  if (isLocalENV) {
-    isStartTor = false
-  }
-  isStartTor = LIT_ENABLE_TOR === "true" || LIT_ENABLE_TOR === true
+  const isStartTor = LIT_ENABLE_TOR === "true" || LIT_ENABLE_TOR === true
   const rgbStatus = startStatus.find(item => item.service_name === "rgb")
   // console.log("🚀 ~ startRGB ~ rgbStatus:", rgbStatus)
   const torStatus = startStatus.find(item => item.service_name === "tor")

@@ -373,11 +373,7 @@ function stopService(name) {
   })
 }
 async function startTerminal() {
-  let isStartTor = false
-  if (isLocalENV) {
-    isStartTor = false
-  }
-  isStartTor = LIT_ENABLE_TOR === "true" || LIT_ENABLE_TOR === true
+  const isStartTor = LIT_ENABLE_TOR === "true" || LIT_ENABLE_TOR === true
 
   const startStatus = await getTerminalStatus()
 
