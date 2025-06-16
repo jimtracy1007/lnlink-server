@@ -1,8 +1,8 @@
 const { getConfig } = require("@business/common/getConfig.js")
 
 const config = getConfig()
-const { isTapdInitialized, getUniverseService } = require("../common/index")
-const Logger = require("../utils/log4js")
+const { isTapdInitialized, getUniverseService } = require("@business/common/index")
+const Logger = require("@business/utils/log4js")
 
 const logger = new Logger("job")
 

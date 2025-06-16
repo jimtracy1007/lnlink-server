@@ -5,9 +5,9 @@ const { getTerminalStatus } = require("../service/litdService")
 const linkCache = require("../utils/linkCache")
 const linkEvent = require("../utils/linkEvent")
 const Logger = require("../utils/log4js.js")
-const addFederationJob = require("./addFederationServer")
-const connectPeer = require("./connectPeer")
+const addFederationJob = require("./lnd/addFederationServer")
 const checkInvoice = require("./lnd/checkInvoice")
+const connectPeer = require("./lnd/connectPeer")
 const {
   listenerBakeTaprootEvent,
   listenerBakeLoopEvent,
@@ -16,7 +16,7 @@ const {
   listenerInitAccountEvent,
 } = require("./lnd/customEvent")
 const invoiceChange = require("./lnd/invoiceChange")
-const LndJobManager = require("./lndJobManager")
+const LitdJobManager = require("./lnd/LitdJobManager")
 const { listenerRgbStartEvent } = require("./rgb/customEvent")
 
 const logger = new Logger("job")
@@ -116,7 +116,7 @@ async function onStartJobs() {
   try {
     const { walletStateService } = await getWalletService()
     const initJobs = async () => {
-      const jobManager = new LndJobManager({ walletStateService })
+      const jobManager = new LitdJobManager({ walletStateService })
 
       // Start state monitoring
       jobManager.startStateMonitoring()

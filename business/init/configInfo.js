@@ -17,6 +17,6 @@ function logConfigInfo() {
     ...config,
     ...lndConfig,
   }
-  console.log("🚀 ~ logConfigInfo ~ config:", CONFIG)
+  console.log("logConfigInfo ~ config:", CONFIG)
 }
 module.exports = logConfigInfo

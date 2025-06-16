@@ -1,10 +1,10 @@
 const EventEmitter = require("node:events")
+const { getLightningService } = require("@business/common/index")
+const { sleep } = require("@business/utils/index")
 const { WALLET_STATE_CODE } = require("@constants/index")
 const cron = require("node-cron")
-const { getLightningService } = require("../common/index")
-const { sleep } = require("../utils/index")
 
-class LndJobManager extends EventEmitter {
+class LitdJobManager extends EventEmitter {
   constructor({ walletStateService }) {
     super()
     this.lightningService = null
@@ -280,4 +280,4 @@ class LndJobManager extends EventEmitter {
   }
 }
 
-module.exports = LndJobManager
+module.exports = LitdJobManager

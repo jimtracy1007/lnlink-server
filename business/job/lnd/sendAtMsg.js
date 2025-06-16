@@ -1,11 +1,11 @@
 const { Buffer } = require("node:buffer")
+const { getLNDConfigJson } = require("@business/common/index")
+
+const { getNSTNodeInfo } = require("@business/service/lndService")
+
+const Logger = require("@business/utils/log4js")
 const { execSendMessage } = require("@nostr/nostrPool")
-
 const { nip19 } = require("nostr-tools")
-
-const { getLNDConfigJson } = require("../common/index")
-const { getNSTNodeInfo } = require("../service/lndService")
-const Logger = require("../utils/log4js")
 
 const logger = new Logger("job")
 async function sendAtMessage() {

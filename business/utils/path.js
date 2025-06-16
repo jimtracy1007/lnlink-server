@@ -3,7 +3,6 @@ const { getConfig } = require("@business/common/getConfig.js")
 
 const config = getConfig()
 const { LIT_NETWORK, MACAROON_FILE_PATH, LND_CERT_FILE_PATH, LINK_NO_TLS, LND_CONFIG_FILE_PATH, LIT_LOCAL_BASE_PATH } = config
-console.log("🚀 ~ LIT_LOCAL_BASE_PATH:", LIT_LOCAL_BASE_PATH)
 
 function getConfigFilePath() {
   const relativeConfigPath

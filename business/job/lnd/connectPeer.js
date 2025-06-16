@@ -1,9 +1,9 @@
 const { getConfig } = require("@business/common/getConfig.js")
 
 const config = getConfig()
-const { isLndInitialized, getLightningService } = require("../common/index")
-const { isConnectPeer } = require("../service/lndService")
-const Logger = require("../utils/log4js")
+const { isLndInitialized, getLightningService } = require("@business/common/index")
+const { isConnectPeer } = require("@business/service/lndService")
+const Logger = require("@business/utils/log4js")
 
 const logger = new Logger("job")
 async function connectPeer() {
