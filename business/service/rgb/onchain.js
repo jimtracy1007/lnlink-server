@@ -58,13 +58,17 @@ async function createRgbInvoice({
 
 async function payRgbInvoice({
   invoice,
+  asset_id,
+  amount,
   fee_rate = 5,
   skip_sync = false,
   transport_endpoints = [config.RGB_PROXY_ENDPOINT],
 }) {
-  checkObjectArgs(invoice, ["invoice"])
+  checkObjectArgs({ invoice, asset_id, amount }, ["invoice", "asset_id", "amount"])
   const ret = await rgbClient.rgb.payRgbInvoice({
     invoice,
+    asset_id,
+    amount,
     fee_rate,
     skip_sync,
     transport_endpoints,
@@ -75,8 +79,7 @@ async function payRgbInvoice({
 async function decodeRgbInvoice({
   invoice,
 }) {
-  
-  checkObjectArgs({invoice}, ["invoice"])
+  checkObjectArgs({ invoice }, ["invoice"])
   const ret = await rgbClient.rgb.decodeRgbInvoice({ invoice })
   return ret
 }
@@ -94,7 +97,7 @@ async function getAssetBalance({ asset_id }) {
   const ret = await rgbClient.rgb.getAssetBalance(getAssetBalanceArgs)
   return ret
 }
-/* 
+/*
 "up_to": true,
     "num": 100,
     "size": 300000,
@@ -102,11 +105,11 @@ async function getAssetBalance({ asset_id }) {
     "skip_sync": false
 */
 async function createUtxos({
-  up_to=true,
+  up_to = true,
   num,
   size,
-  fee_rate=5,
-  skip_sync=false,
+  fee_rate = 5,
+  skip_sync = false,
 }) {
   const createUtxosArgs = {
     up_to,
@@ -121,7 +124,7 @@ async function createUtxos({
 }
 
 async function listUnspents({
-  skip_sync=false,
+  skip_sync = false,
 }) {
   const listUnspentsArgs = {
     skip_sync,

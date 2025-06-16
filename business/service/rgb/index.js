@@ -8,6 +8,7 @@ const {
   openChannel,
   payInvoice,
   listChannels,
+  isConnectPeer,
 } = require("./lightning")
 const {
   getRGBStatus,
@@ -62,4 +63,5 @@ module.exports = {
   listChannels,
   createUtxos,
   listUnspents,
+  isConnectPeer,
 }
