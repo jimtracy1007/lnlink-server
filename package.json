@@ -54,7 +54,7 @@
     "nostr-tools": "1.17.0",
     "pug": "^2.0.4",
     "request": "^2.88.2",
-    "rgb-api-sdk": "^1.0.2",
+    "rgb-api-sdk": "^1.0.3",
     "sqlite": "^5.1.1",
     "sqlite3": "5.1.6",
     "tiny-secp256k1": "^2.2.3",

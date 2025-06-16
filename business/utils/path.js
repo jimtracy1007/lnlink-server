@@ -65,6 +65,12 @@ function getConfigFilePath() {
       = LIT_LOCAL_BASE_PATH
         ? `${LIT_LOCAL_BASE_PATH}`
         : "/root/"
+
+  const rgbBackupPath
+      = LIT_LOCAL_BASE_PATH
+        ? `${LIT_LOCAL_BASE_PATH}/rgb/backup`
+        : "/root/.rgb/backup"
+
   return {
     lndConfigFilePath,
     macaroonPath,
@@ -77,6 +83,7 @@ function getConfigFilePath() {
     targetNodeBackupPath,
     basePath,
     logsPath,
+    rgbBackupPath,
   }
 }
 

@@ -4,11 +4,12 @@ const {
   getReadOnlyAccountSk,
   decryptNostrString,
 } = require("@business/common/index")
+const { checkObjectArgs } = require("@business/utils/index")
 const Logger = require("@business/utils/log4js.js")
 const packageJSON = require("@package.json")
 const rgbClient = require("./client")
-
 const logger = new Logger("rgb")
+const { getConfigFilePath } = require("@business/utils/path")
 const { getRGBStatus } = require("./manager")
 
 const config = getConfig()
@@ -180,10 +181,36 @@ async function unlockNode({ password }) {
   const ret = await rgbClient.node.unlockNode(unlockNodeParams)
   return ret || true
 }
+async function backupNode({ password }) {
+  const { rgbBackupPath } = getConfigFilePath()
+  const args = {
+    password,
+    backup_path: rgbBackupPath,
+  }
+  checkObjectArgs(args, ["password", "backup_path"])
+  const decodeWalletPassword = await decryptNostrString(password)
+  args.password = decodeWalletPassword
+  const ret = await rgbClient.node.backupNode(args)
+  return ret || true
+}
 
+async function restoreNode({ password }) {
+  const { rgbBackupPath } = getConfigFilePath()
+  const args = {
+    password,
+    backup_path: rgbBackupPath,
+  }
+  checkObjectArgs(args, ["password", "backup_path"])
+  const decodeWalletPassword = await decryptNostrString(password)
+  args.password = decodeWalletPassword
+  const ret = await rgbClient.node.restoreNode(args)
+  return ret || true
+}
 module.exports = {
   getCombinedNodeInfo,
   getNodeState,
   genSeed,
   unlockNode,
+  backupNode,
+  restoreNode,
 }

@@ -23,6 +23,8 @@ const {
   unlockNode,
   createUtxos,
   listUnspents,
+  backupNode,
+  restoreNode,
 } = require("../rgb")
 
 function rgbProxy() {
@@ -205,6 +207,20 @@ function rgbProxy() {
         method: decodeLnInvoice,
         argNames: ["invoice"],
         readonly: true,
+      }
+    },
+    backupNode: async () => {
+      return {
+        method: backupNode,
+        argNames: ["password"],
+        readonly: false,
+      }
+    },
+    restoreNode: async () => {
+      return {
+        method: restoreNode,
+        argNames: ["password"],
+        readonly: false,
       }
     },
   }

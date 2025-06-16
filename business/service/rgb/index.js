@@ -21,6 +21,8 @@ const {
   getCombinedNodeInfo,
   getNodeState,
   unlockNode,
+  backupNode,
+  restoreNode,
 } = require("./node")
 const {
   createRgbInvoice,
@@ -64,4 +66,6 @@ module.exports = {
   createUtxos,
   listUnspents,
   isConnectPeer,
+  backupNode,
+  restoreNode,
 }
