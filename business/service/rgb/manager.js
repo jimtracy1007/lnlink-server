@@ -146,7 +146,7 @@ async function startRGB() {
   }
   if (rgbStatus?.status === "Stopped") {
     console.log("starting rgb")
-    const injectArgs = isStartTor ? [`--socks5-proxy=${TOR_CONFIG.TOR_SOCKS}`] : []
+    const injectArgs = []
     services.rgb.args = await constructLitdArgs(injectArgs)
     await startService("rgb", isStartTor)
   }
