@@ -302,15 +302,15 @@ const fundChannel = withChecks(async (args) => {
   if (!NODE_PUBKEY) {
     throw new Error("NODE_PUBKEY is not set")
   }
-  const decimal = await getAssetDecimal(asset_id)
-  const decimalAmount = new Decimal(asset_amount).mul(10 ** decimal).toNumber()
+  // const decimal = await getAssetDecimal(asset_id)
+  // const decimalAmount = new Decimal(asset_amount).mul(10 ** decimal).toNumber()
   const retIsConnectPeer = await isConnectPeer({ node_pubkey: NODE_PUBKEY })
   if (!retIsConnectPeer) {
     throw new Error("Peer not connected")
   }
   const peerPubkey = Buffer.from(NODE_PUBKEY, "hex")
   const fundChannelArgs = {
-    asset_amount: decimalAmount,
+    asset_amount,
     asset_id: Buffer.from(asset_id, "hex"),
     fee_rate_sat_per_vbyte,
     peer_pubkey: peerPubkey,
