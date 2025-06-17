@@ -68,7 +68,7 @@ function getConfigFilePath() {
 
   const rgbBackupPath
       = LIT_LOCAL_BASE_PATH
-        ? `${LIT_LOCAL_BASE_PATH}/rgb/backup`
+        ? `/rgb-lightning-node/backup`
         : "/root/.rgb/backup"
 
   return {

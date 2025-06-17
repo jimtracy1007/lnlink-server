@@ -188,6 +188,10 @@ async function backupNode({ password }) {
     backup_path: rgbBackupPath,
   }
   checkObjectArgs(args, ["password", "backup_path"])
+  const state = await getNodeState()
+  if (state.state === 4) {
+    await rgbClient.node.lockNode()
+  }
   const decodeWalletPassword = await decryptNostrString(password)
   args.password = decodeWalletPassword
   const ret = await rgbClient.node.backupNode(args)
@@ -199,6 +203,10 @@ async function restoreNode({ password }) {
   const args = {
     password,
     backup_path: rgbBackupPath,
+  }
+  const state = await getNodeState()
+  if (state.state === 4) {
+    await rgbClient.node.lockNode()
   }
   checkObjectArgs(args, ["password", "backup_path"])
   const decodeWalletPassword = await decryptNostrString(password)

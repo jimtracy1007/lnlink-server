@@ -63,7 +63,7 @@ async function openChannel({
   pubkey = config.RGB_REMOTE_NODE_PUBKEY,
   host = config.RGB_REMOTE_NODE_HOST,
   capacity_sat = MIN_CAPACITY_SAT,
-  push_msat = DEFAULT_PUSH_MSAT,
+  push_msat,
   asset_amount,
   asset_id,
   isPublic = true,
@@ -91,6 +91,7 @@ async function openChannel({
     throw new Error(`peer ${pubkey} is not connected`)
   }
   openChannelArgs.host = peer.host
+  openChannelArgs.push_msat = asset_id ? (push_msat || DEFAULT_PUSH_MSAT) : 0
   checkObjectArgs(openChannelArgs, ["capacity_sat"])
 
   if (capacity_sat < MIN_CAPACITY_SAT) {

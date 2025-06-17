@@ -21,7 +21,7 @@ const TOR_CONFIG = {
   TOR_SOCKS: `127.0.0.1:${LIT_TOR_SOCKS_PORT}`,
   TOR_CONTROL: `127.0.0.1:${LIT_TOR_CONTROL_PORT}`,
 }
-async function constructLitdArgs() {
+async function constructLitdArgs(injectArgs = []) {
   const args = [
     `--daemon-listening-port=3001`,
     `--network=${RGB_NETWORK}`,
@@ -29,7 +29,7 @@ async function constructLitdArgs() {
     "--max-media-upload-size-mb=5",
   ]
 
-  return [...services.rgb.baseArgs, ...args]
+  return [...services.rgb.baseArgs, ...args, ...injectArgs]
 }
 
 function checkProcess(name) {
@@ -82,7 +82,7 @@ function startService(name, includeTor = false) {
             HTTPS_PROXY: `socks5:${TOR_CONFIG.TOR_SOCKS}`,
           }
         : {}
-      console.log(services[name].command, services[name].args, env)
+      // console.log(services[name].command, services[name].args, env)
       const proc = spawn(services[name].command, services[name].args, {
         stdio: "pipe",
         env,
@@ -146,7 +146,8 @@ async function startRGB() {
   }
   if (rgbStatus?.status === "Stopped") {
     console.log("starting rgb")
-    services.rgb.args = await constructLitdArgs()
+    const injectArgs = isStartTor ? [`-socks5-proxy=${TOR_CONFIG.TOR_SOCKS}`] : []
+    services.rgb.args = await constructLitdArgs(injectArgs)
     await startService("rgb", isStartTor)
   }
   const endStatus = await getRGBStatus()
