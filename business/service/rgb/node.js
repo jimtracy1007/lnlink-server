@@ -165,7 +165,7 @@ async function unlockNode({ password }) {
   const bitcoindRpcHost = config.BITCOIND_RPCHOST?.split(":")[0]
 
   const bitcoindRpcPort = Number(config.BITCOIND_RPCHOST?.split(":")[1])
-
+  const RGB_LDK_PEER_LISTENING_PORT = config.RGB_LDK_PEER_LISTENING_PORT || 9735
   const unlockNodeParams = {
     bitcoind_rpc_username: config.BITCOIND_RPCUSER,
     bitcoind_rpc_password: config.BITCOIND_RPCPASS,
@@ -174,7 +174,7 @@ async function unlockNode({ password }) {
     indexer_url: config.RGB_ELECTRS_HOST,
     proxy_endpoint: config.RGB_PROXY_ENDPOINT,
     password: decodeWalletPassword,
-    announce_addresses: ["0.0.0.0:9735"],
+    announce_addresses: [`0.0.0.0:${RGB_LDK_PEER_LISTENING_PORT}`],
     announce_alias: `rgb-${lndConfig.username}-lightning`,
   }
 
