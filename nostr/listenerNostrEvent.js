@@ -494,6 +494,19 @@ async function listenerNostrEvent() {
               )
             }
             else {
+              const tags = event.tags
+              const replayProxyAddr = tags?.find(item => item?.[0] === "a")?.[1]
+              const replayTo = replayProxyAddr || event.pubkey
+              await execSendMessage({
+                message: JSON.stringify({
+                  code: 403,
+                  data: null,
+                  msg: "You are not allowed to use this service.",
+                }),
+                sendToNostrAddress: replayTo,
+                robotPrivatekey: lndConfig.wrappersk,
+                replayEventId: event.id,
+              })
               logger.debug(`Received event from non-whitelisted pubkey: ${event.pubkey}`)
             }
           }
