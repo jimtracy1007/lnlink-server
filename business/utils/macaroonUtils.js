@@ -37,6 +37,10 @@ function storeEnctryptTaprMacaroon(bufferMacaroon, secret) {
   ).toString()
   fs.writeFileSync(taprootMacaroonPath, encryptMacarron)
 }
+function isTaprMacaroonExist() {
+  const { taprootMacaroonPath } = getConfigFilePath()
+  return fs.existsSync(taprootMacaroonPath)
+}
 function getTaprMacaroon(secret) {
   const { taprootMacaroonPath } = getConfigFilePath()
   if (!fs.existsSync(taprootMacaroonPath)) {
@@ -99,4 +103,5 @@ module.exports = {
   getLoopMacaroon,
   setCacheMacaroon,
   getCacheMacaroon,
+  isTaprMacaroonExist,
 }

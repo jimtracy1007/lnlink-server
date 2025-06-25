@@ -38,7 +38,7 @@ const TASK_CONFIG = {
   },
   addFederation: {
     name: "cron_add_federation",
-    schedule: "*/5 * * * *",
+    schedule: "*/3 * * * *",
     task: addFederationJob,
     priority: 4,
     dependencies: [],
