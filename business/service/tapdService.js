@@ -224,11 +224,6 @@ const listTprBalances = withChecks(async (args) => {
 
   const retListBalances = await tprService.listBalances(request)
 
-  // 添加更详细的日志
-  console.log("🚀 ~ retListBalances 完整响应:", JSON.stringify(retListBalances, null, 2))
-  console.log("🚀 ~ asset_balances:", retListBalances?.asset_balances)
-  console.log("🚀 ~ asset_group_balances:", retListBalances?.asset_group_balances)
-
   return retListBalances?.asset_balances
 })
 
