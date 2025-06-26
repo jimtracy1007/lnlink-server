@@ -196,6 +196,101 @@ const newTprAddr = withChecks(async (args) => {
   return retNewAddr
 })
 
+const calculateBalanceFromUtxos = withChecks(async () => {
+  try {
+    const tprService = getTprService()
+
+    let utxos
+    try {
+      const requestWithScriptType = {
+        include_leased: true,
+        script_key_type: {
+          all_types: true,
+        },
+      }
+
+      utxos = await tprService.listUtxos(requestWithScriptType)
+    }
+    catch (error) {
+      console.error("🚀 ~ UTXOs 查询失败 (with script_key_type):", error.message)
+
+      const fallbackRequest = {
+        include_leased: true,
+      }
+
+      utxos = await tprService.listUtxos(fallbackRequest)
+    }
+
+    const balanceMap = {}
+
+    if (utxos && utxos.managed_utxos) {
+      Object.entries(utxos.managed_utxos).forEach(([outpoint, utxo]) => {
+        if (utxo.assets && Array.isArray(utxo.assets)) {
+          utxo.assets.forEach((asset) => {
+            const assetId = asset.asset_genesis?.asset_id
+            const amount = new Decimal(asset.amount || 0)
+            const scriptKeyType = asset.script_key_type || "UNKNOWN"
+            const isSpent = asset.is_spent
+            const isLeased = !!asset.lease_owner
+
+            const isChannelRelated = scriptKeyType === "SCRIPT_KEY_CHANNEL"
+              || scriptKeyType === "SCRIPT_KEY_CHANNEL_COMMITMENT"
+              || scriptKeyType === "SCRIPT_KEY_CHANNEL_HTLC"
+
+              || (scriptKeyType === "UNKNOWN" && asset.script_key_has_script_path)
+
+            const isPendingState = isLeased && !isChannelRelated
+              && (scriptKeyType === "UNKNOWN" || scriptKeyType === "SCRIPT_KEY_PENDING")
+
+            if (assetId) {
+              if (!balanceMap[assetId]) {
+                balanceMap[assetId] = {
+                  totalBalance: new Decimal(0),
+                  availableBalance: new Decimal(0),
+                  channelBalance: new Decimal(0),
+                  pendingBalance: new Decimal(0),
+                  utxos: [],
+                  scriptKeyTypes: new Set(),
+                }
+              }
+
+              balanceMap[assetId].totalBalance = balanceMap[assetId].totalBalance.plus(amount)
+
+              if (isChannelRelated) {
+                balanceMap[assetId].channelBalance = balanceMap[assetId].channelBalance.plus(amount)
+              }
+              else if (isPendingState) {
+                balanceMap[assetId].pendingBalance = balanceMap[assetId].pendingBalance.plus(amount)
+              }
+              else {
+                balanceMap[assetId].availableBalance = balanceMap[assetId].availableBalance.plus(amount)
+              }
+
+              balanceMap[assetId].utxos.push({
+                outpoint,
+                amount: amount.toString(),
+                scriptKeyType,
+                isSpent,
+                isLeased,
+                isChannelRelated,
+                isPendingState,
+                hasScriptPath: asset.script_key_has_script_path,
+              })
+              balanceMap[assetId].scriptKeyTypes.add(scriptKeyType)
+            }
+          })
+        }
+      })
+    }
+
+    return balanceMap
+  }
+  catch (error) {
+    logger.error(`TapdService.calculateBalanceFromUtxos error:${error.message}`)
+    return {}
+  }
+})
+
 const listTprBalances = withChecks(async (args) => {
   const tprService = getTprService()
   const { asset_id, include_channel_assets = true } = args
@@ -203,7 +298,7 @@ const listTprBalances = withChecks(async (args) => {
   const request = typeof asset_id === "boolean"
     ? {
         asset_id,
-        // 包含所有类型的脚本键
+
         script_key_type: include_channel_assets
           ? {
               all_types: true,
@@ -220,11 +315,77 @@ const listTprBalances = withChecks(async (args) => {
           : undefined,
       }
 
-  console.log("🚀 ~ request:", request)
-
   const retListBalances = await tprService.listBalances(request)
+  // console.log("🚀 ~ listTprBalances ~ retListBalances:", retListBalances)
 
-  return retListBalances?.asset_balances
+  const apiBalances = retListBalances?.asset_balances || {}
+
+  if (include_channel_assets) {
+    try {
+      const utxoBalances = await calculateBalanceFromUtxos()
+
+      const combinedBalances = {}
+
+      Object.entries(utxoBalances).forEach(([assetId, balanceInfo]) => {
+        combinedBalances[assetId] = {
+          asset_genesis: {
+            asset_id: assetId,
+          },
+          balance: {
+            available: balanceInfo.availableBalance.toString(),
+            channel: balanceInfo.channelBalance.toString(),
+            pending: balanceInfo.pendingBalance.toString(),
+            total: balanceInfo.totalBalance.toString(),
+          },
+          dataSource: "utxo-calculated",
+        }
+      })
+
+      Object.entries(apiBalances).forEach(([assetId, apiBalance]) => {
+        if (combinedBalances[assetId]) {
+          const apiBalanceValue = new Decimal(apiBalance.balance || 0)
+          const utxoTotal = new Decimal(combinedBalances[assetId].balance.total)
+
+          if (apiBalanceValue.gt(utxoTotal)) {
+            const newDeposit = apiBalanceValue.minus(utxoTotal)
+            const currentAvailable = new Decimal(combinedBalances[assetId].balance.available)
+            const currentChannel = new Decimal(combinedBalances[assetId].balance.channel)
+            const currentPending = new Decimal(combinedBalances[assetId].balance.pending)
+
+            combinedBalances[assetId].balance.available = currentAvailable.plus(newDeposit).toString()
+            combinedBalances[assetId].balance.total = currentAvailable.plus(newDeposit).plus(currentChannel).plus(currentPending).toString()
+          }
+          combinedBalances[assetId].dataSource = "combined"
+          combinedBalances[assetId].apiBalance = apiBalanceValue.toString()
+        }
+        else {
+          const apiBalanceValue = new Decimal(apiBalance.balance || 0)
+
+          combinedBalances[assetId] = {
+            asset_genesis: {
+              asset_id: assetId,
+            },
+            balance: {
+              available: apiBalanceValue.toString(),
+              channel: "0",
+              pending: "0",
+              total: apiBalanceValue.toString(),
+            },
+            dataSource: "api-only",
+          }
+        }
+      })
+
+      return combinedBalances
+    }
+    catch (error) {
+      logger.error(`TapdService.listTprBalances error:${error.message}`)
+
+      return apiBalances
+    }
+  }
+
+  return apiBalances
 })
 
 const getAssetName = withChecks(async (asset_id) => {
@@ -431,8 +592,9 @@ const listAssets = withChecks(
     const offset = page_index * page_size
     const universeService = getUniverseService()
 
+    // 查询资产余额 (支持从 UTXOs 回退)
     const balances = await listTprBalances({ asset_id: true })
-    console.log("🚀 ~ balances:", balances)
+    // console.log("🚀 ~ balances:", balances)
 
     const retListAsset = await universeService.assetRoots({
       offset,
@@ -447,11 +609,23 @@ const listAssets = withChecks(
 
         const decimal = await getAssetDecimal(assetId)
 
+        const balanceInfo = balances?.[assetId]?.balance
+        const availableBalance = new Decimal(balanceInfo?.available || 0)
+        const channelBalance = new Decimal(balanceInfo?.channel || 0)
+        const pendingBalance = new Decimal(balanceInfo?.pending || 0)
+        const totalBalance = new Decimal(balanceInfo?.total || 0)
+
         return {
           id: assetId,
           asset_name: value?.asset_name,
           decimal,
-          balance: balances?.[assetId]?.balance || 0,
+          balance: availableBalance.toString(),
+          balance_details: {
+            available: availableBalance.toString(),
+            channel: channelBalance.toString(),
+            pending: pendingBalance.toString(),
+            total: totalBalance.toString(),
+          },
         }
       },
     )
@@ -469,8 +643,11 @@ const listAssets = withChecks(
     linkCache.set("assetDecimal", cacheAssetMate)
 
     const sortedAssets = retAssetsList.sort((a, b) => {
-      if (b.balance !== a.balance) {
-        return b.balance - a.balance
+      const balanceA = new Decimal(a.balance)
+      const balanceB = new Decimal(b.balance)
+
+      if (!balanceB.equals(balanceA)) {
+        return balanceB.minus(balanceA).toNumber()
       }
 
       const nameA = a.asset_name || ""
@@ -505,4 +682,5 @@ module.exports = {
   getAssetDecimal,
   getAssetName,
   decodeAssetPayReq,
+  calculateBalanceFromUtxos,
 }

@@ -96,6 +96,17 @@ function taprootAssetService(client) {
     })
   }
 
+  const listUtxos = (request) => {
+    return new Promise((resolve, reject) => {
+      client.listUtxos(request, (err, response) => {
+        if (err) {
+          reject(err)
+        }
+        resolve(convertBuffers(response))
+      })
+    })
+  }
+
   return {
     getInfo,
     listBalances,
@@ -103,6 +114,7 @@ function taprootAssetService(client) {
     sendAsset,
     listAssets,
     fetchAssetMeta,
+    listUtxos,
   }
 }
 module.exports = taprootAssetService

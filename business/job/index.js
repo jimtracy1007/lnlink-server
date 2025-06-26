@@ -26,6 +26,9 @@ const MAX_RETRIES = 5
 // Store current instance references for proper cleanup
 let currentJobManager = null
 
+// Track first successful run for each task to reduce log noise
+const taskFirstRunMap = new Map()
+
 // Task Configuration
 const TASK_CONFIG = {
   connectPeer: {
@@ -85,6 +88,8 @@ function cleanupAllResources() {
   }
   // Clear cache
   linkCache.del("walletState")
+  // Reset task first run tracking
+  taskFirstRunMap.clear()
 }
 
 // Error handling function
@@ -157,21 +162,38 @@ async function onStartJobs() {
       Object.values(TASK_CONFIG).forEach((config) => {
         jobManager.on(`task_success:${config.name}`, async (result) => {
           try {
-            // Handle result if it's a Promise
-            if (result && typeof result.then === "function") {
-              const resolvedResult = await result
-              logger.info(
-                resolvedResult
-                  ? `Task ${config.name} completed successfully: ${resolvedResult}`
-                  : `Task ${config.name} completed successfully`,
-              )
+            // Only log success message on first run to reduce console noise
+            if (!taskFirstRunMap.has(config.name)) {
+              taskFirstRunMap.set(config.name, true)
+
+              // Handle result if it's a Promise
+              if (result && typeof result.then === "function") {
+                const resolvedResult = await result
+                logger.info(
+                  resolvedResult
+                    ? `Task ${config.name} completed successfully (first run): ${resolvedResult}`
+                    : `Task ${config.name} completed successfully (first run)`,
+                )
+              }
+              else {
+                logger.info(
+                  result
+                    ? `Task ${config.name} completed successfully (first run): ${result}`
+                    : `Task ${config.name} completed successfully (first run)`,
+                )
+              }
             }
-            else {
-              logger.info(
-                result
-                  ? `Task ${config.name} completed successfully: ${result}`
-                  : `Task ${config.name} completed successfully`,
-              )
+            // For subsequent runs, only log if there's a meaningful result to show
+            else if (result && result !== true && result !== undefined) {
+              if (result && typeof result.then === "function") {
+                const resolvedResult = await result
+                if (resolvedResult && resolvedResult !== true) {
+                  logger.debug(`Task ${config.name}: ${resolvedResult}`)
+                }
+              }
+              else {
+                logger.debug(`Task ${config.name}: ${result}`)
+              }
             }
           }
           catch (err) {
