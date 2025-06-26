@@ -39,7 +39,7 @@ async function addFederationServer() {
           `Job addFederationServer result:true`,
         )
       }
-      logger.info("Job addFederationServer start call syncUniverse")
+      logger.info(`Job addFederationServer start call syncUniverse, universe_host:${config.LINK_UNISERVE_SERVER_HOST}`)
       const syncUniverseRet = await universeService
         .syncUniverse({
           universe_host: config.LINK_UNISERVE_SERVER_HOST,

@@ -23,7 +23,6 @@ const {
 } = require("../common/index.js")
 const {
   storeEnctryptTaprMacaroon,
-  isHex,
 } = require("../utils/index.js")
 const linkCache = require("../utils/linkCache.js")
 const Logger = require("../utils/log4js.js")
@@ -147,83 +146,42 @@ async function bakeTaprootMacaroon(args) {
   }
 }
 const getAssetDecimal = withChecks(async (assetId) => {
+  const universeService = getUniverseService()
   const cacheAssetMate = linkCache.get("assetDecimal") || {}
+  const assetRoot = await universeService.queryAssetRoots({
+    id: {
+      asset_id: Buffer.from(assetId, "hex"),
+    },
+  })
+
   if (cacheAssetMate[assetId]) {
     return cacheAssetMate[assetId]
   }
   if (assetId === SATS_ID) {
     return 0
   }
+  const groupKey = assetRoot?.issuance_root?.id?.group_key
 
-  const tprService = getTprService()
-  const ret = await tprService.fetchAssetMeta({
-    asset_id: Buffer.from(assetId, "hex"),
-  })
+  let retDecimal = 0
+  if (groupKey) {
+    const retLevels = await universeService.assetLeaves({
+      group_key: Buffer.from(groupKey, "hex"),
+      proof_type: 1,
+    })
 
-  const metaData = ret.data
-  const decodeMetaData = Buffer.from(metaData, "hex").toString()
-  let assetItem = {}
-
-  // Helper function to extract decimal info using regex
-  const extractDecimalInfo = (text) => {
-    const decimalMatch = text.match(/"decimal"\s*:\s*(\d+)/)
-    if (decimalMatch && decimalMatch[1]) {
-      return { decimal: Number.parseInt(decimalMatch[1], 10) }
-    }
-
-    const decimalDisplayMatch = text.match(/"decimal_display"\s*:\s*(\d+)/)
-    if (decimalDisplayMatch && decimalDisplayMatch[1]) {
-      return { decimal_display: Number.parseInt(decimalDisplayMatch[1], 10) }
-    }
-
-    return {}
+    retDecimal = retLevels?.leaves?.[0]?.asset?.decimal_display?.decimal_display
   }
-
-  // Helper function to safely parse JSON
-  const safeParseJSON = (jsonString, sourceDescription) => {
-    try {
-      return JSON.parse(jsonString)
-    }
-    catch (error) {
-      logger.warn(`Failed to parse ${sourceDescription}: ${error.message}`)
-
-      try {
-        const extractedData = extractDecimalInfo(jsonString)
-        if (Object.keys(extractedData).length > 0) {
-          const field = extractedData.decimal !== undefined ? "decimal" : "decimal_display"
-          logger.info(`Extracted ${field} ${extractedData[field]} from malformed JSON`)
-        }
-        return extractedData
-      }
-      catch (fallbackError) {
-        logger.error(`Failed to extract data from ${sourceDescription}: ${fallbackError.message}`)
-        return {}
-      }
-    }
+  else {
+    const retLevels = await universeService.assetLeaves({
+      asset_id: Buffer.from(assetId, "hex"),
+      proof_type: 1,
+    })
+    retDecimal = retLevels?.leaves?.[0]?.asset?.decimal_display?.decimal_display
   }
-
-  if (decodeMetaData) {
-    try {
-      // Process the metadata content
-      if (isHex(decodeMetaData)) {
-        // Double hex-encoded case - decode one more time
-        const jsonData = Buffer.from(decodeMetaData, "hex").toString()
-        assetItem = safeParseJSON(jsonData, "double-encoded metadata")
-      }
-      else {
-        // Normal case - try to parse directly
-        assetItem = safeParseJSON(decodeMetaData, "metadata")
-      }
-    }
-    catch (e) {
-      logger.error(`TapdService.fetchAssetMeta error: ${e.message}`)
-    }
-  }
-
-  const decimal = assetItem?.decimal || assetItem?.decimal_display || 0
-  cacheAssetMate[assetId] = decimal
+  cacheAssetMate[assetId] = retDecimal
   linkCache.set("assetDecimal", cacheAssetMate)
-  return decimal
+
+  return retDecimal
 })
 
 const newTprAddr = withChecks(async (args) => {
@@ -240,19 +198,36 @@ const newTprAddr = withChecks(async (args) => {
 
 const listTprBalances = withChecks(async (args) => {
   const tprService = getTprService()
-  const { asset_id } = args
+  const { asset_id, include_channel_assets = true } = args
 
-  const request
-    = typeof asset_id === "boolean"
-      ? {
-          asset_id,
-          // asset_filter: Buffer.from(asset_id, "hex"),
-        }
-      : {
-          asset_id: Boolean(asset_id),
-          asset_filter: Buffer.from(asset_id, "hex"),
-        }
+  const request = typeof asset_id === "boolean"
+    ? {
+        asset_id,
+        // 包含所有类型的脚本键
+        script_key_type: include_channel_assets
+          ? {
+              all_types: true,
+            }
+          : undefined,
+      }
+    : {
+        asset_id: Boolean(asset_id),
+        asset_filter: Buffer.from(asset_id, "hex"),
+        script_key_type: include_channel_assets
+          ? {
+              all_types: true,
+            }
+          : undefined,
+      }
+
+  console.log("🚀 ~ request:", request)
+
   const retListBalances = await tprService.listBalances(request)
+
+  // 添加更详细的日志
+  console.log("🚀 ~ retListBalances 完整响应:", JSON.stringify(retListBalances, null, 2))
+  console.log("🚀 ~ asset_balances:", retListBalances?.asset_balances)
+  console.log("🚀 ~ asset_group_balances:", retListBalances?.asset_group_balances)
 
   return retListBalances?.asset_balances
 })
@@ -462,6 +437,7 @@ const listAssets = withChecks(
     const universeService = getUniverseService()
 
     const balances = await listTprBalances({ asset_id: true })
+    console.log("🚀 ~ balances:", balances)
 
     const retListAsset = await universeService.assetRoots({
       offset,
@@ -472,7 +448,7 @@ const listAssets = withChecks(
 
     const assetsList = Object.entries(universeRoots).map(
       async ([, value]) => {
-        const assetId = value.id?.asset_id
+        const assetId = value.id?.asset_id || Object.keys(value.amounts_by_asset_id)[0]
 
         const decimal = await getAssetDecimal(assetId)
 
