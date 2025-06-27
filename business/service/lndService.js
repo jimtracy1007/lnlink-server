@@ -743,7 +743,6 @@ async function nstUnlock(args) {
       new_password: Buffer.from(decodeWalletPassword),
       stateless_init: !(LINK_DEBUG === "true" || LINK_DEBUG === true),
     })
-
     if (retChangePassword?.admin_macaroon) {
       storeEnctryptAdminMacaroon(
         retChangePassword?.admin_macaroon,

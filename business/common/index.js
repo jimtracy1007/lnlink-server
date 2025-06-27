@@ -300,7 +300,7 @@ function getReadOnlyAccountSk() {
     return cacheReadOnlyAccountSk
   }
   const readOnlyAccountSk = generatePrivateKey()
-  linkCache.set("readOnlyAccount", readOnlyAccountSk)
+  linkCache.set("readOnlyAccountSk", readOnlyAccountSk)
   return readOnlyAccountSk
 }
 function checkObjectArgs(obj, requiredKeys = []) {
