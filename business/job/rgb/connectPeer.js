@@ -16,7 +16,7 @@ async function callConnectPeer() {
     }
     const nodeState = await getNodeState()
     if (nodeState.state !== WALLET_STATE_CODE.SERVER_ACTIVE) {
-      logger.info("RGB node is not running, skip connect peer")
+      logger.info(`RGB node state is ${nodeState.state}, will try to connect peer after state is ${WALLET_STATE_CODE.SERVER_ACTIVE}`)
       return
     }
     const { is_connected } = await isConnectPeer({
