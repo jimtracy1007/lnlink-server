@@ -4,7 +4,8 @@ const { getConfig } = require("@business/common/getConfig.js")
 const { isLocalENV } = require("@constants/index")
 
 const config = getConfig()
-
+const Logger = require("@business/utils/log4js")
+const logger = new Logger("rgb")
 const { RGB_NETWORK, LIT_NAME, LIT_NETWORK, LIT_ENABLE_TOR, RGB_LDK_PEER_LISTENING_PORT = 9736, LIT_TOR_SOCKS_PORT = 9050, LIT_TOR_CONTROL_PORT = 9051, LIT_LOCAL_BASE_PATH, BINARY_PATH } = config
 const services = {
   rgb: {
@@ -52,7 +53,6 @@ function checkProcess(name) {
       else {
         // Original check for non-Docker environment
         exec(`pgrep -f 'rgb-lightning-node'`, (_err, stdout) => {
-          console.log("🚀 ~ exec ~ stdout:", stdout)
           resolve(stdout.trim() ? "Running" : "Stopped")
         })
       }
@@ -90,16 +90,15 @@ function startService(name, includeTor = false) {
       services[name].process = proc
       proc.stdout.on("data", (data) => {
         const output = data.toString().replace(/\n+/g, "\n").trim()
-        if (output) {
-          console.log(`[rgb] ${output}`)
-        }
+        // if (output) {
+        //   console.log(`[rgb] ${output}`)
+        // }
         if (output.includes("Listening on")) {
-          console.log("rgb is ready")
           resolve(true)
         }
       })
       proc.on("error", (err) => {
-        console.error(`Start rgb failed: ${err.message}`)
+        logger.error(`Start rgb failed: ${err.message}`)
         reject(err)
       })
       proc.stderr.on("data", (data) => {
@@ -115,19 +114,19 @@ function startService(name, includeTor = false) {
       proc.stdout.on("data", (data) => {
         const output = data.toString().replace(/\n+/g, "\n").trim()
         if (output) {
-          console.log(`[tor] ${output}`)
+          logger.info(`[tor] ${output}`)
         }
         if (output.includes("100%")) {
-          console.log("[tor] is ready")
+          Logger.info("[tor] is ready")
           resolve(true)
         }
       })
       proc.on("error", (err) => {
-        console.error(`Start tor failed: ${err.message}`)
+        logger.error(`Start tor failed: ${err.message}`)
         reject(err)
       })
       proc.stderr.on("data", (data) => {
-        console.error(`[tor] ${data}`)
+        logger.error(`[tor] ${data}`)
         reject(new Error(`Start tor failed: ${data}`))
       })
     }
