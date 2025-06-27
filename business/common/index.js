@@ -228,7 +228,7 @@ async function getAssetAmt(assetId, satsAmt) {
   }
 }
 async function isLndRPCActive() {
-  const state = await getWalletState(true)
+  const state = await getWalletState(false)
   const { adminMacaroon } = getCacheMacaroon()
   return (state === WALLET_STATE_CODE.RPC_ACTIVE || state === WALLET_STATE_CODE.SERVER_ACTIVE) && adminMacaroon
 }
@@ -244,7 +244,7 @@ async function isLndInitialized() {
   return state === WALLET_STATE_CODE.SERVER_ACTIVE && adminMacaroon
 }
 async function isTapdInitialized() {
-  const state = await getWalletState(true)
+  const state = await getWalletState(false)
   const { taprootMacaroon } = getCacheMacaroon()
   if (state !== WALLET_STATE_CODE.SERVER_ACTIVE) {
     throw new Error("LND is not server-active yet.")
