@@ -74,7 +74,7 @@ async function parseAndExecute(message, subFrom, eventId) {
     }
 
     const { method, params, node_type = "lnd" } = obj
-
+    logger.info(`parseAndExecute method: ${method} params: ${JSON.stringify(params)} node_type: ${node_type},from: ${nip19.npubEncode(subFrom)}`)
     const callParams = { ...params, event_id: eventId, lnlinkUser }
 
     let proxy = null
@@ -91,6 +91,7 @@ async function parseAndExecute(message, subFrom, eventId) {
     else if (node_type === "rgb") {
       proxy = await rgbProxies[method]()
     }
+
     if (subFrom === readOnlyAccount && !proxy.readonly) {
       return JSON.stringify({
         code: 403,
@@ -209,7 +210,7 @@ async function parseEvent(event, sk) {
   try {
     const content = event.content
     const subFrom = event.from
-    const lndConfig = getLNDConfigJson()
+
     // update event status
     const updateRet = await updateEvent(event.id, {
       status: EVENT_HANDLE_STATUS.REPLAYING,
@@ -285,13 +286,8 @@ async function parseEvent(event, sk) {
     else if (event.kind === 4) {
       const tags = JSON.parse(event.tags)
       const replayProxyAddr = tags?.find(item => item?.[0] === "a")?.[1]
-      const subFrom = event.from
-      if (subFrom !== nip19.decode(lndConfig.owner)?.data) {
-        throw new Error("You are not allowed to use this service.")
-      }
       const replayTo = replayProxyAddr || subFrom
       const content = decryptContent
-
       const retMsg = await parseAndExecute(content, subFrom, event.eventId)
       if (retMsg) {
         const replayEvent = await execSendMessage({
