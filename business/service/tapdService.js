@@ -591,8 +591,6 @@ const listAssets = withChecks(
     const limit = page_size
     const offset = page_index * page_size
     const universeService = getUniverseService()
-
-    // 查询资产余额 (支持从 UTXOs 回退)
     const balances = await listTprBalances({ asset_id: true })
     // console.log("🚀 ~ balances:", balances)
 
