@@ -153,12 +153,12 @@ function nwcProxy() {
             = lnlinkUser.asset_id === SATS_ID
               ? 1
               : await queryRateTick({
-                transaction_type: 1,
-                subject_asset_id: lnlinkUser.asset_id,
-                subject_asset_mount: 1,
-              }).catch((e) => {
-                console.log("❌~ queryRateTick: ~ e", e.message)
-              })
+                  transaction_type: 1,
+                  subject_asset_id: lnlinkUser.asset_id,
+                  subject_asset_mount: 1,
+                }).catch((e) => {
+                  console.log("❌~ queryRateTick: ~ e", e.message)
+                })
 
           const decimal
             = lnlinkUser.asset_id === SATS_ID

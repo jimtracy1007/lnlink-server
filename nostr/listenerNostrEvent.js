@@ -101,6 +101,7 @@ async function parseAndExecute(message, subFrom, eventId) {
     }
 
     const ret = await proxy.method(callParams)
+    // console.log("🚀 ~ parseAndExecute ~ ret--->:", ret)
     return JSON.stringify({
       code: 0,
       data: ret,

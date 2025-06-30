@@ -187,12 +187,12 @@ const getAssetDecimal = withChecks(async (assetId) => {
 const newTprAddr = withChecks(async (args) => {
   const tprService = getTprService()
   const { asset_id, amt } = args
-  const decimal = await getAssetDecimal(asset_id)
-  const decimalAmount = new Decimal(amt).mul(10 ** decimal).toNumber()
+
   const retNewAddr = await tprService.newAddr({
     asset_id: Buffer.from(asset_id, "hex"),
-    amt: decimalAmount,
+    amt,
   })
+
   return retNewAddr
 })
 
@@ -212,8 +212,7 @@ const calculateBalanceFromUtxos = withChecks(async () => {
       utxos = await tprService.listUtxos(requestWithScriptType)
     }
     catch (error) {
-      console.error("🚀 ~ UTXOs 查询失败 (with script_key_type):", error.message)
-
+      logger.error(`TapdService.calculateBalanceFromUtxos error:${error.message}`)
       const fallbackRequest = {
         include_leased: true,
       }
@@ -316,7 +315,6 @@ const listTprBalances = withChecks(async (args) => {
       }
 
   const retListBalances = await tprService.listBalances(request)
-  // console.log("🚀 ~ listTprBalances ~ retListBalances:", retListBalances)
 
   const apiBalances = retListBalances?.asset_balances || {}
 
@@ -433,8 +431,7 @@ const fundChannel = withChecks(async (args) => {
   if (!NODE_PUBKEY) {
     throw new Error("NODE_PUBKEY is not set")
   }
-  // const decimal = await getAssetDecimal(asset_id)
-  // const decimalAmount = new Decimal(asset_amount).mul(10 ** decimal).toNumber()
+
   const retIsConnectPeer = await isConnectPeer({ node_pubkey: NODE_PUBKEY })
   if (!retIsConnectPeer) {
     throw new Error("Peer not connected")
@@ -485,11 +482,9 @@ const addInvoice = withChecks(async (args) => {
   if (!retIsConnectPeer) {
     throw new Error("Peer not connected")
   }
-  const decimal = await getAssetDecimal(asset_id)
-  const decimalAmount = new Decimal(asset_amount).mul(10 ** decimal).toNumber()
 
   const invoice = await tapChannelService.addInvoice({
-    asset_amount: decimalAmount,
+    asset_amount,
     asset_id: Buffer.from(asset_id, "hex"),
     peer_pubkey: Buffer.from(NODE_PUBKEY, "hex"),
     invoice_request: {
@@ -503,7 +498,7 @@ const addInvoice = withChecks(async (args) => {
 
   const transaction = {
     event_id,
-    amount: decimalAmount,
+    amount: asset_amount,
     type: "incoming",
     invoice: invoice?.invoice_result?.payment_request,
     payment_hash: null,
@@ -526,10 +521,7 @@ const addInvoice = withChecks(async (args) => {
 const sendPayment = withChecks(async (args) => {
   const tapChannelService = getTapchannelService()
   const { asset_amount, asset_id, payment_request, outgoing_chan_id } = args
-  const decimal = await getAssetDecimal(asset_id)
-  const decimalAmount = asset_amount
-    ? new Decimal(asset_amount).mul(10 ** decimal).toNumber()
-    : 0
+
   const NODE_PUBKEY = LINK_NOSTR_NODE_NPUBKEY
   if (!NODE_PUBKEY) {
     throw new Error("NODE_PUBKEY is not set")
@@ -553,7 +545,7 @@ const sendPayment = withChecks(async (args) => {
   }
 
   const sendParams = {
-    asset_amount: decimalAmount,
+    asset_amount,
     asset_id: Buffer.from(asset_id, "hex"),
     peer_pubkey: peerPubkey,
     payment_request: paymentRequest,
@@ -592,7 +584,6 @@ const listAssets = withChecks(
     const offset = page_index * page_size
     const universeService = getUniverseService()
     const balances = await listTprBalances({ asset_id: true })
-    // console.log("🚀 ~ balances:", balances)
 
     const retListAsset = await universeService.assetRoots({
       offset,
@@ -659,8 +650,8 @@ const listAssets = withChecks(
 
 const decodeAssetPayReq = withChecks(async (args) => {
   const tapChannelService = getTapchannelService()
-  const { invoice } = args
-  const retDecodeAssetPayReq = await tapChannelService.decodeAssetPayReq({ invoice })
+  const { invoice, asset_id } = args
+  const retDecodeAssetPayReq = await tapChannelService.decodeAssetPayReq({ pay_req_string: invoice, asset_id: Buffer.from(asset_id, "hex") })
   return retDecodeAssetPayReq
 })
 

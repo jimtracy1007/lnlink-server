@@ -52,6 +52,7 @@ const {
   addInvoice: addTprInvoice,
   sendPayment: sendTprPayment,
   queryRateTick,
+  decodeAssetPayReq,
 } = require("../tapdService.js")
 
 function withCheckWallet(method, expectState) {
@@ -296,6 +297,14 @@ function lndProxy() {
           "subject_asset_id",
           "subject_asset_mount",
         ],
+        readonly: true,
+      }
+    }, WALLET_STATE_CODE.SERVER_ACTIVE),
+
+    decodeAssetPayReq: withCheckWallet(() => {
+      return {
+        method: decodeAssetPayReq,
+        argNames: ["invoice", "asset_id"],
         readonly: true,
       }
     }, WALLET_STATE_CODE.SERVER_ACTIVE),
