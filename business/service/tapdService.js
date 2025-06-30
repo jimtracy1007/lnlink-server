@@ -106,6 +106,10 @@ async function bakeTaprootMacaroon(args) {
       },
       {
         entity: "uri",
+        action: "/tapchannelrpc.TaprootAssetChannels/DecodeAssetPayReq",
+      },
+      {
+        entity: "uri",
         action: "/priceoraclerpc.PriceOracle/QueryRateTick",
       },
     ]
