@@ -11,8 +11,6 @@ const {
 const logger = new Logger("init")
 
 const config = getConfig()
-const { LINK_NOSTR_RELAY_URI } = config
-
 async function initOwner() {
   try {
     const owner = config.LINK_OWNER
@@ -36,9 +34,6 @@ async function initOwner() {
       owner,
       wrappersk: sk,
       nodeAddr: pubkey,
-      relayUri: LINK_NOSTR_RELAY_URI,
-      registe: false,
-      isWalletInitialized: false,
     }
     writeLNDConfig(data)
     await initConfig()

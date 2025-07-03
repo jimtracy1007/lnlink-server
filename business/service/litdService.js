@@ -38,13 +38,12 @@ const {
   LIT_TOR_SOCKS_PORT = 9050,
   LIT_TOR_CONTROL_PORT = 9051,
   IS_LOCAL_ENV,
+  BINARY_PATH,
 } = config
 
 const services = {
   litd: {
-    command: process.env.BINARY_PATH
-      ? `${process.env.BINARY_PATH}/litd`
-      : "litd",
+    command: BINARY_PATH ? `${BINARY_PATH}/litd` : "litd",
     args: null,
     process: null,
   },

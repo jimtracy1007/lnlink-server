@@ -5,16 +5,17 @@ const { getConfig, initConfig } = require("@business/common/getConfig.js")
 
 const config = getConfig()
 
-const { getInfo, initOwnerNostrAddr } = require("@business/service/proxy/apiProxy.js")
+const { getInfo, initOwner } = require("@business/service/proxy/apiProxy.js")
 
 const {
   sendResponse,
 } = require("@business/utils/index")
 
-router.post("/initOwnerNostrAddr", async (req, res) => {
+router.post("/initOwner", async (req, res) => {
   try {
-    const { owner } = req?.body
-    const ret = await initOwnerNostrAddr(owner)
+    const { owner, settings } = req?.body
+
+    const ret = await initOwner({ owner, settings })
     await initConfig()
     sendResponse(res, 200, "owner address init success", ret)
   }
@@ -29,10 +30,9 @@ router.get("/info", async (_, res) => {
       owner,
       nodeAddr,
       relayUri,
-      registe,
-      registeRobot,
-      isWalletInitialized,
       linkStatus,
+      settings,
+      isWalletInitialized,
     } = await getInfo()
 
     const linkStatusObj = {}
@@ -45,11 +45,10 @@ router.get("/info", async (_, res) => {
       owner,
       nodeAddr,
       relayUri,
-      registe,
-      registeRobot,
-      isWalletInitialized,
       ...linkStatusObj,
       manageUrl: `${LINK_LNFI_NODE_SITE_URL.replace(/\/#\/|\/#|\/$/, "")}/#/?owner=${owner}&npub=${nodeAddr}`,
+      settings,
+      isWalletInitialized,
     })
   }
   catch (e) {

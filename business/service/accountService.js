@@ -1,5 +1,9 @@
 const { getLNDConfigJson } = require("@business/common")
-const { insertLnlinkUser, getLNDOwner, getFlashRegister } = require("@business/service/dbService.js")
+const {
+  insertLnlinkUser,
+  getLNDOwner,
+  getFlashRegister,
+} = require("@business/service/dbService.js")
 const { getFlashAccountRegiter } = require("@business/utils/lnlink.js")
 const Logger = require("@business/utils/log4js.js")
 const { ACCOUNT_TYPE, FLASH_REGISTER_PERMISSIONS } = require("@constants/index.js")
@@ -13,7 +17,11 @@ async function initAccount() {
   try {
     const user = getLNDConfigJson()
     const name = "owner"
-    const { owner, relayUri, nodeAddr } = user
+    const {
+      owner,
+      relayUri,
+      nodeAddr,
+    } = user
     const lndOwner = await getLNDOwner()
     if (!lndOwner) {
       const ownerRef = await insertLnlinkUser({

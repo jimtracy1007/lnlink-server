@@ -1,4 +1,5 @@
 const fs = require("node:fs")
+const net = require("node:net")
 const DEFAULT_ENV = require("../../config.default.js")
 const linkCache = require("../utils/linkCache")
 function isRemoteUrl(url) {
@@ -27,15 +28,19 @@ async function getSettingFileData(pathOrSettingJson) {
   if (isJsonString(pathOrSettingJson)) {
     settingFileData = JSON.parse(pathOrSettingJson)
   }
-  if (isRemoteUrl(pathOrSettingJson)) {
+  if (typeof pathOrSettingJson === "string" && isRemoteUrl(pathOrSettingJson)) {
     const response = await fetch(pathOrSettingJson)
     const data = await response.json()
     if (data.code === 0 && data.data && Object.keys(data.data).length > 0) {
       settingFileData = data.data
     }
-    return null
   }
-  settingFileData = JSON.parse(fs.readFileSync(pathOrSettingJson, "utf-8"))
+  else if (typeof pathOrSettingJson === "string" && fs.existsSync(pathOrSettingJson)) {
+    settingFileData = JSON.parse(fs.readFileSync(pathOrSettingJson, "utf-8"))
+  }
+  else {
+    settingFileData = pathOrSettingJson
+  }
   if (settingFileData) {
     const {
       bitcoindIndex,
@@ -108,6 +113,7 @@ async function getLnlinkConfigByLinkDataPath(linkDataPath) {
   }
   return {}
 }
+
 function isLinkSetted(config) {
   const {
     LINK_NETWORK,
@@ -211,21 +217,115 @@ function getProcessConfig() {
   return processConfig
 }
 
+// Check if a port is available
+function isPortAvailable(port) {
+  return new Promise((resolve) => {
+    const server = net.createServer()
+    server.listen(port, () => {
+      server.once("close", () => {
+        resolve(true)
+      })
+      server.close()
+    })
+    server.on("error", () => {
+      resolve(false)
+    })
+  })
+}
+
+// Find next available port based on port range rules
+async function findAvailablePort(basePort) {
+  const portRanges = {
+    10009: [10009, 20009, 30009, 40009, 50009], // LND_RPC_PORT: 10009 -> 20009 -> 30009...
+    9735: [9735, 9736, 9737, 9738, 9739, 9740], // LND_PEER_LISTEN_PORT: 9735 -> 9736...
+    3001: [3001, 3002, 3003, 3004, 3005, 3006], // RGB_LISTENING_PORT: 3001 -> 3002...
+    9736: [9736, 9737, 9738, 9739, 9740, 9741], // RGB_LDK_PEER_LISTENING_PORT: 9736 -> 9737...
+    8090: [8090, 8091, 8092, 8093, 8094, 8095], // LINK_HTTP_PORT: 8090 -> 8091...
+  }
+
+  // If port has specific range rules
+  if (portRanges[basePort]) {
+    for (const port of portRanges[basePort]) {
+      if (await isPortAvailable(port)) {
+        return port
+      }
+    }
+    // If all predefined ports are taken, continue with +1 increment
+    let port = portRanges[basePort][portRanges[basePort].length - 1] + 1
+    while (port < 65535) {
+      if (await isPortAvailable(port)) {
+        return port
+      }
+      port++
+    }
+  }
+  else {
+    // For other ports, just increment by 1
+    let port = basePort
+    while (port < 65535) {
+      if (await isPortAvailable(port)) {
+        return port
+      }
+      port++
+    }
+  }
+
+  throw new Error(`No available port found starting from ${basePort}`)
+}
+
+// Automatically assign available ports for key services
+async function assignAvailablePorts(config) {
+  const portKeys = [
+    "LND_RPC_PORT",
+    "LND_PEER_LISTEN_PORT",
+    "RGB_LISTENING_PORT",
+    "RGB_LDK_PEER_LISTENING_PORT",
+    "LINK_HTTP_PORT",
+  ]
+
+  const updatedConfig = { ...config }
+
+  for (const key of portKeys) {
+    if (updatedConfig[key]) {
+      const basePort = Number.parseInt(updatedConfig[key])
+      if (!Number.isNaN(basePort)) {
+        try {
+          const availablePort = await findAvailablePort(basePort)
+          if (availablePort !== basePort) {
+            console.log(`Port ${basePort} for ${key} is occupied, using ${availablePort} instead`)
+            updatedConfig[key] = availablePort
+          }
+        }
+        catch (error) {
+          console.error(`Failed to find available port for ${key}:`, error.message)
+        }
+      }
+    }
+  }
+
+  return updatedConfig
+}
+
 async function initConfig() {
   const defaultConfig = getDefaultConfig()
   const SETTING_FILE_PATH = defaultConfig.SETTING_FILE_PATH
   const settingFileData = await getSettingFileData(SETTING_FILE_PATH)
   const lnlinkConfig = await getLnlinkConfigByLinkDataPath(defaultConfig.LINK_DATA_PATH)
   const processConfig = getProcessConfig()
-  const combinedConfig = {
+  let combinedConfig = {
     ...defaultConfig,
     ...settingFileData,
     ...lnlinkConfig,
     ...processConfig,
   }
+
+  // Automatically assign available ports
+  combinedConfig = await assignAvailablePorts(combinedConfig)
+
   combinedConfig.LINK_SETTED = isLinkSetted(combinedConfig)
   combinedConfig.LINK_GRPC_HOST = `localhost:${combinedConfig.LND_RPC_PORT}`
   combinedConfig.ENABLE_TOR = combinedConfig.ENABLE_TOR === "true" || combinedConfig.ENABLE_TOR === true
+
   linkCache.set("config", combinedConfig)
   return combinedConfig
 }

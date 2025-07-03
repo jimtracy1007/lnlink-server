@@ -27,7 +27,6 @@ const {
   EVENT_HANDLE_STATUS,
   ACCOUNT_TYPE,
   SATS_ID,
-  LINK_HTTP_PORT,
 } = require("../constants/index.js")
 const {
   relays,
@@ -45,7 +44,7 @@ const { getReadOnlyAccountSk } = require("@business/service/lndService.js")
 
 const { verifyMessage } = require("ethers")
 
-const { LINK_LNFI_NODE_SITE_URL } = config
+const { LINK_LNFI_NODE_SITE_URL, LINK_HTTP_PORT } = config
 
 async function parseAndExecute(message, subFrom, eventId) {
   try {
