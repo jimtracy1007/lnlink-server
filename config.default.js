@@ -10,7 +10,7 @@ const defaultConfig = {
   LINK_DEBUG: true,
   ENABLE_TOR: true,
   BINARY_PATH: "",
-  LINK_DATA_PATH: "./docker/volumes",
+  LINK_DATA_PATH: "",
   LINK_FLASH_SITE_BASE_URL: "https://devofflash.unift.xyz",
   LINK_LNFI_NODE_SITE_URL: "https://devoflnnode.unift.xyz",
   LINK_OWNER: "",

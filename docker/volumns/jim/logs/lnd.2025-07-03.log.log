@@ -1,0 +1,26 @@
+[2025-07-03T14:46:56.895] [INFO] lnd - listenerNostrEvent start
+[2025-07-03T14:46:56.895] [INFO] lnd - 
+      Nostr listenerNostrEvent: click https://devoflnnode.unift.xyz/#/?owner=npub1q7amuklx0fjw76dtulzzhhjmff8du5lyngw377d89hhrmj49w48ssltn7y&npub=npub187hf4t09av56g2t5nr3zy22jpkc70upvkgyg2arj8xr7yzdthkvswad64t to init wallet.
+    
+[2025-07-03T14:46:58.192] [INFO] lnd - Attempting to connect to relays: wss://relay01.lnfi.network
+[2025-07-03T14:46:58.192] [INFO] lnd - Successfully set up new subscription
+[2025-07-03T14:46:58.533] [INFO] lnd - End of stored events received, now listening for real-time events
+[2025-07-03T14:47:30.841] [INFO] lnd - Nostr relayConnect- onevent:8be2b6e2269e6381b7e8b36cda1e3212de399565b5a2ab0192b78fbdbdd29103 ~store success
+[2025-07-03T14:47:30.858] [INFO] lnd - parseAndExecute method: getInfo params: {} node_type: lnd,from: npub1q7amuklx0fjw76dtulzzhhjmff8du5lyngw377d89hhrmj49w48ssltn7y
+[2025-07-03T14:47:30.871] [INFO] lnd - LND lndService combineNodeInfoAsync state:0
+[2025-07-03T14:48:53.147] [INFO] lnd - Nostr relayConnect- onevent:1ec8733dd818f246b753832d8988de2163bd149d5c7d8152da453fa0cf983d5c ~store success
+[2025-07-03T14:48:53.154] [INFO] lnd - parseAndExecute method: startLink params: {} node_type: lnd,from: npub1q7amuklx0fjw76dtulzzhhjmff8du5lyngw377d89hhrmj49w48ssltn7y
+[2025-07-03T14:48:53.552] [INFO] lnd - ✅ Attempt getWalletState succeeded
+[2025-07-03T14:48:53.554] [INFO] lnd - LND lndService combineNodeInfoAsync state:0
+[2025-07-03T14:48:58.249] [INFO] lnd - Nostr relayConnect- onevent:43032bd9d4695a61117d190cc0508151d0b9fc132f67b0b3cf224ea198711224 ~store success
+[2025-07-03T14:48:58.479] [INFO] lnd - parseAndExecute method: genseed params: {} node_type: lnd,from: npub1q7amuklx0fjw76dtulzzhhjmff8du5lyngw377d89hhrmj49w48ssltn7y
+[2025-07-03T14:49:00.443] [INFO] lnd - Nostr relayConnect- onevent:7454a123a0d23245dde09378c6afa2cdf7a22349e1744bc5206fa9af7f67df87 ~store success
+[2025-07-03T14:49:00.827] [INFO] lnd - parseAndExecute method: initWallet params: {"password":"NHN7h7oInad86Zxs8qvtKg==?iv=wUodxVdMQZT1VRMyoW+Gag==","cipher_seed_mnemonic":"y/vydfxgDs3ROW50neWUgJGrD+M8qk6GCgrXzjUWi2RhSTuLdEtAvZeMwKy/1TBv/NLC8aC3vdOIPW9wbwiL5NxA1I6bzFiMgIc4uAgXt+FsV2qh4H3Vc7Pzu6N84ebTCjoCJMUrbWNxKrZJE91/yJM/AJ1CppPPDRQ0Czy0LqOdbf1wmFwyllgu3POOxmJbBULfTWOvfuobYp0MMfGcx3sig/QJE/BRk/jR2bGzcHqpZw68UAjsjHG/T+QJahwYiZOWAR1+jc+UzQb8jSXg9SVlfa9WYllY3IgUoms9sow=?iv=mxCinvaF8bxan+wi2nUNlw==","withinfo":true} node_type: lnd,from: npub1q7amuklx0fjw76dtulzzhhjmff8du5lyngw377d89hhrmj49w48ssltn7y
+[2025-07-03T14:49:02.865] [INFO] lnd - LND lndService initWallet RPC response ->macaroon length:293
+[2025-07-03T14:49:02.873] [INFO] lnd - LND lndService combineNodeInfoAsync state:2
+[2025-07-03T14:49:03.585] [INFO] lnd - Nostr relayConnect- onevent:38b2e956698c44f310727260d6d7170205fff6297eabf6aa7133b76294b63a5b ~store success
+[2025-07-03T14:49:03.763] [INFO] lnd - parseAndExecute method: getInfo params: {} node_type: lnd,from: npub1536gs92u47cnlq9n0rd3zxx57gqjazzagf0cxzva7pgrwhxpqdlqutk2xf
+[2025-07-03T14:49:03.767] [INFO] lnd - LND lndService combineNodeInfoAsync state:2
+[2025-07-03T14:49:23.001] [INFO] lnd - Nostr relayConnect- onevent:38f938ebe427f43f562cdb0cc9c2f5e7fc178c6b92aba5427970d66e74311ae7 ~store success
+[2025-07-03T14:49:23.309] [INFO] lnd - parseAndExecute method: getInfo params: {} node_type: lnd,from: npub1536gs92u47cnlq9n0rd3zxx57gqjazzagf0cxzva7pgrwhxpqdlqutk2xf
+[2025-07-03T14:49:23.314] [INFO] lnd - LND lndService combineNodeInfoAsync state:3

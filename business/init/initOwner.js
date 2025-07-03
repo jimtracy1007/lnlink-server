@@ -1,8 +1,12 @@
 const { writeLNDConfig, getLNDConfigJson } = require("@business/common")
-const { getConfig } = require("@business/common/getConfig.js")
+const { getConfig, initConfig } = require("@business/common/getConfig.js")
 const linkEvent = require("@business/utils/linkEvent")
 const Logger = require("@business/utils/log4js.js")
-const { nip19, getPublicKey, generatePrivateKey } = require("nostr-tools")
+const {
+  nip19,
+  getPublicKey,
+  generatePrivateKey,
+} = require("nostr-tools")
 
 const logger = new Logger("init")
 
@@ -37,6 +41,7 @@ async function initOwner() {
       isWalletInitialized: false,
     }
     writeLNDConfig(data)
+    await initConfig()
     linkEvent.emit("initAccount")
     const ret = getLNDConfigJson()
     return ret

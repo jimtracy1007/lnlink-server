@@ -1,0 +1,216 @@
+2025-07-03 06:46:29.538 [WRN] LITD: open /root/.lit/lit.conf: no such file or directory
+2025-07-03 06:46:29.740 [INF] LITD: LiT version: 0.14.0-alpha commit=v0.14.0-alpha
+2025-07-03 06:46:29.741 [DBG] STAT: Setting the accounts sub-server as enabled
+2025-07-03 06:46:29.741 [DBG] STAT: Setting the taproot-assets sub-server as enabled
+2025-07-03 06:46:29.745 [INF] LITD: Listening for http_tls on: 127.0.0.1:8443
+2025-07-03 06:46:29.750 [INF] SESS: Checking for schema update: latest_version=2, db_version=2
+2025-07-03 06:46:29.751 [INF] FWDB: Checking for schema update: latest_version=0, db_version=0
+2025-07-03 06:46:29.751 [INF] LTND: Version: 0.18.4-beta commit=lightning-terminal-v0.14.0-alpha, build=production, logging=default, debuglevel=debug
+2025-07-03 06:46:29.752 [INF] LTND: Active chain: Bitcoin (network=regtest)
+2025-07-03 06:46:29.752 [INF] RPCS: Generating TLS certificates...
+2025-07-03 06:46:29.754 [INF] RPCS: Done generating TLS certificates
+2025-07-03 06:46:29.756 [DBG] IRPC: Invoices RPC server successfully registered with root gRPC server
+2025-07-03 06:46:29.756 [DBG] PRPC: Peers RPC server successfully register with root gRPC server
+2025-07-03 06:46:29.756 [DBG] SGNR: Signer RPC server successfully register with root gRPC server
+2025-07-03 06:46:29.757 [DBG] WLKT: WalletKit RPC server successfully registered with root gRPC server
+2025-07-03 06:46:29.758 [DBG] ARPC: Autopilot RPC server successfully register with root gRPC server
+2025-07-03 06:46:29.758 [DBG] NTFR: ChainNotifier RPC server successfully register with root gRPC server
+2025-07-03 06:46:29.758 [DBG] NTFR: ChainKit RPC server successfully register with root gRPC server
+2025-07-03 06:46:29.759 [DBG] NRPC: Neutrino RPC server successfully register with root gRPC server
+2025-07-03 06:46:29.759 [DBG] RRPC: Router RPC server successfully register with root gRPC server
+2025-07-03 06:46:29.760 [DBG] VRPC: Versioner RPC server successfully registered with root gRPC server
+2025-07-03 06:46:29.760 [INF] RPCS: RPC server listening on bufconn
+2025-07-03 06:46:29.760 [INF] RPCS: RPC server listening on 0.0.0.0:10009
+2025-07-03 06:46:29.762 [DBG] IRPC: Invoices REST server successfully registered with root REST server
+2025-07-03 06:46:29.762 [DBG] PRPC: Peers REST server successfully registered with root REST server
+2025-07-03 06:46:29.765 [DBG] SGNR: Signer REST server successfully registered with root REST server
+2025-07-03 06:46:29.767 [DBG] WLKT: WalletKit REST server successfully registered with root REST server
+2025-07-03 06:46:29.768 [DBG] ARPC: Autopilot REST server successfully registered with root REST server
+2025-07-03 06:46:29.769 [DBG] NTFR: ChainNotifier REST server successfully registered with root REST server
+2025-07-03 06:46:29.770 [DBG] NTFR: ChainKit REST server successfully registered with root REST server
+2025-07-03 06:46:29.771 [DBG] NRPC: Neutrino REST server successfully registered with root REST server
+2025-07-03 06:46:29.772 [DBG] RRPC: Router REST server successfully registered with root REST server
+2025-07-03 06:46:29.773 [DBG] VRPC: Versioner REST server successfully registered with root REST server
+2025-07-03 06:46:29.780 [INF] RPCS: gRPC proxy started at 127.0.0.1:8080
+2025-07-03 06:46:29.780 [INF] LTND: Opening the main database, this might take a few minutes...
+2025-07-03 06:46:29.781 [INF] LTND: Opening bbolt database, sync_freelist=false, auto_compact=false
+2025-07-03 06:46:29.784 [INF] LTND: Creating local graph and channel state DB instances
+2025-07-03 06:46:29.787 [DBG] CHDB: Populating in-memory channel graph, this might take a while...
+2025-07-03 06:46:29.787 [DBG] CHDB: Finished populating in-memory channel graph (took 234.209µs, num_node_features=0, num_nodes=0, num_channels=0)
+2025-07-03 06:46:29.787 [INF] CHDB: Checking for schema update: latest_version=31, db_version=31
+2025-07-03 06:46:29.788 [INF] CHDB: Checking for optional update: prune_revocation_log=false, db_version=empty
+2025-07-03 06:46:29.788 [INF] LTND: Database(s) now open (time_to_open=6.953959ms)!
+2025-07-03 06:46:29.789 [INF] LTND: We're not running within systemd or the service type is not 'notify'
+2025-07-03 06:46:29.789 [INF] LTND: Waiting for wallet encryption password. Use `lncli create` to create a wallet, `lncli unlock` to unlock an existing wallet, or `lncli changepassword` to change the password of an existing wallet and unlock it.
+2025-07-03 06:46:42.780 [INF] LTND: Received terminated
+2025-07-03 06:46:42.781 [INF] LTND: Shutting down...
+2025-07-03 06:46:42.783 [INF] LTND: Gracefully shutting down.
+2025-07-03 06:46:42.787 [ERR] LTND: unable to set up wallet password listeners: shutting down
+2025-07-03 06:46:42.788 [ERR] LTND: Shutting down because error in main method: error creating wallet config: unable to set up wallet password listeners: shutting down
+2025-07-03 06:46:42.787 [DBG] STAT: Setting the lit sub-server as errored: could not start Lit: received the shutdown signal
+2025-07-03 06:46:42.789 [ERR] STAT: could not start the lit sub-server: could not start Lit: received the shutdown signal
+2025-07-03 06:46:42.789 [INF] LITD: Shutdown signal received
+2025-07-03 06:46:42.790 [DBG] STAT: Setting the taproot-assets sub-server as stopped
+2025-07-03 06:46:49.832 [WRN] LITD: open /root/.lit/lit.conf: no such file or directory
+2025-07-03 06:46:49.836 [INF] LITD: LiT version: 0.14.0-alpha commit=v0.14.0-alpha
+2025-07-03 06:46:49.837 [DBG] STAT: Setting the accounts sub-server as enabled
+2025-07-03 06:46:49.837 [DBG] STAT: Setting the taproot-assets sub-server as enabled
+2025-07-03 06:46:49.838 [INF] LITD: Listening for http_tls on: 127.0.0.1:8443
+2025-07-03 06:46:49.839 [INF] SESS: Checking for schema update: latest_version=2, db_version=2
+2025-07-03 06:46:49.840 [INF] FWDB: Checking for schema update: latest_version=0, db_version=0
+2025-07-03 06:46:49.840 [INF] LTND: Version: 0.18.4-beta commit=lightning-terminal-v0.14.0-alpha, build=production, logging=default, debuglevel=debug
+2025-07-03 06:46:49.840 [INF] LTND: Active chain: Bitcoin (network=regtest)
+2025-07-03 06:46:49.841 [DBG] NTFR: ChainNotifier RPC server successfully register with root gRPC server
+2025-07-03 06:46:49.842 [DBG] NTFR: ChainKit RPC server successfully register with root gRPC server
+2025-07-03 06:46:49.842 [DBG] VRPC: Versioner RPC server successfully registered with root gRPC server
+2025-07-03 06:46:49.842 [DBG] WLKT: WalletKit RPC server successfully registered with root gRPC server
+2025-07-03 06:46:49.842 [DBG] ARPC: Autopilot RPC server successfully register with root gRPC server
+2025-07-03 06:46:49.842 [DBG] IRPC: Invoices RPC server successfully registered with root gRPC server
+2025-07-03 06:46:49.842 [DBG] NRPC: Neutrino RPC server successfully register with root gRPC server
+2025-07-03 06:46:49.842 [DBG] PRPC: Peers RPC server successfully register with root gRPC server
+2025-07-03 06:46:49.842 [DBG] RRPC: Router RPC server successfully register with root gRPC server
+2025-07-03 06:46:49.842 [DBG] SGNR: Signer RPC server successfully register with root gRPC server
+2025-07-03 06:46:49.842 [INF] RPCS: RPC server listening on bufconn
+2025-07-03 06:46:49.842 [INF] RPCS: RPC server listening on 0.0.0.0:10009
+2025-07-03 06:46:49.844 [DBG] NTFR: ChainNotifier REST server successfully registered with root REST server
+2025-07-03 06:46:49.847 [DBG] NTFR: ChainKit REST server successfully registered with root REST server
+2025-07-03 06:46:49.847 [DBG] VRPC: Versioner REST server successfully registered with root REST server
+2025-07-03 06:46:49.848 [DBG] WLKT: WalletKit REST server successfully registered with root REST server
+2025-07-03 06:46:49.848 [DBG] ARPC: Autopilot REST server successfully registered with root REST server
+2025-07-03 06:46:49.849 [DBG] IRPC: Invoices REST server successfully registered with root REST server
+2025-07-03 06:46:49.849 [DBG] NRPC: Neutrino REST server successfully registered with root REST server
+2025-07-03 06:46:49.850 [DBG] PRPC: Peers REST server successfully registered with root REST server
+2025-07-03 06:46:49.850 [DBG] RRPC: Router REST server successfully registered with root REST server
+2025-07-03 06:46:49.851 [DBG] SGNR: Signer REST server successfully registered with root REST server
+2025-07-03 06:46:49.867 [INF] RPCS: gRPC proxy started at 127.0.0.1:8080
+2025-07-03 06:46:49.870 [INF] LTND: Opening the main database, this might take a few minutes...
+2025-07-03 06:46:49.870 [INF] LTND: Opening bbolt database, sync_freelist=false, auto_compact=false
+2025-07-03 06:46:49.874 [INF] LTND: Creating local graph and channel state DB instances
+2025-07-03 06:46:49.876 [DBG] CHDB: Populating in-memory channel graph, this might take a while...
+2025-07-03 06:46:49.878 [DBG] CHDB: Finished populating in-memory channel graph (took 1.984583ms, num_node_features=0, num_nodes=0, num_channels=0)
+2025-07-03 06:46:49.878 [INF] CHDB: Checking for schema update: latest_version=31, db_version=31
+2025-07-03 06:46:49.878 [INF] CHDB: Checking for optional update: prune_revocation_log=false, db_version=empty
+2025-07-03 06:46:49.878 [INF] LTND: Database(s) now open (time_to_open=7.161041ms)!
+2025-07-03 06:46:49.878 [INF] LTND: We're not running within systemd or the service type is not 'notify'
+2025-07-03 06:46:49.878 [INF] LTND: Waiting for wallet encryption password. Use `lncli create` to create a wallet, `lncli unlock` to unlock an existing wallet, or `lncli changepassword` to change the password of an existing wallet and unlock it.
+2025-07-03 06:46:56.584 [DBG] RPCS: [/lnrpc.State/SubscribeState] requested
+2025-07-03 06:46:56.733 [DBG] RPCS: [/lnrpc.State/SubscribeState] requested
+2025-07-03 06:46:56.885 [DBG] RPCS: [/lnrpc.State/SubscribeState] requested
+2025-07-03 06:46:56.999 [DBG] RPCS: [/lnrpc.State/SubscribeState] requested
+2025-07-03 06:47:30.866 [DBG] RPCS: [/lnrpc.State/GetState] requested
+2025-07-03 06:47:31.074 [DBG] RPCS: [/lnrpc.State/SubscribeState] requested
+2025-07-03 06:48:53.378 [DBG] RPCS: [/lnrpc.State/SubscribeState] requested
+2025-07-03 06:48:53.536 [DBG] RPCS: [/lnrpc.State/SubscribeState] requested
+2025-07-03 06:48:53.549 [DBG] RPCS: [/lnrpc.State/GetState] requested
+2025-07-03 06:48:53.552 [DBG] RPCS: [/lnrpc.State/GetState] requested
+2025-07-03 06:48:53.700 [DBG] RPCS: [/lnrpc.State/SubscribeState] requested
+2025-07-03 06:48:53.701 [DBG] RPCS: [/lnrpc.State/SubscribeState] requested
+2025-07-03 06:48:53.711 [DBG] RPCS: [/lnrpc.State/SubscribeState] requested
+2025-07-03 06:48:58.494 [DBG] RPCS: [/lnrpc.WalletUnlocker/GenSeed] requested
+2025-07-03 06:49:00.840 [DBG] RPCS: [/lnrpc.WalletUnlocker/InitWallet] requested
+2025-07-03 06:49:02.827 [INF] LNWL: Opened wallet
+2025-07-03 06:49:02.860 [INF] LITD: Connecting basic lnd client
+2025-07-03 06:49:02.861 [INF] LITD: Basic lnd client connected
+2025-07-03 06:49:02.861 [INF] LITD: Connecting full lnd client
+2025-07-03 06:49:02.861 [INF] LNDC: Creating lnd connection to 127.0.0.1:10009
+2025-07-03 06:49:02.862 [INF] LNDC: Connected to lnd
+2025-07-03 06:49:02.863 [INF] LNDC: Waiting for lnd to unlock
+2025-07-03 06:49:02.863 [DBG] RPCS: [/lnrpc.State/SubscribeState] requested
+2025-07-03 06:49:02.863 [INF] LNDC: Wallet state of lnd is now: No wallet exists
+2025-07-03 06:49:02.864 [INF] LNDC: Wallet state of lnd is now: Wallet is unlocked
+2025-07-03 06:49:02.871 [DBG] RPCS: [/lnrpc.State/GetState] requested
+2025-07-03 06:49:03.012 [DBG] RPCS: [/lnrpc.State/SubscribeState] requested
+2025-07-03 06:49:03.765 [DBG] RPCS: [/lnrpc.State/GetState] requested
+2025-07-03 06:49:03.929 [DBG] RPCS: [/lnrpc.State/SubscribeState] requested
+2025-07-03 06:49:06.480 [INF] LNWL: Started listening for bitcoind block notifications via ZMQ on 34.84.66.29:28334
+2025-07-03 06:49:06.480 [INF] LNWL: Started listening for bitcoind transaction notifications via ZMQ on 34.84.66.29:28335
+2025-07-03 06:49:10.118 [INF] LNWL: The wallet has been unlocked without a time limit
+2025-07-03 06:49:11.196 [INF] CHRE: LightningWallet opened
+2025-07-03 06:49:11.688 [DBG] LNWL: Locating suitable block for birthday 2025-06-30 18:15:05 +0000 UTC between blocks 0-13105
+2025-07-03 06:49:12.173 [INF] HSWC: Cleaning circuits from disk for closed channels
+2025-07-03 06:49:12.173 [DBG] HSWC: Found 0 closed channels
+2025-07-03 06:49:12.173 [INF] HSWC: Finished cleaning: no closed channels found, no actions taken.
+2025-07-03 06:49:12.173 [INF] HSWC: Restoring in-memory circuit state from disk
+2025-07-03 06:49:12.174 [INF] HSWC: Payment circuits loaded: num_pending=0, num_open=0
+2025-07-03 06:49:12.176 [DBG] CRTR: Instantiating mission control with config: maximum history: 1000, minimum failure relax interval: 1m0s, estimator type: apriori, penalty halflife time: 1h0m0s, apriori hop probability: 0.6, apriori weight: 0.5, previous success probability: 0.95, capacity fraction: 0.9999
+2025-07-03 06:49:12.177 [INF] CRTR: Loaded 0 mission control entries
+2025-07-03 06:49:12.177 [DBG] CRTR: Mission control state reconstruction started
+2025-07-03 06:49:12.177 [DBG] CRTR: Mission control state reconstruction finished: n=0, time=12.042µs
+2025-07-03 06:49:12.178 [DBG] SRVR: Instantiating payment session source with config: AttemptCost=100 + 0.1%, MinRouteProbability=0.01
+2025-07-03 06:49:12.179 [INF] SWPR: Migrating UTXO nursery finalized TXIDs
+2025-07-03 06:49:12.179 [INF] LTND: Channel backup proxy channel notifier starting
+2025-07-03 06:49:12.179 [INF] ATPL: Instantiating autopilot with active=false, max_channels=5, allocation=0.600000, min_chan_size=20000, max_chan_size=16777215, private=false, min_confs=1, conf_target=3
+2025-07-03 06:49:12.179 [DBG] LTND: Populating dependencies for sub RPC server: SignRPC
+2025-07-03 06:49:12.180 [DBG] LTND: Populating dependencies for sub RPC server: WalletKitRPC
+2025-07-03 06:49:12.180 [DBG] LTND: Populating dependencies for sub RPC server: AutopilotRPC
+2025-07-03 06:49:12.180 [DBG] LTND: Populating dependencies for sub RPC server: ChainRPC
+2025-07-03 06:49:12.180 [DBG] LTND: Populating dependencies for sub RPC server: InvoicesRPC
+2025-07-03 06:49:12.180 [DBG] LTND: Populating dependencies for sub RPC server: PeersRPC
+2025-07-03 06:49:12.181 [DBG] LTND: Populating dependencies for sub RPC server: NeutrinoKitRPC
+2025-07-03 06:49:12.181 [DBG] LTND: Populating dependencies for sub RPC server: RouterRPC
+2025-07-03 06:49:12.181 [DBG] LTND: Populating dependencies for sub RPC server: WatchtowerRPC
+2025-07-03 06:49:12.181 [DBG] LTND: Populating dependencies for sub RPC server: WatchtowerClientRPC
+2025-07-03 06:49:12.181 [DBG] LTND: Populating dependencies for sub RPC server: DevRPC
+2025-07-03 06:49:12.182 [INF] NTFR: Baking macaroons for ChainNotifier RPC Server at: /root/.lnd/data/chain/bitcoin/regtest/chainnotifier.macaroon
+2025-07-03 06:49:12.184 [INF] WLKT: Baking macaroons for WalletKit RPC Server at: /root/.lnd/data/chain/bitcoin/regtest/walletkit.macaroon
+2025-07-03 06:49:12.185 [INF] IRPC: Baking macaroons for invoices RPC Server at: /root/.lnd/data/chain/bitcoin/regtest/invoices.macaroon
+2025-07-03 06:49:12.186 [INF] RRPC: Making macaroons for Router RPC Server at: /root/.lnd/data/chain/bitcoin/regtest/router.macaroon
+2025-07-03 06:49:12.187 [INF] SGNR: Making macaroons for Signer RPC Server at: /root/.lnd/data/chain/bitcoin/regtest/signer.macaroon
+2025-07-03 06:49:12.188 [DBG] RPCS: Starting sub RPC server: ChainRPC
+2025-07-03 06:49:12.188 [DBG] RPCS: Starting sub RPC server: VersionRPC
+2025-07-03 06:49:12.188 [DBG] RPCS: Starting sub RPC server: WalletKitRPC
+2025-07-03 06:49:12.188 [DBG] RPCS: Starting sub RPC server: AutopilotRPC
+2025-07-03 06:49:12.189 [DBG] RPCS: Starting sub RPC server: InvoicesRPC
+2025-07-03 06:49:12.189 [DBG] RPCS: Starting sub RPC server: NeutrinoKitRPC
+2025-07-03 06:49:12.189 [DBG] RPCS: Starting sub RPC server: PeersRPC
+2025-07-03 06:49:12.189 [DBG] RPCS: Starting sub RPC server: RouterRPC
+2025-07-03 06:49:12.189 [DBG] RPCS: Starting sub RPC server: SignRPC
+2025-07-03 06:49:12.189 [DBG] RPCS: Starting sub RPC server: WatchtowerRPC
+2025-07-03 06:49:12.189 [DBG] RPCS: Starting sub RPC server: WatchtowerClientRPC
+2025-07-03 06:49:12.190 [INF] LTND: We're not running within systemd or the service type is not 'notify'
+2025-07-03 06:49:12.190 [INF] LNDC: Wallet state of lnd is now: Lnd RPC server is ready for requests
+2025-07-03 06:49:12.192 [DBG] RPCS: [/lnrpc.Lightning/GetInfo] requested
+2025-07-03 06:49:13.104 [INF] LTND: Waiting for chain backend to finish sync, start_height=13105
+2025-07-03 06:49:14.193 [DBG] LNWL: Checking candidate block: height=6552, hash=1703e14ae50d22c968331e334db145e0ba0141fce543f72501d0e966816dddd6, timestamp=2025-06-19 16:05:26 +0000 UTC
+2025-07-03 06:49:16.237 [DBG] LTND: Syncing to block timestamp: 2025-07-03 06:47:37 +0000 UTC, is synced=false
+2025-07-03 06:49:16.707 [DBG] RPCS: [/verrpc.Versioner/GetVersion] requested
+2025-07-03 06:49:16.709 [INF] LNDC: lnd version: v0.18.4-beta, build tags 'litd,autopilotrpc,signrpc,walletrpc,chainrpc,invoicesrpc,watchtowerrpc,neutrinorpc,peersrpc'
+2025-07-03 06:49:16.709 [INF] LNDC: Using network regtest
+2025-07-03 06:49:16.709 [INF] LNDC: Waiting for lnd to be fully synced to its chain backend, this might take a while
+2025-07-03 06:49:16.710 [DBG] RPCS: [/lnrpc.Lightning/GetInfo] requested
+2025-07-03 06:49:17.180 [DBG] LNWL: Checking candidate block: height=9828, hash=03fa64b15f513cd5d352fdebc8b6db03a96539ed51edd512a496d2a772c985ee, timestamp=2025-06-26 10:53:10 +0000 UTC
+2025-07-03 06:49:19.692 [DBG] LNWL: Checking candidate block: height=11466, hash=5c6d2febbd64f60792d02bb1d0b3977e6b1f3de64ddf1bc934c8b57f7a458253, timestamp=2025-06-29 20:48:44 +0000 UTC
+2025-07-03 06:49:20.280 [DBG] LTND: Syncing to block timestamp: 2025-07-03 06:47:37 +0000 UTC, is synced=false
+2025-07-03 06:49:22.564 [DBG] LNWL: Checking candidate block: height=12285, hash=4632fc924a8d5effb91f3a3d52c6fe9bfd7e35f6ab35475cc1c13da0d68a7d34, timestamp=2025-07-01 13:46:40 +0000 UTC
+2025-07-03 06:49:23.042 [DBG] LTND: Syncing to block timestamp: 2025-07-03 06:47:37 +0000 UTC, is synced=false
+2025-07-03 06:49:23.311 [DBG] RPCS: [/lnrpc.State/GetState] requested
+2025-07-03 06:49:23.324 [DBG] RPCS: [/lnrpc.Lightning/GetInfo] requested
+2025-07-03 06:49:23.325 [DBG] RPCS: [/lnrpc.Lightning/ListPeers] requested
+2025-07-03 06:49:23.325 [DBG] RPCS: [listpeers] yielded [] peers
+2025-07-03 06:49:23.325 [DBG] RPCS: [/lnrpc.Lightning/WalletBalance] requested
+2025-07-03 06:49:23.716 [DBG] RPCS: [walletbalance] Total balance=0 BTC (confirmed=0 BTC, unconfirmed=0 BTC)
+2025-07-03 06:49:24.559 [DBG] LNWL: Checking candidate block: height=11875, hash=091e83e028850ffaa44e8be2f7b4e99d885cdaef3a85cd0b1d546373d5ca6701, timestamp=2025-06-30 17:16:12 +0000 UTC
+2025-07-03 06:49:24.560 [DBG] LNWL: Found birthday block: height=11875, hash=091e83e028850ffaa44e8be2f7b4e99d885cdaef3a85cd0b1d546373d5ca6701, timestamp=2025-06-30 17:16:12 +0000 UTC
+2025-07-03 06:49:25.750 [DBG] RPCS: [/lnrpc.Lightning/GetInfo] requested
+2025-07-03 06:49:26.450 [DBG] LTND: Syncing to block timestamp: 2025-07-03 06:47:37 +0000 UTC, is synced=false
+2025-07-03 06:49:27.140 [DBG] RPCS: [/lnrpc.State/SubscribeState] requested
+2025-07-03 06:49:30.356 [DBG] LTND: Syncing to block timestamp: 2025-07-03 06:47:37 +0000 UTC, is synced=false
+2025-07-03 06:49:31.808 [INF] LNWL: Started rescan from block 091e83e028850ffaa44e8be2f7b4e99d885cdaef3a85cd0b1d546373d5ca6701 (height 11875) for 0 addresses
+2025-07-03 06:49:33.278 [DBG] LTND: Syncing to block timestamp: 2025-07-03 06:47:37 +0000 UTC, is synced=false
+2025-07-03 06:49:34.886 [DBG] RPCS: [/lnrpc.Lightning/GetInfo] requested
+2025-07-03 06:49:36.792 [DBG] LTND: Syncing to block timestamp: 2025-07-03 06:47:37 +0000 UTC, is synced=false
+2025-07-03 06:49:40.527 [DBG] LTND: Syncing to block timestamp: 2025-07-03 06:47:37 +0000 UTC, is synced=false
+2025-07-03 06:49:43.578 [DBG] LTND: Syncing to block timestamp: 2025-07-03 06:47:37 +0000 UTC, is synced=false
+2025-07-03 06:49:44.567 [DBG] RPCS: [/lnrpc.Lightning/GetInfo] requested
+2025-07-03 06:49:47.467 [DBG] LTND: Syncing to block timestamp: 2025-07-03 06:47:37 +0000 UTC, is synced=false
+2025-07-03 06:49:53.492 [DBG] RPCS: [/lnrpc.Lightning/GetInfo] requested
+2025-07-03 06:50:38.099 [DBG] LNWL: Received block connected notification for height 13106 while rescanning
+2025-07-03 06:50:59.150 [DBG] LTND: Syncing to block timestamp: 2025-07-03 06:50:37 +0000 UTC, is synced=false
+2025-07-03 06:51:02.858 [DBG] LTND: Syncing to block timestamp: 2025-07-03 06:50:37 +0000 UTC, is synced=false
+2025-07-03 06:51:05.722 [DBG] LTND: Syncing to block timestamp: 2025-07-03 06:50:37 +0000 UTC, is synced=false
+2025-07-03 06:51:06.192 [DBG] RPCS: [/lnrpc.Lightning/GetInfo] requested
+2025-07-03 06:51:09.802 [DBG] LTND: Syncing to block timestamp: 2025-07-03 06:50:37 +0000 UTC, is synced=false
+2025-07-03 06:51:12.745 [DBG] LTND: Syncing to block timestamp: 2025-07-03 06:50:37 +0000 UTC, is synced=false
+2025-07-03 06:51:14.209 [DBG] RPCS: [/lnrpc.Lightning/GetInfo] requested
+2025-07-03 06:51:16.331 [DBG] LTND: Syncing to block timestamp: 2025-07-03 06:50:37 +0000 UTC, is synced=false
+2025-07-03 06:51:19.894 [DBG] LTND: Syncing to block timestamp: 2025-07-03 06:50:37 +0000 UTC, is synced=false

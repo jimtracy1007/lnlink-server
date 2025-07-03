@@ -1,7 +1,7 @@
 name: lnnode-${LINK_NETWORK}
 services:
   lit:
-    image: lnfi/lnnode:0.1.1
+    image: lnfi/lnnode:0.1.2
     build:
       dockerfile: ./Dockerfile
     container_name: ${LINK_NAME}-litd-${LINK_NETWORK}
@@ -11,6 +11,8 @@ services:
       - 1.1.1.1
     environment:
       - LINK_OWNER=${LINK_OWNER}
+      - ENABLE_TOR=${ENABLE_TOR}
+   
     restart: always
     volumes:
       - ${LINK_DATA_PATH}/lit:/root/.lit
@@ -28,11 +30,11 @@ services:
       - "8090"
       - "3001"
       - "9736"
-    ports:
+    # ports:
       # - "${LIT_PORT_HTTPS}:8443"
       # - "${LIT_PORT_LND}:10009"
-      - "${LINK_HTTP_PORT}:8090"
-      - "${RGB_LISTENING_PORT}:3001"
+      # - "${LINK_HTTP_PORT}:8090"
+      # - "${RGB_LISTENING_PORT}:3001"
       # - "${RGB_LDK_PEER_LISTENING_PORT}:9736"
     networks:
       - lnfi_network

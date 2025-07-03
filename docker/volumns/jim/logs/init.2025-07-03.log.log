@@ -1,0 +1,7 @@
+[2025-07-03T14:46:56.330] [INFO] init - Connected to the SQLite database.
+[2025-07-03T14:46:56.332] [INFO] init - Table "nostr_events" created successfully.
+[2025-07-03T14:46:56.333] [INFO] init - Index "nostr_events_eventId_IDX" created successfully.
+[2025-07-03T14:46:56.335] [INFO] init - Table "lnlink_transactions" created successfully.
+[2025-07-03T14:46:56.336] [INFO] init - Table "lnlink_orders" created successfully.
+[2025-07-03T14:46:56.384] [INFO] init - initAccount owner to DB owner npub1q7amuklx0fjw76dtulzzhhjmff8du5lyngw377d89hhrmj49w48ssltn7y init success.
+[2025-07-03T14:46:56.396] [INFO] init - initAccount flash_register to DB flash_register 575963c4ca4de1bfbe4bf0b9213db47fdac387667e0bc48811ac6cf4b6818bb7 init success.

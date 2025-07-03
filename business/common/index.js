@@ -3,7 +3,11 @@ const fs = require("node:fs")
 
 const { WALLET_STATE_CODE, WALLET_STATE } = require("@constants/index.js")
 
-const { nip04, getPublicKey, generatePrivateKey } = require("nostr-tools")
+const {
+  nip04,
+  getPublicKey,
+  generatePrivateKey,
+} = require("nostr-tools")
 
 const LndInstance = require("../service/rpc/lnd/instance.js")
 const TaprootAssetsInstance = require("../service/rpc/taprootAssets/instance.js")
@@ -159,7 +163,11 @@ async function getPayFeeLimit({ invoice, fixedLimit = 100 }) {
   }
   return computedFee
 }
-function combineResult({ result_type, result = {}, error }) {
+function combineResult({
+  result_type,
+  result = {},
+  error,
+}) {
   const ret = {
     result_type,
   }

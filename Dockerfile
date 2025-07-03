@@ -33,4 +33,4 @@ COPY --from=rgbbuilder /usr/bin/rgb-lightning-node /usr/bin/rgb-lightning-node
 EXPOSE 8443 10009 9735 8090 3001 9736
 
 ENTRYPOINT []
-CMD ["node","./app.js"] 
+CMD ["node","./start.js"] 

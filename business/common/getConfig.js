@@ -1,6 +1,4 @@
 const fs = require("node:fs")
-const path = require("node:path")
-const appRoot = require("app-root-path")
 const DEFAULT_ENV = require("../../config.default.js")
 const linkCache = require("../utils/linkCache")
 function isRemoteUrl(url) {
@@ -208,7 +206,7 @@ function getProcessConfig() {
   if (processConfig.LINK_NOSTR_RELAY_URI && typeof processConfig.LINK_NOSTR_RELAY_URI === "string") {
     processConfig.LINK_NOSTR_RELAY_URI = processConfig.LINK_NOSTR_RELAY_URI.split(",")
   }
-  processConfig.IS_LOCAL_ENV = processConfig.IS_LOCAL_ENV === "true"
+  processConfig.IS_LOCAL_ENV = processConfig.IS_LOCAL_ENV === "true" || processConfig.IS_LOCAL_ENV === true
 
   return processConfig
 }
@@ -229,12 +227,6 @@ async function initConfig() {
   combinedConfig.LINK_GRPC_HOST = `localhost:${combinedConfig.LND_RPC_PORT}`
   combinedConfig.ENABLE_TOR = combinedConfig.ENABLE_TOR === "true" || combinedConfig.ENABLE_TOR === true
   linkCache.set("config", combinedConfig)
-  if (combinedConfig.LINK_DATA_PATH.startsWith("./")) {
-    combinedConfig.LINK_DATA_PATH = path.join(appRoot.path, combinedConfig.LINK_DATA_PATH)
-    if (!combinedConfig.LINK_DATA_PATH.includes(combinedConfig.LINK_NAME)) {
-      combinedConfig.LINK_DATA_PATH = path.join(combinedConfig.LINK_DATA_PATH, combinedConfig.LINK_NAME)
-    }
-  }
   return combinedConfig
 }
 
