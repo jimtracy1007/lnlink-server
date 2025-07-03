@@ -1,10 +1,15 @@
-const Client = require("bitcoin-core")
 const { getConfig } = require("@business/common/getConfig.js")
+const Client = require("bitcoin-core")
 
 const config = getConfig()
-const { LIT_NETWORK, BITCOIND_RPCUSER, BITCOIND_RPCPASS, BITCOIND_RPCHOST } = config
+const {
+  LINK_NETWORK,
+  BITCOIND_RPCUSER,
+  BITCOIND_RPCPASS,
+  BITCOIND_RPCHOST,
+} = config
 const client = new Client({
-  network: LIT_NETWORK,
+  network: LINK_NETWORK,
   username: BITCOIND_RPCUSER,
   password: BITCOIND_RPCPASS,
   host: BITCOIND_RPCHOST.split(":")[0],

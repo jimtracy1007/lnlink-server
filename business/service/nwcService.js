@@ -29,7 +29,7 @@ const {
 const { getOpenedChannelList } = require("./lndService.js")
 const { getAssetDecimal } = require("./tapdService.js")
 
-const { LINK_OFFICIAL_RELAY_URI, LINK_FLASH_SITE_BASE_URI } = config
+const { LINK_OFFICIAL_RELAY_URI, LINK_FLASH_SITE_BASE_URL } = config
 const logger = new Logger("nwc")
 
 async function getLnlinkInfo(args) {
@@ -234,12 +234,12 @@ async function generateLnlink(args) {
   else {
     logger.info("NWC: generateLnlink success")
 
-    const { LINK_FLASH_SITE_BASE_URI } = config
+    const { LINK_FLASH_SITE_BASE_URL } = config
     const connect_str = `nostr+walletconnect://${p}?relay=${relay}&secret=${sk}`
     return {
       pubkey,
       connect_str,
-      flash_account_url: `${LINK_FLASH_SITE_BASE_URI}?lnlink=${connect_str}`,
+      flash_account_url: `${LINK_FLASH_SITE_BASE_URL}?lnlink=${connect_str}`,
     }
   }
 }
@@ -265,7 +265,7 @@ async function getLnlinkUserList(args) {
     const temItem = { ...item }
     if (Number(item.account_type) === ACCOUNT_TYPE.FLASH) {
       temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${LINK_OFFICIAL_RELAY_URI}&secret=${item.sk}`
-      temItem.flash_account_url = `${LINK_FLASH_SITE_BASE_URI}?lnlink=${temItem.connect_str}`
+      temItem.flash_account_url = `${LINK_FLASH_SITE_BASE_URL}?lnlink=${temItem.connect_str}`
     }
     return temItem
   })
@@ -298,7 +298,7 @@ async function updateLnlinkUserStatus(args) {
     const temItem = { ...item }
     if (Number(item.account_type) === ACCOUNT_TYPE.FLASH) {
       temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${LINK_OFFICIAL_RELAY_URI}&secret=${item.sk}`
-      temItem.flash_account_url = `${LINK_FLASH_SITE_BASE_URI}?lnlink=${temItem.connect_str}`
+      temItem.flash_account_url = `${LINK_FLASH_SITE_BASE_URL}?lnlink=${temItem.connect_str}`
     }
     return temItem
   })

@@ -7,7 +7,7 @@ const config = getConfig()
 const { getNodeState: getRGBNodeState } = require("@business/service/rgb")
 
 const { retryUntilSuccess } = require("@business/utils/executeWithRetry.js")
-const { isLocalENV } = require("@constants/index")
+const { IS_LOCAL_ENV } = require("@constants/index")
 const {
   WALLET_STATE_CODE,
 } = require("@constants/index.js")
@@ -62,7 +62,7 @@ const logger = new Logger("lnd")
 async function newAddress(args) {
   const { type } = args
 
-  const { LIT_NETWORK } = config
+  const { LINK_NETWORK } = config
   if (type === null || type === undefined) {
     throw new Error("type is required")
   }
@@ -70,7 +70,7 @@ async function newAddress(args) {
   const address = await lightningService.newAddress({
     type,
   })
-  if (LIT_NETWORK === "regtest") {
+  if (LINK_NETWORK === "regtest") {
     await sendRegtestBTC(address.address, 0.5)
   }
   return address
@@ -194,7 +194,13 @@ async function getNSTNodeInfo() {
     block_height: combineInfo?.block_height || 0,
     synced_to_chain: combineInfo?.synced_to_chain || false,
     name: lndconfig?.username,
-    status: { state: combineInfo?.state, rgb_state: rgbState, ...linkStatusObj, registe: lndconfig.registe, is_wallet_initialized: lndconfig.isWalletInitialized },
+    status: {
+      state: combineInfo?.state,
+      rgb_state: rgbState,
+      ...linkStatusObj,
+      registe: lndconfig.registe,
+      is_wallet_initialized: lndconfig.isWalletInitialized,
+    },
     owner: lndconfig?.owner,
     node_addr: lndconfig.nodeAddr,
     balance: combineInfo?.balance,
@@ -241,7 +247,11 @@ async function isConnectPeer({ node_pubkey }) {
 }
 
 async function send(args) {
-  const { invoice, withinfo, outgoing_chan_id = "" } = args
+  const {
+    invoice,
+    withinfo,
+    outgoing_chan_id = "",
+  } = args
   const lightningService = getLightningService()
   const paymentRequest = {
     payment_request: invoice,
@@ -554,7 +564,12 @@ async function nstGenseed() {
   throw new Error("Get seed error.")
 }
 async function nstInitWallet(args) {
-  const { password, withinfo, cipher_seed_mnemonic, origin_password } = args
+  const {
+    password,
+    withinfo,
+    cipher_seed_mnemonic,
+    origin_password,
+  } = args
   if (!password && !origin_password) {
     throw new Error("Password is null.")
   }
@@ -602,7 +617,13 @@ async function nstInitWallet(args) {
 }
 
 async function nstSendCoins(args) {
-  const { addr, amount, sat_per_vbyte, send_all, withinfo } = args
+  const {
+    addr,
+    amount,
+    sat_per_vbyte,
+    send_all,
+    withinfo,
+  } = args
 
   const lightningService = getLightningService()
 
@@ -656,7 +677,13 @@ async function nstCloseChannel(args) {
 }
 
 async function nstConnectPeer(args) {
-  const { pubkey, host, perm, timeout, withinfo } = args
+  const {
+    pubkey,
+    host,
+    perm,
+    timeout,
+    withinfo,
+  } = args
 
   const { LINK_NOSTR_NODE_NPUBKEY, LINK_NOSTR_NODE_HOST } = config
   const NODE_PUBKEY = pubkey || LINK_NOSTR_NODE_NPUBKEY
@@ -781,7 +808,11 @@ async function nstUnlockForce(args) {
 
 async function nstBakeNode(args) {
   const { withinfo } = args
-  const { channelBackupPath, lndNodeOriginPath, targetNodeBackupPath }
+  const {
+    channelBackupPath,
+    lndNodeOriginPath,
+    targetNodeBackupPath,
+  }
     = getConfigFilePath()
   const lightningService = getLightningService()
   const response = await lightningService.exportAllChannelBackups({})
@@ -894,13 +925,23 @@ async function nstVerifyMessage(args) {
 }
 
 async function nstGetTransactions(args) {
-  const { network, type, page_index, page_size } = args
-  return await getTransactionsByNetwork({ network, type, page_index, page_size })
+  const {
+    network,
+    type,
+    page_index,
+    page_size,
+  } = args
+  return await getTransactionsByNetwork({
+    network,
+    type,
+    page_index,
+    page_size,
+  })
 }
 
 async function startLink() {
   const { ENABLE_TOR } = config
-  const isStartTor = !isLocalENV || ENABLE_TOR
+  const isStartTor = !IS_LOCAL_ENV || ENABLE_TOR
   const ret = {}
   const linkStatus = await startTerminal(isStartTor)
   ret.linkStatus = linkStatus

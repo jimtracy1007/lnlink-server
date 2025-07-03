@@ -9,81 +9,76 @@ const logger = require("morgan")
 require("module-alias/register")
 
 const lndRouter = require("./api/index.js")
+const { getConfig } = require("./business/common/getConfig.js")
 const init = require("./business/init/index.js")
-const { LINK_HTTP_PORT } = require("./constants/index.js")
-
-const app = express()
-
-app.use(logger("dev"))
-app.use(bodyParser.urlencoded({ extended: true }))
-app.use(bodyParser.json())
-app.use(express.json())
-app.use(express.urlencoded({ extended: false }))
-app.use(cookieParser())
-app.use(express.static("public"))
 const debug = require("debug")("lndWrapper:server")
 const http = require("node:http")
 
-app.get("/", (_, res) => {
-  res.sendFile(path.join(__dirname, "public/initOwner.html"))
-})
-app.use("/api/lnd", lndRouter)
+async function start() {
+  const { LINK_HTTP_PORT } = getConfig()
+  const app = express()
 
-app.use((_req, _res, next) => {
-  next(createError(404))
-})
-// error handler
-app.use((err, req, res) => {
+  app.use(logger("dev"))
+  app.use(bodyParser.urlencoded({ extended: true }))
+  app.use(bodyParser.json())
+  app.use(express.json())
+  app.use(express.urlencoded({ extended: false }))
+  app.use(cookieParser())
+  app.use(express.static("public"))
+
+  app.get("/", (_, res) => {
+    res.sendFile(path.join(__dirname, "public/initOwner.html"))
+  })
+  app.use("/api/lnd", lndRouter)
+
+  app.use((_req, _res, next) => {
+    next(createError(404))
+  })
+  // error handler
+  app.use((err, req, res) => {
   // set locals, only providing error in development
-  res.locals.message = err.message
-  res.locals.error = req.app.get("env") === "development" ? err : {}
+    res.locals.message = err.message
+    res.locals.error = req.app.get("env") === "development" ? err : {}
 
-  // render the error page
-  res.status(err.status || 500)
-  res.render("error")
-})
+    // render the error page
+    res.status(err.status || 500)
+    res.render("error")
+  })
 
-app.set("port", LINK_HTTP_PORT)
+  app.set("port", LINK_HTTP_PORT)
 
-const server = http.createServer(app)
+  const server = http.createServer(app)
 
-function onError(error) {
-  if (error.syscall !== "listen") {
-    throw error
-  }
+  function onError(error) {
+    if (error.syscall !== "listen") {
+      throw error
+    }
 
-  const bind
+    const bind
     = typeof LINK_HTTP_PORT === "string"
       ? `Pipe ${LINK_HTTP_PORT}`
       : `Port ${LINK_HTTP_PORT}`
 
-  // handle specific listen errors with friendly messages
-  switch (error.code) {
-    case "EACCES":
-      console.error(`${bind} requires elevated privileges`)
-      break
-    case "EADDRINUSE":
-      console.error(`${bind} is already in use`)
-      break
-    default:
-      throw error
+    // handle specific listen errors with friendly messages
+    switch (error.code) {
+      case "EACCES":
+        console.error(`${bind} requires elevated privileges`)
+        break
+      case "EADDRINUSE":
+        console.error(`${bind} is already in use`)
+        break
+      default:
+        throw error
+    }
   }
+
+  function onListening() {
+    debug(`Listening on ${LINK_HTTP_PORT}`)
+    init()
+  }
+  server.listen(LINK_HTTP_PORT)
+  server.on("error", onError)
+  server.on("listening", onListening)
 }
 
-function onListening() {
-  debug(`Listening on ${LINK_HTTP_PORT}`)
-  init()
-}
-server.listen(LINK_HTTP_PORT)
-server.on("error", onError)
-server.on("listening", onListening)
-
-process.on("SIGINT", () => {
-  console.log("Received SIGINT. Press Control-D to exit.")
-  process.exit()
-})
-
-process.on("SIGTERM", () => {
-  console.log("Received SIGTERM. Shutting down gracefully.")
-  process.exit()
-})
+module.exports = start

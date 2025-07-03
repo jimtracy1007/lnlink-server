@@ -8,14 +8,14 @@ export TOR_SOCKS="127.0.0.1:9050"
 export TOR_CONTROL="127.0.0.1:9051"
 
 # Litd
-export LIT_NAME="Lnfi"
-export LIT_NETWORK="regtest"
+export LINK_NAME="Lnfi"
+export LINK_NETWORK="regtest"
 export LIT_UI_PASSWORD="LNFI_34-UIPWD"
 export LIT_PORT_HTTPS="8543"
 export LIT_PORT_LND="10009"
 export LIT_TLSEXTRAIP="127.0.0.1"
 export LIT_TLSEXTRADOMAIN="localhost"
-export LIT_DATA_PATH="./docker/volumes"
+export LINK_DATA_PATH="./docker/volumes"
 
 # Litd.LND
 # 如有需要可以启用 LND_EXTERNALIP，例如：export LND_EXTERNALIP="192.168.0.88"

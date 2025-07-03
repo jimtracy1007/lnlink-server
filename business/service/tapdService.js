@@ -31,11 +31,11 @@ const {
   getLNDOwner,
 } = require("./dbService.js")
 
-const { LINK_UNISERVE_SERVER_HOST, LINK_NOSTR_NODE_NPUBKEY } = config
+const { LINK_UNIVERSE_HOST, LINK_NOSTR_NODE_NPUBKEY } = config
 const logger = new Logger("tapd")
 const syncUniverse = withChecks(async (args) => {
   const {
-    universe_host = LINK_UNISERVE_SERVER_HOST,
+    universe_host = LINK_UNIVERSE_HOST,
     sync_mode = 1,
     sync_targets,
   } = args

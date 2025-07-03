@@ -145,7 +145,12 @@ function nwcProxy() {
 
         const nodeInfo = await getCacheNodeInfo(false)
 
-        const { outgoingBalance, balance, incomingBalance, assetName }
+        const {
+          outgoingBalance,
+          balance,
+          incomingBalance,
+          assetName,
+        }
           = await getBalance(lnlinkUser)
 
         if (nodeInfo) {
@@ -311,7 +316,12 @@ function nwcProxy() {
     },
     make_invoice: async (params = {}) => {
       try {
-        const { amount, event_id, lnlinkUser, expiry } = params
+        const {
+          amount,
+          event_id,
+          lnlinkUser,
+          expiry,
+        } = params
         if (!amount) {
           return combineResult({
             result_type: "make_invoice",
@@ -366,7 +376,11 @@ function nwcProxy() {
       }
     },
     pay_taproot_invoice: async (params = {}) => {
-      const { invoice, event_id, lnlinkUser } = params
+      const {
+        invoice,
+        event_id,
+        lnlinkUser,
+      } = params
 
       try {
         if (!invoice) {
@@ -540,7 +554,11 @@ function nwcProxy() {
       }
     },
     pay_invoice: async (params = {}) => {
-      const { invoice, event_id, lnlinkUser } = params
+      const {
+        invoice,
+        event_id,
+        lnlinkUser,
+      } = params
       try {
         if (!invoice) {
           return combineResult({
@@ -554,7 +572,7 @@ function nwcProxy() {
           pay_req: invoice,
         })
         const destination = decodeInvoice.destination
-        const NETWORK = config.LIT_NETWORK
+        const NETWORK = config.LINK_NETWORK
         const destinationPubkeys = WHITE_PUBKEY_LIST[NETWORK]
 
         if (

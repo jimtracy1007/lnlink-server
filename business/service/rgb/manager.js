@@ -1,31 +1,37 @@
 const { spawn, exec } = require("node:child_process")
 const { getConfig } = require("@business/common/getConfig.js")
-// const linkEvent = require("@business/utils/linkEvent")
-const { isLocalENV } = require("@constants/index")
-
 const config = getConfig()
 const Logger = require("@business/utils/log4js")
 const logger = new Logger("rgb")
-const { RGB_NETWORK, LIT_NAME, LIT_NETWORK, LIT_ENABLE_TOR, RGB_LDK_PEER_LISTENING_PORT = 9736, LIT_TOR_SOCKS_PORT = 9050, LIT_TOR_CONTROL_PORT = 9051, LIT_LOCAL_BASE_PATH, BINARY_PATH } = config
+const {
+  LINK_NETWORK,
+  LINK_NAME,
+  ENABLE_TOR,
+  RGB_LDK_PEER_LISTENING_PORT = 9736,
+  LINK_DATA_PATH,
+  BINARY_PATH,
+  IS_LOCAL_ENV,
+} = config
 const services = {
   rgb: {
     command: BINARY_PATH
       ? `${BINARY_PATH}/rgb-lightning-node`
       : "rgb-lightning-node",
-    baseArgs: [LIT_LOCAL_BASE_PATH ? `${LIT_LOCAL_BASE_PATH}/rgb` : "/root/.rgb"],
+    baseArgs: [LINK_DATA_PATH ? `${LINK_DATA_PATH}/rgb` : "/root/.rgb"],
     args: null,
     process: null,
   },
-  tor: { command: "tor", args: [], process: null },
+  tor: {
+    command: "tor",
+    args: [],
+    process: null,
+  },
 }
-const TOR_CONFIG = {
-  TOR_SOCKS: `127.0.0.1:${LIT_TOR_SOCKS_PORT}`,
-  TOR_CONTROL: `127.0.0.1:${LIT_TOR_CONTROL_PORT}`,
-}
+
 async function constructLitdArgs(injectArgs = []) {
   const args = [
     `--daemon-listening-port=3001`,
-    `--network=${RGB_NETWORK}`,
+    `--network=${LINK_NETWORK}`,
     `--ldk-peer-listening-port=${RGB_LDK_PEER_LISTENING_PORT}`,
     "--max-media-upload-size-mb=5",
   ]
@@ -41,10 +47,10 @@ function checkProcess(name) {
       })
     }
     else if (name === "rgb") {
-      if (isLocalENV) {
+      if (IS_LOCAL_ENV) {
         // Check process inside Docker containe
         exec(
-          `docker exec ${LIT_NAME}-rgb-${LIT_NETWORK} pgrep -f 'rgb-lightning-node'`,
+          `docker exec ${LINK_NAME}-rgb-${LINK_NETWORK} pgrep -f 'rgb-lightning-node'`,
           (_err, stdout) => {
             resolve(stdout.trim() ? "Running" : "Stopped")
           },
@@ -72,20 +78,11 @@ async function getRGBStatus() {
   )
 }
 
-function startService(name, includeTor = false) {
+function startService(name) {
   return new Promise((resolve, reject) => {
     if (name === "rgb") {
-      const env = includeTor
-        ? {
-            ALL_PROXY: `socks5:${TOR_CONFIG.TOR_SOCKS}`,
-            HTTP_PROXY: `socks5:${TOR_CONFIG.TOR_SOCKS}`,
-            HTTPS_PROXY: `socks5:${TOR_CONFIG.TOR_SOCKS}`,
-          }
-        : {}
-      // console.log(services[name].command, services[name].args, env)
       const proc = spawn(services[name].command, services[name].args, {
         stdio: "pipe",
-        env,
       })
       services[name].process = proc
       proc.stdout.on("data", (data) => {
@@ -135,7 +132,7 @@ function startService(name, includeTor = false) {
 
 async function startRGB() {
   const startStatus = await getRGBStatus()
-  const isStartTor = LIT_ENABLE_TOR === "true" || LIT_ENABLE_TOR === true
+  const isStartTor = ENABLE_TOR === "true" || ENABLE_TOR === true
   const rgbStatus = startStatus.find(item => item.service_name === "rgb")
   // console.log("🚀 ~ startRGB ~ rgbStatus:", rgbStatus)
   const torStatus = startStatus.find(item => item.service_name === "tor")
@@ -154,7 +151,7 @@ async function startRGB() {
 }
 
 async function stopRGB() {
-  // const { RGB_NETWORK } = getConfig() // Assuming RGB_NETWORK is used for stopping, but seems unused in this refactor
+  // const { LINK_NETWORK } = getConfig() // Assuming LINK_NETWORK is used for stopping, but seems unused in this refactor
   const name = "rgb" // Define name locally for consistency
   const findAndKillProcess = (command) => {
     return new Promise((resolve, reject) => {

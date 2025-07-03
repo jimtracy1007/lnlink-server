@@ -2,14 +2,14 @@ version: "3.8"
 services:
   wrapper-azel:
     image: azelliu/azel-wrapper:v2
-    container_name: ${LIT_NAME}-wrapper-${LIT_NETWORK}
+    container_name: ${LINK_NAME}-wrapper-${LINK_NETWORK}
     environment:
-      SERVICENAME: ${LIT_NAME:-lightning}
-      GRPC_HOST: ${GRPC_HOST:-${LIT_NAME}-litd-${LIT_NETWORK}:10009}
+      SERVICENAME: ${LINK_NAME:-lightning}
+      GRPC_HOST: ${GRPC_HOST:-${LINK_NAME}-litd-${LINK_NETWORK}:10009}
       CERT_FILE_PATH: ${CERT_FILE_PATH:-/root/.lnd/tls.cert}
       MACAROON_FILE_PATH: ${MACAROON_FILE_PATH}
       NOSTR_RELAY_URI: ${NOSTR_RELAY_URI:-wss://relay.lnfi.network}
-      NETWORK: ${LIT_NETWORK}
+      NETWORK: ${LINK_NETWORK}
       PORT: ${PORT}
       DEBUG: ${DEBUG}
       NOSTR_NODE_HOST: ${NOSTR_NODE_HOST}
@@ -20,7 +20,7 @@ services:
       UNISERVE_SERVER_HOST: ${UNISERVE_SERVER_HOST}
       ORACLE_SERVER_HOST: ${ORACLE_SERVER_HOST}
       FLASH_SITE_BASE_URI: ${FLASH_SITE_BASE_URI}
-      LIT_NETWORK: ${LIT_NETWORK}
+      LINK_NETWORK: ${LINK_NETWORK}
       LIT_TLSEXTRADOMAIN: ${LIT_TLSEXTRADOMAIN}
       LIT_TLSEXTRAIP: ${LIT_TLSEXTRAIP}
       TAPD_TLSEXTRADOMAIN: ${TAPD_TLSEXTRADOMAIN}
@@ -38,7 +38,7 @@ services:
       LOOP_SERVER: ${LOOP_SERVER}
       LIT_PORT_HTTPS: ${LIT_PORT_HTTPS}
       LIT_PORT_LND: ${LIT_PORT_LND}
-      LIT_DATA_PATH: ${LIT_DATA_PATH}
+      LINK_DATA_PATH: ${LINK_DATA_PATH}
       TOR_PATH: ${TOR_PATH}
     volumes:
       - /root/.lit

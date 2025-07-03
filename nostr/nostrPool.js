@@ -1,4 +1,9 @@
-const { nip04, finishEvent: finalizeEvent, SimplePool, getPublicKey } = require("nostr-tools")
+const {
+  nip04,
+  finishEvent: finalizeEvent,
+  SimplePool,
+  getPublicKey,
+} = require("nostr-tools")
 const ws = require("ws")
 
 globalThis.WebSocket = ws
@@ -12,9 +17,15 @@ const config = getConfig()
 
 const { LINK_NOSTR_RELAY_URI } = config
 
-const relays = [LINK_NOSTR_RELAY_URI]
+const relays = [...LINK_NOSTR_RELAY_URI]
 
-async function buildEvent({ message, kind = 4, targetPubkey, privateKey, tags }) {
+async function buildEvent({
+  message,
+  kind = 4,
+  targetPubkey,
+  privateKey,
+  tags,
+}) {
   if (!message) {
     throw new Error("No message provided.")
   }
@@ -35,7 +46,13 @@ async function buildEvent({ message, kind = 4, targetPubkey, privateKey, tags })
 
   return finalizeEvent(event, privateKey)
 }
-async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey, kind = 4, replayEventId }) {
+async function execSendMessage({
+  message,
+  sendToNostrAddress,
+  robotPrivatekey,
+  kind = 4,
+  replayEventId,
+}) {
   const tags = sendToNostrAddress
     ? [
         ["p", sendToNostrAddress],
@@ -55,7 +72,12 @@ async function execSendMessage({ message, sendToNostrAddress, robotPrivatekey, k
   return event
 }
 
-async function execSendMessageAndReturn({ message, sendToNostrAddress, robotPrivatekey, kind = 4 }) {
+async function execSendMessageAndReturn({
+  message,
+  sendToNostrAddress,
+  robotPrivatekey,
+  kind = 4,
+}) {
   const tags = sendToNostrAddress
     ? [
         ["p", sendToNostrAddress],

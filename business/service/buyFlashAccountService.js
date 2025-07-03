@@ -15,15 +15,19 @@ const {
 } = require("./dbService.js")
 const { getNodeOwnerBalanceByAssetId } = require("./nwcService.js")
 
-const { addInvoice, listAssets, queryRateTick } = require("./tapdService.js")
+const {
+  addInvoice,
+  listAssets,
+  queryRateTick,
+} = require("./tapdService.js")
 
 async function getBuyFlashAccountAsset() {
-  const { LIT_NETWORK } = config
+  const { LINK_NETWORK } = config
 
   const assetRet = await listAssets({})
 
   let asset = {}
-  if (LIT_NETWORK === "mainnet") {
+  if (LINK_NETWORK === "mainnet") {
     asset = await assetRet.find(item => item.asset_name === "USDT")
   }
   else {
@@ -45,12 +49,12 @@ async function get_buy_flash_account_info() {
       = asset_id === SATS_ID
         ? 1
         : await queryRateTick({
-          transaction_type: 1,
-          subject_asset_id: asset_id,
-          subject_asset_mount: 1,
-        }).catch((e) => {
-          console.error("❌~ queryRateTick: ~ e", e.message)
-        })
+            transaction_type: 1,
+            subject_asset_id: asset_id,
+            subject_asset_mount: 1,
+          }).catch((e) => {
+            console.error("❌~ queryRateTick: ~ e", e.message)
+          })
 
     const feeRate = rateRet?.ok?.asset_rates?.subjectAssetRate
 
@@ -90,7 +94,11 @@ async function buy_flash_account(args) {
 
     if (pay_asset_type === "sats") {
       const invoice = await lightningService.addInvoice({
-        memo: JSON.stringify({ social_id, account_type, name }),
+        memo: JSON.stringify({
+          social_id,
+          account_type,
+          name,
+        }),
         value: asset_amount,
       })
       const amount = await getAssetAmt(asset_id, asset_amount)
@@ -127,7 +135,11 @@ async function buy_flash_account(args) {
         asset_amount,
         lnlinkUser,
         event_id,
-        description: JSON.stringify({ social_id, account_type, name }),
+        description: JSON.stringify({
+          social_id,
+          account_type,
+          name,
+        }),
       })
       if (invoice) {
         return combineResult({
@@ -156,13 +168,13 @@ async function get_mine_flash_account(args) {
     const p = lnlink_user?.node_pubkey
     const sk = lnlink_user?.sk
 
-    const { LINK_OFFICIAL_RELAY_URI, LINK_FLASH_SITE_BASE_URI } = config
+    const { LINK_OFFICIAL_RELAY_URI, LINK_FLASH_SITE_BASE_URL } = config
     const relay = LINK_OFFICIAL_RELAY_URI
     const connect_str = `nostr+walletconnect://${p}?relay=${relay}&secret=${sk}`
     const social_id = lnlink_user?.social_id
     const ret = {
       connect_str,
-      flash_account_url: `${LINK_FLASH_SITE_BASE_URI}?lnlink=${connect_str}`,
+      flash_account_url: `${LINK_FLASH_SITE_BASE_URL}?lnlink=${connect_str}`,
       social_id,
     }
     return combineResult({

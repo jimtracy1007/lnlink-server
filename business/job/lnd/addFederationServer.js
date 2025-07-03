@@ -15,7 +15,7 @@ async function addFederationServer() {
       const universeService = getUniverseService()
       const listUniverses = await universeService.listFederationServers({})
       const isAdded = listUniverses?.servers?.find(
-        item => item.host === config.LINK_UNISERVE_SERVER_HOST,
+        item => item.host === config.LINK_UNIVERSE_HOST,
       )
       if (isAdded) {
         logger.info(
@@ -27,7 +27,7 @@ async function addFederationServer() {
           .addFederationServer({
             servers: [
               {
-                host: config.LINK_UNISERVE_SERVER_HOST,
+                host: config.LINK_UNIVERSE_HOST,
               },
             ],
           })
@@ -39,10 +39,10 @@ async function addFederationServer() {
           `Job addFederationServer result:true`,
         )
       }
-      logger.info(`Job addFederationServer start call syncUniverse, universe_host:${config.LINK_UNISERVE_SERVER_HOST}`)
+      logger.info(`Job addFederationServer start call syncUniverse, universe_host:${config.LINK_UNIVERSE_HOST}`)
       const syncUniverseRet = await universeService
         .syncUniverse({
-          universe_host: config.LINK_UNISERVE_SERVER_HOST,
+          universe_host: config.LINK_UNIVERSE_HOST,
           sync_mode: 1,
         })
         .catch((err) => {

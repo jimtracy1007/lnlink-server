@@ -2,19 +2,13 @@ const { spawn, exec } = require("node:child_process")
 const { writeLNDConfig } = require("@business/common")
 const { getConfig } = require("@business/common/getConfig.js")
 const linkEvent = require("@business/utils/linkEvent")
-const { isLocalENV } = require("@constants/index")
 
 const config = getConfig()
 
 const {
-  LIT_NETWORK,
-  LIT_NAME,
-  LIT_TLSEXTRADOMAIN,
-  TAPD_TLSEXTRADOMAIN,
-  LIT_TLSEXTRAIP,
-  LND_DEBUG_LEVEL,
-  LND_TLSEXTRADOMAIN,
-  LND_TLSEXTRAIP,
+  LINK_NETWORK,
+  LINK_NAME,
+  LINK_DEBUG,
   LINK_NOSTR_NODE_NPUBKEY,
   LINK_NOSTR_NODE_HOST,
   BITCOIND_RPCHOST,
@@ -23,29 +17,29 @@ const {
   BITCOIND_RPCPASS,
   BITCOIND_ZMQBLOCK,
   BITCOIND_ZMQRAWTX,
-  LOOP_SERVER,
-  TAPD_TLSEXTRAIP,
-  LIT_DIR = config.LIT_LOCAL_BASE_PATH
-    ? `${config.LIT_LOCAL_BASE_PATH}/litd`
+  LIT_DIR = config.LINK_DATA_PATH
+    ? `${config.LINK_DATA_PATH}/litd`
     : "",
-  LND_DATA_DIR = config.LIT_LOCAL_BASE_PATH
-    ? `${config.LIT_LOCAL_BASE_PATH}/lnd/data`
+  LND_DATA_DIR = config.LINK_DATA_PATH
+    ? `${config.LINK_DATA_PATH}/lnd/data`
     : "",
-  LND_TLS_CERT_PATH = config.LIT_LOCAL_BASE_PATH
-    ? `${config.LIT_LOCAL_BASE_PATH}/lnd/tls.cert`
+  LND_TLS_CERT_PATH = config.LINK_DATA_PATH
+    ? `${config.LINK_DATA_PATH}/lnd/tls.cert`
     : "",
-  LND_TLS_KEY_PATH = config.LIT_LOCAL_BASE_PATH
-    ? `${config.LIT_LOCAL_BASE_PATH}/lnd/tls.key`
+  LND_TLS_KEY_PATH = config.LINK_DATA_PATH
+    ? `${config.LINK_DATA_PATH}/lnd/tls.key`
     : "",
-  TAPD_DATA_DIR = config.LIT_LOCAL_BASE_PATH
-    ? `${config.LIT_LOCAL_BASE_PATH}/tapd/data`
+  TAPD_DATA_DIR = config.LINK_DATA_PATH
+    ? `${config.LINK_DATA_PATH}/tapd/data`
     : "",
   LND_RPC_PORT = 10009,
-  LND_LISTEN_PORT = 9735,
-  LIT_ENABLE_TOR = false,
+  LND_PEER_LISTEN_PORT = 9735,
+  ENABLE_TOR = false,
   LIT_TOR_SOCKS_PORT = 9050,
   LIT_TOR_CONTROL_PORT = 9051,
+  IS_LOCAL_ENV,
 } = config
+
 const services = {
   litd: {
     command: process.env.BINARY_PATH
@@ -54,7 +48,11 @@ const services = {
     args: null,
     process: null,
   },
-  tor: { command: "tor", args: [], process: null },
+  tor: {
+    command: "tor",
+    args: [],
+    process: null,
+  },
 }
 
 async function constructLitdArgs(includeTor = false) {
@@ -65,30 +63,25 @@ async function constructLitdArgs(includeTor = false) {
   const { TOR_SOCKS, TOR_CONTROL } = TOR_CONFIG
   const args = [
     "--disableui",
-    `--network=${LIT_NETWORK}`,
-    `--tlsextradomain=${LIT_TLSEXTRADOMAIN}`,
-    `--tlsextradomain=${LIT_NAME}-litd-${LIT_NETWORK}`,
-    `--tlsextradomain=${TAPD_TLSEXTRADOMAIN}`,
-    `--tlsextraip=${LIT_TLSEXTRAIP}`,
-    "--tlsextraip=127.0.0.1",
+    `--network=${LINK_NETWORK}`,
+    `--tlsextradomain=${LINK_NAME}-litd-${LINK_NETWORK}`,
+    `--tlsextradomain=localhost`,
+    `--tlsextraip=127.0.0.1`,
     "--lnd-mode=integrated",
 
     // "--lnd.noseedbackup",
     "--lnd.bitcoin.active",
-    `--lnd.bitcoin.${LIT_NETWORK}`,
+    `--lnd.bitcoin.${LINK_NETWORK}`,
     "--lnd.bitcoin.node=bitcoind",
-    `--lnd.alias=${LIT_NAME || "lnlink"}`,
-    `--lnd.tlsextradomain=${LND_TLSEXTRADOMAIN}`,
-    `--lnd.tlsextradomain=${LIT_NAME}-litd-${LIT_NETWORK}`,
-    `--lnd.tlsextradomain=${TAPD_TLSEXTRADOMAIN}`,
-    "--lnd.tlsextradomain=localhost",
-    `--lnd.tlsextraip=${LND_TLSEXTRAIP}`,
+    `--lnd.alias=${LINK_NAME || "lnlink"}`,
+    `--lnd.tlsextradomain=${LINK_NAME}-litd-${LINK_NETWORK}`,
+    `--lnd.tlsextradomain=localhost`,
     "--lnd.tlsextraip=127.0.0.1",
     // `--lnd.externalip=${LND_EXTERNALIP}`,
     `--lnd.rpclisten=0.0.0.0:${LND_RPC_PORT}`,
-    `--lnd.listen=0.0.0.0:${LND_LISTEN_PORT}`,
+    `--lnd.listen=0.0.0.0:${LND_PEER_LISTEN_PORT}`,
     // `--lnd.restlisten=0.0.0.0:${LND_REST_PORT}`,
-    `--lnd.debuglevel=${LND_DEBUG_LEVEL}`,
+    `--lnd.debuglevel=${LINK_DEBUG ? "debug" : "info"}`,
     "--lnd.rpcmiddleware.enable",
     "--lnd.protocol.wumbo-channels",
     "--lnd.maxpendingchannels=10",
@@ -108,8 +101,8 @@ async function constructLitdArgs(includeTor = false) {
     "--autopilot.disable",
 
     "--taproot-assets-mode=integrated",
-    `--taproot-assets.tlsextradomain=${TAPD_TLSEXTRADOMAIN}`,
-    `--taproot-assets.tlsextraip=${TAPD_TLSEXTRAIP}`,
+    `--taproot-assets.tlsextradomain=localhost`,
+    `--taproot-assets.tlsextraip=127.0.0.1`,
     "--taproot-assets.tlsextraip=127.0.0.1",
     "--taproot-assets.universe.public-access=rw",
     "--taproot-assets.universe.sync-all-assets",
@@ -124,10 +117,10 @@ async function constructLitdArgs(includeTor = false) {
     `--faraday.bitcoin.password=${BITCOIND_RPCPASS}`,
     "--faraday.debuglevel=info",
     "--loop-mode=disable",
-    `--loop.network=${LIT_NETWORK}`,
+    /* `--loop.network=${LINK_NETWORK}`,
     "--loop.tlsautorefresh",
     `--loop.server.host=${LOOP_SERVER}`,
-    "--loop.server.notls",
+    "--loop.server.notls", */
     "--pool-mode=disable",
   ]
 
@@ -175,11 +168,10 @@ function checkProcess(name) {
       })
     }
     else if (name === "litd") {
-      if (isLocalENV) {
+      if (IS_LOCAL_ENV) {
         // Check process inside Docker container
-        const { LIT_NAME, LIT_NETWORK } = getConfig()
         exec(
-          `docker exec ${LIT_NAME}-litd-${LIT_NETWORK} pgrep -f '^${services[name].command}( |$)'`,
+          `docker exec ${LINK_NAME}-litd-${LINK_NETWORK} pgrep -f '^${services[name].command}( |$)'`,
           (_err, stdout) => {
             if (!stdout.trim()) {
               resolve("Stopped")
@@ -187,7 +179,7 @@ function checkProcess(name) {
             }
             // Assuming lncli is also available in the container
             exec(
-              `docker exec ${LIT_NAME}-litd-${LIT_NETWORK} lncli state`,
+              `docker exec ${LINK_NAME}-litd-${LINK_NETWORK} lncli state`,
               (err) => {
                 if (err) {
                   console.log(
@@ -285,8 +277,9 @@ function startService(name) {
     }
   })
 }
+
 function stopService(name) {
-  const { LIT_NETWORK } = getConfig()
+  const { LINK_NETWORK } = getConfig()
   return new Promise((resolve, reject) => {
     if (!services[name]) {
       return reject(new Error(`${name} does not exist`))
@@ -347,7 +340,7 @@ function stopService(name) {
     }
 
     if (name === "litd") {
-      exec(`lncli --network=${LIT_NETWORK} stop`, async (err, stdout) => {
+      exec(`lncli --network=${LINK_NETWORK} stop`, async (err, stdout) => {
         if (!err) {
           console.log(`${name} stopped gracefully: ${stdout}`)
           return resolve(true)
@@ -372,8 +365,9 @@ function stopService(name) {
     }
   })
 }
+
 async function startTerminal() {
-  const isStartTor = LIT_ENABLE_TOR === "true" || LIT_ENABLE_TOR === true
+  const isStartTor = ENABLE_TOR === "true" || ENABLE_TOR === true
 
   const startStatus = await getTerminalStatus()
 
@@ -393,6 +387,7 @@ async function startTerminal() {
   linkEvent.emit("startJobs")
   return endStatus
 }
+
 async function configTerminal(config = {}) {
   if (Object.keys(config).length === 0) {
     throw new Error("config is empty")

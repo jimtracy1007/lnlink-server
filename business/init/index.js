@@ -18,7 +18,7 @@ async function init() {
   await startRGB()
   linkEvent.emit("listenNostrEvent")
 
-  if (config.CUR_ENV === "local") {
+  if (config.IS_LOCAL_ENV) {
     setCacheMacaroon("12345678")
   }
 }

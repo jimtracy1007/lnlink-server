@@ -17,7 +17,11 @@ const {
 const { getFlashAccountRegiter } = require("@business/utils/lnlink.js")
 const Logger = require("@business/utils/log4js.js")
 const dayjs = require("dayjs")
-const { nip19, nip04, getPublicKey } = require("nostr-tools")
+const {
+  nip19,
+  nip04,
+  getPublicKey,
+} = require("nostr-tools")
 const {
   NWC_PERMISSIONS,
   EVENT_HANDLE_STATUS,
@@ -73,9 +77,17 @@ async function parseAndExecute(message, subFrom, eventId) {
       })
     }
 
-    const { method, params, node_type = "lnd" } = obj
+    const {
+      method,
+      params,
+      node_type = "lnd",
+    } = obj
     logger.info(`parseAndExecute method: ${method} params: ${JSON.stringify(params)} node_type: ${node_type},from: ${nip19.npubEncode(subFrom)}`)
-    const callParams = { ...params, event_id: eventId, lnlinkUser }
+    const callParams = {
+      ...params,
+      event_id: eventId,
+      lnlinkUser,
+    }
 
     let proxy = null
     if (node_type === "lnd") {
@@ -150,7 +162,11 @@ async function preCallAuth(methodName, code, subFrom, social_args_id) {
     ret = combinNWCErr(methodName, "RESTRICTED", "Account not available")
   }
 
-  const { account_type, social_id, permissions } = lnlinkUser
+  const {
+    account_type,
+    social_id,
+    permissions,
+  } = lnlinkUser
 
   logger.info(`Nostr preCallAuth User ${subFrom} accountType ${account_type} social_id ${social_id} call ${methodName}`)
   if (
@@ -204,7 +220,11 @@ async function preCallAuth(methodName, code, subFrom, social_args_id) {
     }
   }
 
-  return { ret, authValid, lnlinkUser }
+  return {
+    ret,
+    authValid,
+    lnlinkUser,
+  }
 }
 
 async function parseEvent(event, sk) {

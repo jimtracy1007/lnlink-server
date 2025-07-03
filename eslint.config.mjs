@@ -12,6 +12,28 @@ export default antfu({
     "no-console": "off",
     "node/prefer-global/process": "off",
     "jsdoc/check-param-names": "off",
+    "object-curly-newline": ["error", {
+      ObjectPattern: {
+        multiline: true,
+        minProperties: 3,
+        consistent: true,
+      },
+      ObjectExpression: {
+        multiline: true,
+        minProperties: 3,
+        consistent: true,
+      },
+      ImportDeclaration: {
+        multiline: true,
+        minProperties: 3,
+        consistent: true,
+      },
+      ExportDeclaration: {
+        multiline: true,
+        minProperties: 3,
+        consistent: true,
+      },
+    }],
   },
   ignores: [
     "*.d.ts",
