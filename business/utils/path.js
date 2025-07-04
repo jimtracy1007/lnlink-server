@@ -4,9 +4,6 @@ const { getConfig } = require("@business/common/getConfig.js")
 const config = getConfig()
 const {
   LINK_NETWORK,
-  MACAROON_FILE_PATH,
-  LND_CERT_FILE_PATH,
-  LND_CONFIG_FILE_PATH,
   LINK_DATA_PATH,
 } = config
 
@@ -40,11 +37,10 @@ function getConfigFilePath() {
         ? `${LINK_DATA_PATH}/lnd/tls.cert`
         : "/root/.lnd/tls.cert"
 
-  const lndConfigFilePath
-      = LND_CONFIG_FILE_PATH || relativeConfigPath
-  const macaroonPath = MACAROON_FILE_PATH || relativeMacaroonPath
+  const lndConfigFilePath = relativeConfigPath
+  const macaroonPath = relativeMacaroonPath
 
-  const certFilePath = LND_CERT_FILE_PATH || relativeTlsCertPath
+  const certFilePath = relativeTlsCertPath
 
   const channelBackupPath
       = LINK_DATA_PATH

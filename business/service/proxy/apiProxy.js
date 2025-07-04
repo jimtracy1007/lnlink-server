@@ -26,17 +26,30 @@ async function initOwner({
   if (!/^npub[a-z0-9]{59,}$/.test(owner)) {
     throw new Error("owner nostr address format error")
   }
-  const sk = generatePrivateKey()
-  const pubkey = nip19.npubEncode(getPublicKey(sk))
-  const data = {
-    owner,
-    linkName,
-    wrappersk: sk,
-    nodeAddr: pubkey,
-    settings,
-    isWalletInitialized: false,
+  const lndConfig = getLNDConfigJson()
+  if (lndConfig.wrappersk && lndConfig.owner) {
+    const data = {
+      ...lndConfig,
+      owner,
+      linkName,
+      settings,
+    }
+    writeLNDConfig(data)
   }
-  writeLNDConfig(data)
+  else {
+    const sk = generatePrivateKey()
+    const pubkey = nip19.npubEncode(getPublicKey(sk))
+    const data = {
+      owner,
+      linkName,
+      wrappersk: sk,
+      nodeAddr: pubkey,
+      settings,
+      isWalletInitialized: false,
+    }
+    writeLNDConfig(data)
+  }
+
   const ret = getLNDConfigJson()
   if (ret.owner) {
     linkEvent.emit("listenNostrEvent")
