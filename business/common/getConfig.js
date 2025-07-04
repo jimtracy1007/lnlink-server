@@ -171,6 +171,7 @@ function getProcessConfig() {
   const ENV_KEYS = [
     "CUR_ENV",
     "LINK_DATA_PATH",
+    "ELECTRON_RUN",
     "LINK_NAME",
     "LINK_NODE_ADDR",
     "LINK_OWNER",
@@ -326,7 +327,7 @@ async function initConfig() {
   }
 
   // Automatically assign available ports
-  if (combinedConfig.BINARY_PATH) {
+  if (combinedConfig.ELECTRON_RUN === "true" || combinedConfig.ELECTRON_RUN === true) {
     combinedConfig = await assignAvailablePorts(combinedConfig)
   }
 
