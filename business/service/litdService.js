@@ -375,7 +375,6 @@ async function startTerminal() {
   const torStatus = startStatus.find(item => item.service_name === "tor")
 
   services.litd.args = await constructLitdArgs(isStartTor)
-
   if (torStatus?.status === "Stopped" && isStartTor) {
     await startService("tor")
   }

@@ -12,6 +12,7 @@ const {
   BINARY_PATH,
   IS_LOCAL_ENV,
 } = config
+console.log("🚀 ~ config BINARY_PATH:", config.BINARY_PATH)
 const services = {
   rgb: {
     command: BINARY_PATH

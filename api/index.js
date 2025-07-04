@@ -11,6 +11,24 @@ const {
   sendResponse,
 } = require("@business/utils/index")
 
+// Health check endpoint
+router.get("/health", async (_, res) => {
+  try {
+    // Simple health check - return server status
+    const healthData = {
+      status: "healthy",
+      timestamp: new Date().toISOString(),
+      uptime: process.uptime(),
+      memory: process.memoryUsage(),
+    }
+
+    sendResponse(res, 200, "Server is healthy", healthData)
+  }
+  catch (e) {
+    sendResponse(res, 500, "Server health check failed", { error: e.message })
+  }
+})
+
 router.post("/initOwner", async (req, res) => {
   try {
     const {

@@ -29,6 +29,33 @@ async function start() {
   app.get("/", (_, res) => {
     res.sendFile(path.join(__dirname, "public/initOwner.html"))
   })
+
+  // Health check endpoint
+  app.get("/api/health", (_, res) => {
+    try {
+      const healthData = {
+        status: "healthy",
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime(),
+        memory: process.memoryUsage(),
+        port: LINK_HTTP_PORT,
+      }
+
+      res.status(200).json({
+        code: 0,
+        message: "Server is healthy",
+        data: healthData,
+      })
+    }
+    catch (e) {
+      res.status(500).json({
+        code: 500,
+        message: "Server health check failed",
+        data: { error: e.message },
+      })
+    }
+  })
+
   app.use("/api/lnd", lndRouter)
 
   app.use((_req, _res, next) => {

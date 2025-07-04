@@ -1,3 +1,4 @@
+const { exec } = require("node:child_process")
 const fs = require("node:fs")
 const net = require("node:net")
 const DEFAULT_ENV = require("../../config.default.js")
@@ -172,6 +173,7 @@ function getProcessConfig() {
     "CUR_ENV",
     "LINK_DATA_PATH",
     "ELECTRON_RUN",
+    "BINARY_PATH",
     "LINK_NAME",
     "LINK_NODE_ADDR",
     "LINK_OWNER",
@@ -223,15 +225,21 @@ function getProcessConfig() {
 // Check if a port is available
 function isPortAvailable(port) {
   return new Promise((resolve) => {
-    const server = net.createServer()
-    server.listen(port, () => {
-      server.once("close", () => {
-        resolve(true)
+    exec(`lsof -i :${port}`, (_error, stdout) => {
+      if (stdout && stdout.trim()) {
+        return resolve(false)
+      }
+      const server = net.createServer()
+
+      server.on("error", (_err) => {
+        resolve(false)
       })
-      server.close()
-    })
-    server.on("error", () => {
-      resolve(false)
+
+      server.listen(port, "0.0.0.0", () => {
+        server.close(() => {
+          resolve(true)
+        })
+      })
     })
   })
 }
@@ -283,7 +291,6 @@ async function assignAvailablePorts(config) {
     "LND_PEER_LISTEN_PORT",
     "RGB_LISTENING_PORT",
     "RGB_LDK_PEER_LISTENING_PORT",
-    "LINK_HTTP_PORT",
   ]
 
   const updatedConfig = { ...config }
