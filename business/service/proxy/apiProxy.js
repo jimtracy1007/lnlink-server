@@ -7,19 +7,19 @@ const {
 } = require("@business/utils/index")
 const linkEvent = require("@business/utils/linkEvent")
 
-// const { REISTE_ROBOT_ADDR } = require("@constants/index")
-// const { listenerNostrEvent } = require("@nostr/listenerNostrEvent")
-// const { setProfile } = require("@nostr/nostrPool.js")
 const {
   nip19,
   getPublicKey,
   generatePrivateKey,
 } = require("nostr-tools")
 const { getTerminalStatus } = require("../litdService.js")
-// const { registerNode, nstInitWallet } = require("../lndService.js")
 const { getRGBStatus } = require("../rgb")
 
-async function initOwner({ owner, settings }) {
+async function initOwner({
+  owner,
+  linkName,
+  settings,
+}) {
   if (!owner) {
     throw new Error(`ownerNostrAddr is null`)
   }
@@ -30,6 +30,7 @@ async function initOwner({ owner, settings }) {
   const pubkey = nip19.npubEncode(getPublicKey(sk))
   const data = {
     owner,
+    linkName,
     wrappersk: sk,
     nodeAddr: pubkey,
     settings,
@@ -53,7 +54,7 @@ async function getInfo() {
 
   const lndConfig = JSON.parse(fs.readFileSync(lndConfigFilePath, "utf8"))
   const {
-    username,
+    linkName,
     owner,
     nodeAddr,
     relayUri,
@@ -67,7 +68,7 @@ async function getInfo() {
   const combineStatus = [...new Set([...retTerminalStatus, ...retRGBStatus])]
   linkStatus.push(...combineStatus)
   return {
-    username,
+    linkName,
     owner,
     nodeAddr,
     relayUri,

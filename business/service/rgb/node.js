@@ -84,8 +84,16 @@ async function getCombinedNodeInfo() {
   }
 
   let balance = {
-    colored: { settled: 0, spendable: 0, future: 0 },
-    vanilla: { settled: 0, spendable: 0, future: 0 },
+    colored: {
+      settled: 0,
+      spendable: 0,
+      future: 0,
+    },
+    vanilla: {
+      settled: 0,
+      spendable: 0,
+      future: 0,
+    },
   }
   if (balanceResult.status === "fulfilled") {
     balance = balanceResult.value
@@ -131,9 +139,9 @@ async function getCombinedNodeInfo() {
   const data = {
     pubkey: nodeInfo?.pubkey ?? null,
     rgb_assets_enabled: true,
-    name: lndconfig.username,
+    name: config.LINK_NAME,
     status,
-    owner: lndconfig.owner,
+    owner: config.LINK_OWNER,
     node_addr: lndconfig.nodeAddr,
     balance,
     peers,
@@ -161,7 +169,6 @@ async function unlockNode({ password }) {
     throw new Error("password is required")
   }
   const decodeWalletPassword = await decryptNostrString(password)
-  const lndConfig = getLNDConfigJson()
   const bitcoindRpcHost = config.BITCOIND_RPCHOST?.split(":")[0]
 
   const bitcoindRpcPort = Number(config.BITCOIND_RPCHOST?.split(":")[1])
@@ -175,7 +182,7 @@ async function unlockNode({ password }) {
     proxy_endpoint: config.RGB_PROXY_ENDPOINT,
     password: decodeWalletPassword,
     announce_addresses: [`0.0.0.0:${RGB_LDK_PEER_LISTENING_PORT}`],
-    announce_alias: `rgb-${lndConfig.username}-lightning`,
+    announce_alias: `rgb-${config.LINK_NAME}-lightning`,
   }
 
   const ret = await rgbClient.node.unlockNode(unlockNodeParams)

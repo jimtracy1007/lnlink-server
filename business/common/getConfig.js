@@ -84,7 +84,7 @@ async function getSettingFileData(pathOrSettingJson) {
       BITCOIND_RPCPASS: bitcoindPass,
       BITCOIND_ZMQBLOCK: bitcoindZmqBlock,
       BITCOIND_ZMQRAWTX: bitcoindZmqRawTx,
-      LINK_SETTED: true,
+      LINK_READY: true,
     }
     return litdRgbConfig
   }
@@ -114,9 +114,10 @@ async function getLnlinkConfigByLinkDataPath(linkDataPath) {
   return {}
 }
 
-function isLinkSetted(config) {
+function isLinkParamsReady(config) {
   const {
     LINK_NETWORK,
+    LINK_OWNER,
     LINK_NOSTR_NODE_HOST,
     LINK_NOSTR_NODE_NPUBKEY,
     LINK_UNIVERSE_HOST,
@@ -138,6 +139,7 @@ function isLinkSetted(config) {
   } = config
   const litdRgbConfig = {
     LINK_NETWORK,
+    LINK_OWNER,
     LINK_NOSTR_NODE_HOST,
     LINK_NOSTR_NODE_NPUBKEY,
     LINK_UNIVERSE_HOST,
@@ -159,7 +161,7 @@ function isLinkSetted(config) {
   }
   for (const key in litdRgbConfig) {
     if (!litdRgbConfig[key]) {
-      console.error(`${key} is not set`)
+      console.warn(`${key} is not set`)
       return false
     }
   }
@@ -311,6 +313,10 @@ async function initConfig() {
   const SETTING_FILE_PATH = defaultConfig.SETTING_FILE_PATH
   const settingFileData = await getSettingFileData(SETTING_FILE_PATH)
   const lnlinkConfig = await getLnlinkConfigByLinkDataPath(defaultConfig.LINK_DATA_PATH)
+  if (lnlinkConfig.owner) {
+    lnlinkConfig.LINK_OWNER = lnlinkConfig.owner
+    lnlinkConfig.LINK_NAME = lnlinkConfig.linkName || "link"
+  }
   const processConfig = getProcessConfig()
   let combinedConfig = {
     ...defaultConfig,
@@ -322,10 +328,10 @@ async function initConfig() {
   // Automatically assign available ports
   combinedConfig = await assignAvailablePorts(combinedConfig)
 
-  combinedConfig.LINK_SETTED = isLinkSetted(combinedConfig)
+  combinedConfig.LINK_READY = isLinkParamsReady(combinedConfig)
   combinedConfig.LINK_GRPC_HOST = `localhost:${combinedConfig.LND_RPC_PORT}`
   combinedConfig.ENABLE_TOR = combinedConfig.ENABLE_TOR === "true" || combinedConfig.ENABLE_TOR === true
-
+  console.log("finalConfig", combinedConfig)
   linkCache.set("config", combinedConfig)
   return combinedConfig
 }

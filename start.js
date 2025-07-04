@@ -1,8 +1,7 @@
 const { initConfig } = require("./business/common/getConfig")
 async function main() {
   try {
-    const config = await initConfig()
-    console.log("config", config)
+    await initConfig()
     const start = require("./app")
     start()
   }

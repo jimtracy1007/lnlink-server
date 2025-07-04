@@ -5,7 +5,7 @@ const logger = new Logger("job")
 async function startLitd() {
   try {
     const config = getConfig()
-    if (!config.LINK_SETTED) {
+    if (!config.LINK_READY) {
       logger.info("lnd job startLitd not setted,skip.")
       return false
     }

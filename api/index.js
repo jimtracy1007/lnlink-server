@@ -13,9 +13,17 @@ const {
 
 router.post("/initOwner", async (req, res) => {
   try {
-    const { owner, settings } = req?.body
+    const {
+      owner,
+      linkName,
+      settings,
+    } = req?.body
 
-    const ret = await initOwner({ owner, settings })
+    const ret = await initOwner({
+      owner,
+      linkName,
+      settings,
+    })
     await initConfig()
     sendResponse(res, 200, "owner address init success", ret)
   }
@@ -26,7 +34,7 @@ router.post("/initOwner", async (req, res) => {
 router.get("/info", async (_, res) => {
   try {
     const {
-      username,
+      linkName,
       owner,
       nodeAddr,
       relayUri,
@@ -41,7 +49,7 @@ router.get("/info", async (_, res) => {
     })
     const { LINK_LNFI_NODE_SITE_URL } = config
     sendResponse(res, 200, "success", {
-      username,
+      linkName,
       owner,
       nodeAddr,
       relayUri,

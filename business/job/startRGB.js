@@ -6,7 +6,7 @@ const { getConfig } = require("../common/getConfig")
 async function startRGB() {
   try {
     const config = getConfig()
-    if (!config.LINK_SETTED) {
+    if (!config.LINK_READY) {
       logger.info("lnd job startRGB not setted,skip.")
       return false
     }
