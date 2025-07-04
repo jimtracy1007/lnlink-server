@@ -166,7 +166,7 @@ function renderConfiguredView(basicData, settings) {
   const mainContent = document.getElementById("main-content")
   const networkType = settings.network || "regtest"
 
-  let html = `
+  const html = `
     <!-- Basic Information Section -->
     <div class="info-section">
       <div class="info-title">
@@ -198,7 +198,7 @@ function renderConfiguredView(basicData, settings) {
 function renderConfigurationForm(basicData) {
   const mainContent = document.getElementById("main-content")
 
-  let html = `
+  const html = `
     <div class="info-section">
       <div class="info-title">
         <i class="fas fa-cog"></i>
@@ -263,7 +263,7 @@ function renderBasicInfoList(data) {
   let html = ""
   const excludeKeys = ["settings"]
 
-  for (let key in data) {
+  for (const key in data) {
     if (excludeKeys.includes(key))
       continue
 
@@ -295,7 +295,7 @@ function renderBasicInfoList(data) {
 // Render settings list
 function renderSettingsList(settings) {
   let html = ""
-  for (let key in settings) {
+  for (const key in settings) {
     const value = Array.isArray(settings[key]) ? settings[key].join(", ") : settings[key]
     const label = fieldLabels[key] || key
 
@@ -336,7 +336,7 @@ function updateConfigFields() {
     "Other Configuration": ["priceOracle"],
   }
 
-  for (let groupName in groups) {
+  for (const groupName in groups) {
     fieldsHtml += `<div class="config-group">`
     fieldsHtml += `<h6><i class="fas fa-cog"></i> ${groupName}</h6>`
 
@@ -393,7 +393,7 @@ async function handleConfigFormSubmit(event) {
 
   // Build settings object (exclude owner)
   const settings = {}
-  for (let [key, value] of formData.entries()) {
+  for (const [key, value] of formData.entries()) {
     if (key === "owner")
       continue
 

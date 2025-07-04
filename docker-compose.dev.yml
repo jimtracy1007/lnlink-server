@@ -20,7 +20,7 @@ services:
       # - "10010"
       # - "10029"
     ports:
-      - "10009:10009"
+      - "${LND_RPC_PORT}:10009"
     command:
       - "lightning-terminal"
       - "--disableui"
@@ -96,7 +96,7 @@ services:
     volumes:
       - ${LINK_DATA_PATH}/rgb:/rgb-lightning-node
     ports:
-      - "127.0.0.1:3001:3001"
+      - "${RGB_LISTENING_PORT}:3001"
     command:
       - "rgb-lightning-node"
       - "--network=${LINK_NETWORK}"

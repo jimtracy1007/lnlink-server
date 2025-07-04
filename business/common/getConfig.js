@@ -326,7 +326,9 @@ async function initConfig() {
   }
 
   // Automatically assign available ports
-  combinedConfig = await assignAvailablePorts(combinedConfig)
+  if (combinedConfig.BINARY_PATH) {
+    combinedConfig = await assignAvailablePorts(combinedConfig)
+  }
 
   combinedConfig.LINK_READY = isLinkParamsReady(combinedConfig)
   combinedConfig.LINK_GRPC_HOST = `localhost:${combinedConfig.LND_RPC_PORT}`

@@ -14,7 +14,7 @@ function isPortAvailable(port) {
   })
 }
 async function test() {
-  const port = 5432
+  const port = 3001
   const available = await isPortAvailable(port)
   console.log(available)
 }
