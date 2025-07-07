@@ -14,6 +14,6 @@
   "officialRgbPeer": "031eb3863cfab3a41dcc5107df4eecc4a1fb118c2a71618b33e0a073d10fb3f10b",
   "officialRgbPeerHost": "regtest.lnfi.network:9736",
   "officialUniverseServer": "regtest.lnfi.network:10009",
-  "priceOracle": "bridge-oracle.lnfi.network",
+  "priceOracle": "bridge-oracle.ln.exchange",
   "rgbProxy": "rpc://regtest.lnfi.network:5000/json-rpc"
 }
