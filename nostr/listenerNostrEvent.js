@@ -38,13 +38,9 @@ const {
 const logger = new Logger("lnd")
 const { getConfig } = require("@business/common/getConfig.js")
 
-const config = getConfig()
-
 const { getReadOnlyAccountSk } = require("@business/service/lndService.js")
 
 const { verifyMessage } = require("ethers")
-
-const { LINK_LNFI_NODE_SITE_URL, LINK_HTTP_PORT } = config
 
 async function parseAndExecute(message, subFrom, eventId) {
   try {
@@ -460,13 +456,13 @@ async function listenerNostrEvent() {
   logger.info("listenerNostrEvent start")
   if (!lndConfig.owner) {
     logger.info(`
-          Nostr listenerNostrEvent: click 'http://127.0.0.1:${LINK_HTTP_PORT}' to init wallet owner.
+          Nostr listenerNostrEvent: click 'http://127.0.0.1:${getConfig().LINK_HTTP_PORT}' to init wallet owner.
         `)
     return
   }
   if (!lndConfig.isWalletInitialized) {
     logger.info(`
-      Nostr listenerNostrEvent: click ${LINK_LNFI_NODE_SITE_URL.replace(/\/#\/|\/#|\/$/, "")}/#/?owner=${lndConfig.owner}&npub=${lndConfig.nodeAddr} to init wallet.
+      Nostr listenerNostrEvent: click ${getConfig().LINK_LNFI_NODE_SITE_URL.replace(/\/#\/|\/#|\/$/, "")}/#/?owner=${lndConfig.owner}&npub=${lndConfig.nodeAddr} to init wallet.
     `)
   }
 

@@ -1,8 +1,6 @@
 const { Buffer } = require("node:buffer")
 const { getConfig } = require("@business/common/getConfig.js")
 
-const config = getConfig()
-
 const {
   ACCOUNT_TYPE,
   EXPIRE_TIME_MAP,
@@ -12,7 +10,11 @@ const {
 } = require("@constants/index.js")
 const dayjs = require("dayjs")
 const Decimal = require("decimal.js")
-const { nip19, getPublicKey, generatePrivateKey } = require("nostr-tools")
+const {
+  nip19,
+  getPublicKey,
+  generatePrivateKey,
+} = require("nostr-tools")
 
 const { getLNDConfigJson } = require("../common/index.js")
 const { stringToFixedBytes } = require("../utils/lnlink.js")
@@ -29,7 +31,7 @@ const {
 const { getOpenedChannelList } = require("./lndService.js")
 const { getAssetDecimal } = require("./tapdService.js")
 
-const { LINK_OFFICIAL_RELAY_URI, LINK_FLASH_SITE_BASE_URL } = config
+const { LINK_OFFICIAL_RELAY_URI, LINK_FLASH_SITE_BASE_URL } = getConfig()
 const logger = new Logger("nwc")
 
 async function getLnlinkInfo(args) {
@@ -198,7 +200,7 @@ async function generateLnlink(args) {
     throw new Error("Available balance is not enough")
   }
   const p = nip19.decode(nodeAddr).data
-  const { LINK_OFFICIAL_RELAY_URI } = config
+  const { LINK_OFFICIAL_RELAY_URI } = getConfig()
   const relay = LINK_OFFICIAL_RELAY_URI
   const skSalt = `${social_id}${name}${nodeAddr}${dayjs().unix()}`
   const skBuffer = stringToFixedBytes(skSalt, 32)
@@ -234,7 +236,7 @@ async function generateLnlink(args) {
   else {
     logger.info("NWC: generateLnlink success")
 
-    const { LINK_FLASH_SITE_BASE_URL } = config
+    const { LINK_FLASH_SITE_BASE_URL } = getConfig()
     const connect_str = `nostr+walletconnect://${p}?relay=${relay}&secret=${sk}`
     return {
       pubkey,
@@ -271,7 +273,11 @@ async function getLnlinkUserList(args) {
   })
   ret.list = mapUserList
   const { total_auth_budget, budget_spent } = await statLnLinkUserData()
-  return { ...ret, total_auth_budget, budget_spent }
+  return {
+    ...ret,
+    total_auth_budget,
+    budget_spent,
+  }
 }
 async function updateLnlinkUserStatus(args) {
   const {

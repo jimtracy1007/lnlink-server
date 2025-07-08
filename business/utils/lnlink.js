@@ -2,10 +2,7 @@ const { Buffer } = require("node:buffer")
 const crypto = require("node:crypto")
 const { getConfig } = require("@business/common/getConfig.js")
 
-const config = getConfig()
 const { getPublicKey } = require("nostr-tools")
-
-const { LINK_FLASH_SITE_BASE_URL } = config
 
 function stringToFixedBytes(str, length) {
   const hash = crypto.createHash("sha256")
@@ -21,7 +18,7 @@ function stringToFixedBytes(str, length) {
   return hashBytes
 }
 function getFlashAccountRegiter() {
-  const sk = stringToFixedBytes(`${LINK_FLASH_SITE_BASE_URL}/`).toString(
+  const sk = stringToFixedBytes(`${getConfig().LINK_FLASH_SITE_BASE_URL}/`).toString(
     "hex",
   )
   const pk = getPublicKey(sk)

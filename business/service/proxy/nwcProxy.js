@@ -1,7 +1,6 @@
 const { Buffer } = require("node:buffer")
 const { getConfig } = require("@business/common/getConfig.js")
 
-const config = getConfig()
 const dayjs = require("dayjs")
 const Decimal = require("decimal.js")
 
@@ -142,7 +141,7 @@ function nwcProxy() {
     get_info: async (params = {}) => {
       try {
         const { lnlinkUser } = params
-
+        const { LINK_NOSTR_NODE_NPUBKEY } = getConfig()
         const nodeInfo = await getCacheNodeInfo(false)
 
         const {
@@ -181,7 +180,7 @@ function nwcProxy() {
             nwc_user: {
               name: lnlinkUser.name,
               pubkey: lnlinkUser.pubkey,
-              official_pubkey: config.LINK_NOSTR_NODE_NPUBKEY,
+              official_pubkey: LINK_NOSTR_NODE_NPUBKEY,
               account_type: lnlinkUser.account_type,
               social_id: lnlinkUser.social_id,
               auth_limit: lnlinkUser.auth_limit,
@@ -572,7 +571,7 @@ function nwcProxy() {
           pay_req: invoice,
         })
         const destination = decodeInvoice.destination
-        const NETWORK = config.LINK_NETWORK
+        const NETWORK = getConfig().LINK_NETWORK
         const destinationPubkeys = WHITE_PUBKEY_LIST[NETWORK]
 
         if (

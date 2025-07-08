@@ -1,6 +1,5 @@
 const { getConfig } = require("@business/common/getConfig.js")
 
-const config = getConfig()
 const { SATS_ID, INVOICE_STATUS } = require("@constants/index")
 const {
   combineResult,
@@ -22,7 +21,7 @@ const {
 } = require("./tapdService.js")
 
 async function getBuyFlashAccountAsset() {
-  const { LINK_NETWORK } = config
+  const { LINK_NETWORK } = getConfig()
 
   const assetRet = await listAssets({})
 
@@ -168,7 +167,7 @@ async function get_mine_flash_account(args) {
     const p = lnlink_user?.node_pubkey
     const sk = lnlink_user?.sk
 
-    const { LINK_OFFICIAL_RELAY_URI, LINK_FLASH_SITE_BASE_URL } = config
+    const { LINK_OFFICIAL_RELAY_URI, LINK_FLASH_SITE_BASE_URL } = getConfig()
     const relay = LINK_OFFICIAL_RELAY_URI
     const connect_str = `nostr+walletconnect://${p}?relay=${relay}&secret=${sk}`
     const social_id = lnlink_user?.social_id

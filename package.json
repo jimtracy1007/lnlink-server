@@ -4,9 +4,9 @@
   "private": true,
   "main": "main.js",
   "scripts": {
-    "start:docker:dev": "docker compose --env-file ./docker/.env.dev -f ./docker-compose.dev.yml -p jim up --build",
-    "start:docker:test": "docker compose --env-file ./docker/.env.test  -f ./docker-compose-lnnode.yml -p jim up --build",
-    "start:dev": "dotenv -e ./docker/.env.dev node ./start.js",
+    "start:docker:dev": "docker compose --env-file ./docker/.env.test.local -f ./docker-compose.dev.yml up --build",
+    "start:dev": "dotenv -e ./docker/.env.test.local node ./start.js",
+    "start:docker": "docker compose --env-file ./docker/.env.testnet  -f ./docker-compose-lnnode.yml up --build",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "lint:staged": "lint-staged",

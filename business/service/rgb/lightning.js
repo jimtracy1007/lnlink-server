@@ -3,7 +3,6 @@ const { checkObjectArgs } = require("@business/common")
 const { getConfig } = require("@business/common/getConfig")
 const rgbClient = require("./client")
 const { getCombinedNodeInfo } = require("./node")
-const config = getConfig()
 const MIN_CAPACITY_SAT = 30 * 10000
 const DEFAULT_PUSH_MSAT = 15 * 10000 * 1000
 
@@ -13,8 +12,8 @@ async function listPeers() {
 }
 
 async function connectPeer({
-  pubkey = config.RGB_REMOTE_NODE_PUBKEY,
-  host = config.RGB_REMOTE_NODE_HOST,
+  pubkey = getConfig().RGB_REMOTE_NODE_PUBKEY,
+  host = getConfig().RGB_REMOTE_NODE_HOST,
   withinfo = false,
 }) {
   const connectPeerArgs = {
@@ -60,8 +59,8 @@ async function isConnectPeer({
   }
 }
 async function openChannel({
-  pubkey = config.RGB_REMOTE_NODE_PUBKEY,
-  host = config.RGB_REMOTE_NODE_HOST,
+  pubkey = getConfig().RGB_REMOTE_NODE_PUBKEY,
+  host = getConfig().RGB_REMOTE_NODE_HOST,
   capacity_sat = MIN_CAPACITY_SAT,
   push_msat,
   asset_amount,

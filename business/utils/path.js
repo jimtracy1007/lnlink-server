@@ -1,13 +1,11 @@
 const fs = require("node:fs")
 const { getConfig } = require("@business/common/getConfig.js")
 
-const config = getConfig()
-const {
-  LINK_NETWORK,
-  LINK_DATA_PATH,
-} = config
-
 function getConfigFilePath() {
+  const {
+    LINK_NETWORK,
+    LINK_DATA_PATH,
+  } = getConfig()
   const relativeConfigPath
       = LINK_DATA_PATH
         ? `${LINK_DATA_PATH}/link/linkConfig.json`
@@ -88,6 +86,7 @@ function getConfigFilePath() {
 }
 
 function getDbPath() {
+  const { LINK_DATA_PATH } = getConfig()
   const dbPath
       = LINK_DATA_PATH
         ? `${LINK_DATA_PATH}/link/link.db`
@@ -101,7 +100,7 @@ function getDbPath() {
   return dbPath
 }
 function getMempoolBaseUrl(network) {
-  const { LINK_NETWORK } = config
+  const { LINK_NETWORK } = getConfig()
   const NETWORK = network || LINK_NETWORK
   const baseURl
       = NETWORK === "testnet"

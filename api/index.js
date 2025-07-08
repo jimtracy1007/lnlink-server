@@ -3,8 +3,6 @@ const express = require("express")
 const router = express.Router()
 const { getConfig, initConfig } = require("@business/common/getConfig.js")
 
-const config = getConfig()
-
 const { getInfo, initOwner } = require("@business/service/proxy/apiProxy.js")
 
 const {
@@ -65,7 +63,7 @@ router.get("/info", async (_, res) => {
     linkStatus.forEach((item) => {
       linkStatusObj[item.service_name] = item.status
     })
-    const { LINK_LNFI_NODE_SITE_URL } = config
+    const { LINK_LNFI_NODE_SITE_URL } = getConfig()
     sendResponse(res, 200, "success", {
       linkName,
       owner,

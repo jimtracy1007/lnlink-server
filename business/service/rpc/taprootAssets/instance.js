@@ -1,10 +1,8 @@
 const { getConfig } = require("@business/common/getConfig.js")
 
-const config = getConfig()
 const { getConfigFilePath, getCacheMacaroon } = require("../../../utils/index.js")
 const TaprootAsset = require("./index.js")
 
-const host = config.LINK_GRPC_HOST
 const { certFilePath } = getConfigFilePath()
 
 class TaprootAssetsInstance {
@@ -19,6 +17,7 @@ class TaprootAssetsInstance {
       if (!macaroonStr) {
         throw new Error("Taproot Asset Service not available.")
       }
+      const host = getConfig().LINK_GRPC_HOST
       TaprootAssetsInstance.instance = new TaprootAsset({
         host,
         certFilePath,

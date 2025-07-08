@@ -3,7 +3,6 @@ const fs = require("node:fs")
 const path = require("node:path")
 const { getConfig } = require("@business/common/getConfig.js")
 
-const config = getConfig()
 const grpc = require("@grpc/grpc-js")
 const protoLoader = require("@grpc/proto-loader")
 
@@ -26,7 +25,13 @@ const loaderOptions = {
 process.env.GRPC_SSL_CIPHER_SUITES = "HIGH+ECDSA"
 const clientCache = {}
 
-function getClient(clientType = CLIENT_TYPE.TAPRPC, { host, macaroonFilePath, macaroonStr, certFilePath }) {
+function getClient(clientType = CLIENT_TYPE.TAPRPC, {
+  host,
+  macaroonFilePath,
+  macaroonStr,
+  certFilePath,
+}) {
+  const { LINK_ORACLE_SERVER_HOST } = getConfig()
   const cacheKey = `${clientType}:${host}`
   if (clientCache[cacheKey]) {
     return clientCache[cacheKey]
@@ -97,7 +102,7 @@ function getClient(clientType = CLIENT_TYPE.TAPRPC, { host, macaroonFilePath, ma
       macaroonCreds,
     )
     client = new priceoraclerpc.PriceOracle(
-      config.LINK_ORACLE_SERVER_HOST,
+      LINK_ORACLE_SERVER_HOST,
       temCreds,
     )
     break }

@@ -11,10 +11,8 @@ function logConfigInfo() {
   catch (e) {
     logger.warn(`logConfigInfo: ${e.message}`)
   }
-  const config = getConfig()
-
   const CONFIG = {
-    ...config,
+    ...getConfig(),
     ...lndConfig,
   }
   console.log("logConfigInfo ~ config:", CONFIG)

@@ -1,24 +1,15 @@
 const { spawn, exec } = require("node:child_process")
 const { getConfig } = require("@business/common/getConfig.js")
-const config = getConfig()
+
 const Logger = require("@business/utils/log4js")
 const logger = new Logger("rgb")
-const {
-  LINK_NETWORK,
-  LINK_NAME,
-  ENABLE_TOR,
-  RGB_LDK_PEER_LISTENING_PORT = 9736,
-  LINK_DATA_PATH,
-  BINARY_PATH,
-  IS_LOCAL_ENV,
-} = config
-console.log("🚀 ~ config BINARY_PATH:", config.BINARY_PATH)
+
 const services = {
   rgb: {
-    command: BINARY_PATH
-      ? `${BINARY_PATH}/rgb-lightning-node`
+    command: getConfig().BINARY_PATH
+      ? `${getConfig().BINARY_PATH}/rgb-lightning-node`
       : "rgb-lightning-node",
-    baseArgs: [LINK_DATA_PATH ? `${LINK_DATA_PATH}/rgb` : "/root/.rgb"],
+    baseArgs: [getConfig().LINK_DATA_PATH ? `${getConfig().LINK_DATA_PATH}/rgb` : "/root/.rgb"],
     args: null,
     process: null,
   },
@@ -30,6 +21,10 @@ const services = {
 }
 
 async function constructLitdArgs(injectArgs = []) {
+  const {
+    LINK_NETWORK,
+    RGB_LDK_PEER_LISTENING_PORT = 9736,
+  } = getConfig()
   const args = [
     `--daemon-listening-port=3001`,
     `--network=${LINK_NETWORK}`,
@@ -41,6 +36,11 @@ async function constructLitdArgs(injectArgs = []) {
 }
 
 function checkProcess(name) {
+  const {
+    LINK_NAME,
+    LINK_NETWORK,
+    IS_LOCAL_ENV,
+  } = getConfig()
   return new Promise((resolve, reject) => {
     if (name === "tor") {
       exec(`pgrep -f '^${services[name].command}$'`, (_err, stdout) => {
@@ -133,6 +133,7 @@ function startService(name) {
 
 async function startRGB() {
   const startStatus = await getRGBStatus()
+  const { ENABLE_TOR } = getConfig()
   const isStartTor = ENABLE_TOR === "true" || ENABLE_TOR === true
   const rgbStatus = startStatus.find(item => item.service_name === "rgb")
   // console.log("🚀 ~ startRGB ~ rgbStatus:", rgbStatus)

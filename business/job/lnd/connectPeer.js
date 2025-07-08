@@ -1,6 +1,5 @@
 const { getConfig } = require("@business/common/getConfig.js")
 
-const config = getConfig()
 const { isLndInitialized, getLightningService } = require("@business/common/index")
 const { isConnectPeer } = require("@business/service/lndService")
 const Logger = require("@business/utils/log4js")
@@ -13,7 +12,7 @@ async function connectPeer() {
     return
   }
 
-  const { LINK_NOSTR_NODE_NPUBKEY, LINK_NOSTR_NODE_HOST } = config
+  const { LINK_NOSTR_NODE_NPUBKEY, LINK_NOSTR_NODE_HOST } = getConfig()
   if (!LINK_NOSTR_NODE_NPUBKEY || !LINK_NOSTR_NODE_HOST) {
     throw new Error("Remote peer info is not set yet.")
   }

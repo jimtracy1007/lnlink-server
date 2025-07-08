@@ -1,8 +1,6 @@
 const { Buffer } = require("node:buffer")
 const { getConfig } = require("@business/common/getConfig.js")
 
-const config = getConfig()
-
 const {
   WALLET_STATE_CODE,
   SATS_ID,
@@ -31,7 +29,7 @@ const {
   getLNDOwner,
 } = require("./dbService.js")
 
-const { LINK_UNIVERSE_HOST, LINK_NOSTR_NODE_NPUBKEY } = config
+const { LINK_UNIVERSE_HOST, LINK_NOSTR_NODE_NPUBKEY } = getConfig()
 const logger = new Logger("tapd")
 const syncUniverse = withChecks(async (args) => {
   const {
@@ -151,19 +149,19 @@ async function bakeTaprootMacaroon(args) {
 }
 const getAssetDecimal = withChecks(async (assetId) => {
   const universeService = getUniverseService()
-  const cacheAssetMate = linkCache.get("assetDecimal") || {}
+  const cacheAssetDecimal = linkCache.get("assetDecimal") || {}
+  if (assetId === SATS_ID) {
+    return 0
+  }
+  if (cacheAssetDecimal[assetId]) {
+    return cacheAssetDecimal[assetId]
+  }
   const assetRoot = await universeService.queryAssetRoots({
     id: {
       asset_id: Buffer.from(assetId, "hex"),
     },
   })
 
-  if (cacheAssetMate[assetId]) {
-    return cacheAssetMate[assetId]
-  }
-  if (assetId === SATS_ID) {
-    return 0
-  }
   const groupKey = assetRoot?.issuance_root?.id?.group_key
 
   let retDecimal = 0
@@ -182,8 +180,8 @@ const getAssetDecimal = withChecks(async (assetId) => {
     })
     retDecimal = retLevels?.leaves?.[0]?.asset?.decimal_display?.decimal_display
   }
-  cacheAssetMate[assetId] = retDecimal
-  linkCache.set("assetDecimal", cacheAssetMate)
+  cacheAssetDecimal[assetId] = retDecimal
+  linkCache.set("cacheAssetDecimal", cacheAssetDecimal)
 
   return retDecimal
 })
@@ -429,7 +427,13 @@ const getUniverseInfo = withChecks(async () => {
 const fundChannel = withChecks(async (args) => {
   const tapChannelService = getTapchannelService()
 
-  const { asset_amount, asset_id, fee_rate_sat_per_vbyte, push_sat, node_pubkey } = args
+  const {
+    asset_amount,
+    asset_id,
+    fee_rate_sat_per_vbyte,
+    push_sat,
+    node_pubkey,
+  } = args
 
   const NODE_PUBKEY = node_pubkey || LINK_NOSTR_NODE_NPUBKEY
   if (!NODE_PUBKEY) {
@@ -524,7 +528,12 @@ const addInvoice = withChecks(async (args) => {
 
 const sendPayment = withChecks(async (args) => {
   const tapChannelService = getTapchannelService()
-  const { asset_amount, asset_id, payment_request, outgoing_chan_id } = args
+  const {
+    asset_amount,
+    asset_id,
+    payment_request,
+    outgoing_chan_id,
+  } = args
 
   const NODE_PUBKEY = LINK_NOSTR_NODE_NPUBKEY
   if (!NODE_PUBKEY) {
@@ -582,7 +591,7 @@ const queryRateTick = withChecks(async (args) => {
 })
 
 const listAssets = withChecks(
-  async (args = { page_index: 0, page_size: 20 }) => {
+  async (args = { page_index: 0, page_size: 10 }) => {
     const { page_index, page_size } = args
     const limit = page_size
     const offset = page_index * page_size
@@ -628,12 +637,12 @@ const listAssets = withChecks(
       .filter(item => item.status === "fulfilled")
       .map(item => item.value)
 
-    const cacheAssetMate = linkCache.get("assetDecimal") || {}
+    const cacheAssetDecimal = linkCache.get("assetDecimal") || {}
     retAssetsList.forEach((asset) => {
-      cacheAssetMate[asset.id] = asset.decimal
+      cacheAssetDecimal[asset.id] = asset.decimal
     })
 
-    linkCache.set("assetDecimal", cacheAssetMate)
+    linkCache.set("assetDecimal", cacheAssetDecimal)
 
     const sortedAssets = retAssetsList.sort((a, b) => {
       const balanceA = new Decimal(a.balance)

@@ -13,9 +13,7 @@ const pool = new SimplePool({ getTimeout: 20 * 1000 })
 
 const { getConfig } = require("@business/common/getConfig.js")
 
-const config = getConfig()
-
-const { LINK_NOSTR_RELAY_URI } = config
+const { LINK_NOSTR_RELAY_URI } = getConfig()
 
 const relays = [...LINK_NOSTR_RELAY_URI]
 

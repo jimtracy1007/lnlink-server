@@ -2,8 +2,6 @@ const { checkObjectArgs } = require("@business/common")
 const { getConfig } = require("@business/common/getConfig.js")
 const rgbClient = require("./client")
 
-const config = getConfig()
-
 async function sendBTC({
   address,
   amount,
@@ -62,9 +60,13 @@ async function payRgbInvoice({
   amount,
   fee_rate = 5,
   skip_sync = false,
-  transport_endpoints = [config.RGB_PROXY_ENDPOINT],
+  transport_endpoints = [getConfig().RGB_PROXY_ENDPOINT],
 }) {
-  checkObjectArgs({ invoice, asset_id, amount }, ["invoice", "asset_id", "amount"])
+  checkObjectArgs({
+    invoice,
+    asset_id,
+    amount,
+  }, ["invoice", "asset_id", "amount"])
   const ret = await rgbClient.rgb.payRgbInvoice({
     invoice,
     asset_id,

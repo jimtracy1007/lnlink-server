@@ -12,7 +12,6 @@ const logger = new Logger("rgb")
 const { getConfigFilePath } = require("@business/utils/path")
 const { getRGBStatus } = require("./manager")
 
-const config = getConfig()
 async function getNodeState() {
   const stateResult = await rgbClient.node.getNodeState()
   const status = {}
@@ -37,7 +36,7 @@ async function getNodeState() {
 }
 async function getCombinedNodeInfo() {
   const lndconfig = getLNDConfigJson()
-
+  const { LINK_NAME, LINK_OWNER } = getConfig()
   const [
     nodeInfoResult,
     stateResult,
@@ -139,9 +138,9 @@ async function getCombinedNodeInfo() {
   const data = {
     pubkey: nodeInfo?.pubkey ?? null,
     rgb_assets_enabled: true,
-    name: config.LINK_NAME,
+    name: LINK_NAME,
     status,
-    owner: config.LINK_OWNER,
+    owner: LINK_OWNER,
     node_addr: lndconfig.nodeAddr,
     balance,
     peers,
@@ -168,21 +167,30 @@ async function unlockNode({ password }) {
   if (!password) {
     throw new Error("password is required")
   }
+  const {
+    BITCOIND_RPCHOST,
+    BITCOIND_RPCUSER,
+    BITCOIND_RPCPASS,
+    RGB_LDK_PEER_LISTENING_PORT = 9735,
+    LINK_NAME,
+    RGB_ELECTRS_HOST,
+    RGB_PROXY_ENDPOINT,
+  } = getConfig()
   const decodeWalletPassword = await decryptNostrString(password)
-  const bitcoindRpcHost = config.BITCOIND_RPCHOST?.split(":")[0]
+  const bitcoindRpcHost = BITCOIND_RPCHOST?.split(":")[0]
 
-  const bitcoindRpcPort = Number(config.BITCOIND_RPCHOST?.split(":")[1])
-  const RGB_LDK_PEER_LISTENING_PORT = config.RGB_LDK_PEER_LISTENING_PORT || 9735
+  const bitcoindRpcPort = Number(BITCOIND_RPCHOST?.split(":")[1])
+
   const unlockNodeParams = {
-    bitcoind_rpc_username: config.BITCOIND_RPCUSER,
-    bitcoind_rpc_password: config.BITCOIND_RPCPASS,
+    bitcoind_rpc_username: BITCOIND_RPCUSER,
+    bitcoind_rpc_password: BITCOIND_RPCPASS,
     bitcoind_rpc_host: bitcoindRpcHost,
     bitcoind_rpc_port: bitcoindRpcPort,
-    indexer_url: config.RGB_ELECTRS_HOST,
-    proxy_endpoint: config.RGB_PROXY_ENDPOINT,
+    indexer_url: RGB_ELECTRS_HOST,
+    proxy_endpoint: RGB_PROXY_ENDPOINT,
     password: decodeWalletPassword,
     announce_addresses: [`0.0.0.0:${RGB_LDK_PEER_LISTENING_PORT}`],
-    announce_alias: `rgb-${config.LINK_NAME}-lightning`,
+    announce_alias: `rgb-${LINK_NAME}-lightning`,
   }
 
   const ret = await rgbClient.node.unlockNode(unlockNodeParams)

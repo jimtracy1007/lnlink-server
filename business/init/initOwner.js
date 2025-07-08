@@ -10,10 +10,9 @@ const {
 
 const logger = new Logger("init")
 
-const config = getConfig()
 async function initOwner() {
   try {
-    const owner = config.LINK_OWNER
+    const owner = getConfig().LINK_OWNER
     const lndConfig = getLNDConfigJson()
     if (lndConfig?.owner) {
       logger.warn("initOwnerNostrAddr owner is already set,skip")

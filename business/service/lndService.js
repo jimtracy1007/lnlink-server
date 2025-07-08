@@ -3,7 +3,6 @@ const fs = require("node:fs")
 const path = require("node:path")
 const { getConfig } = require("@business/common/getConfig.js")
 
-const config = getConfig()
 const { getNodeState: getRGBNodeState } = require("@business/service/rgb")
 
 const { retryUntilSuccess } = require("@business/utils/executeWithRetry.js")
@@ -51,7 +50,7 @@ const {
 } = require("./rgb")
 
 const {
-  listAssets: listTprAssets,
+  listAssets: listTapdAssets,
 } = require("./tapdService.js")
 
 const exec = require("node:child_process").exec
@@ -62,7 +61,7 @@ const logger = new Logger("lnd")
 async function newAddress(args) {
   const { type } = args
 
-  const { LINK_NETWORK } = config
+  const { LINK_NETWORK } = getConfig()
   if (type === null || type === undefined) {
     throw new Error("type is required")
   }
@@ -168,7 +167,6 @@ async function getNSTChannelList() {
 async function getNSTNodeInfo() {
   const lndconfig = getLNDConfigJson()
   const combineInfo = await combineNodeInfoAsync()
-
   const terminalStatus = await getTerminalStatus()
   const rgbStatus = await getRGBStatus()
   const linkStatusObj = {}
@@ -180,25 +178,36 @@ async function getNSTNodeInfo() {
   })
   const version = packageJSON.version
   const taprootAssetsEnabled = await checkTprEnabled().catch(() => false)
+
   const retRgbState = await getRGBNodeState()
+
   const rgbState = retRgbState.state
+
   const taproot_asset_list = taprootAssetsEnabled
-    ? await listTprAssets().catch((e) => {
-        console.error("listTprAssets", e.message)
-        return []
-      })
+    ? await Promise.race([
+        listTapdAssets().catch((e) => {
+          console.error("listTapdAssets error:", e.message)
+          return []
+        }),
+        new Promise(resolve =>
+          setTimeout(() => {
+            console.warn(`listTapdAssets timed out after 10000ms. Returning empty array.`)
+            resolve([])
+          }, 10 * 1000),
+        ),
+      ])
     : []
   const readOnlyAccountSk = getReadOnlyAccountSk()
   const data = {
-    pubkey: combineInfo?.identity_pubkey || lndconfig?.pubkey,
-    block_height: combineInfo?.block_height || 0,
-    synced_to_chain: combineInfo?.synced_to_chain || false,
-    name: lndconfig?.username,
+    pubkey: combineInfo?.identity_pubkey,
+    // block_height: combineInfo?.block_height || 0,
+    // synced_to_chain: combineInfo?.synced_to_chain || false,
+    name: lndconfig?.linkName,
     status: {
       state: combineInfo?.state,
       rgb_state: rgbState,
       ...linkStatusObj,
-      registe: lndconfig.registe,
+      // registe: lndconfig.registe,
       is_wallet_initialized: lndconfig.isWalletInitialized,
     },
     owner: lndconfig?.owner,
@@ -208,8 +217,8 @@ async function getNSTNodeInfo() {
     version,
     uri: combineInfo?.uris?.[0],
     peers: combineInfo?.peers,
-    node_type: lndconfig.nodeType,
-    mining_rate: lndconfig.miningRate,
+    // node_type: lndconfig.nodeType,
+    // mining_rate: lndconfig.miningRate,
     taproot_assets_enabled: taprootAssetsEnabled,
     taproot_asset_list,
     read_only_account_sk: readOnlyAccountSk,
@@ -237,7 +246,7 @@ async function getNSTPendingChannelList() {
 }
 
 async function isConnectPeer({ node_pubkey }) {
-  const { LINK_NOSTR_NODE_NPUBKEY } = config
+  const { LINK_NOSTR_NODE_NPUBKEY } = getConfig()
   const NODE_PUBKEY = node_pubkey || LINK_NOSTR_NODE_NPUBKEY
   const lightningService = getLightningService()
   const retListpeers = await lightningService.listPeers({})
@@ -292,7 +301,7 @@ async function nstOpenChannel(args) {
 
   const lightningService = getLightningService()
 
-  const { LINK_NOSTR_NODE_NPUBKEY } = config
+  const { LINK_NOSTR_NODE_NPUBKEY } = getConfig()
   const NODE_PUBKEY = node_pubkey || LINK_NOSTR_NODE_NPUBKEY
 
   const hadConnect = await isConnectPeer({ node_pubkey: NODE_PUBKEY })
@@ -365,14 +374,19 @@ async function combineNodeInfoAsync() {
       && state !== WALLET_STATE_CODE.WAITING_TO_START
     ) {
       const lightningService = getLightningService()
-      if (!linkCache.get("nodeInfo")) {
+      const { nodePubKey } = getLNDConfigJson()
+      if (!nodePubKey) {
         const ret = await Promise.allSettled([
           lightningService.getInfo(),
           lightningService.walletBalance(),
           lightningService.listPeers({}),
         ])
         retInfo = ret[0].value
-        linkCache.set("nodeInfo", ret[0].value)
+        // linkCache.set("nodeInfo", ret[0].value)
+
+        if (retInfo?.identity_pubkey !== nodePubKey) {
+          writeLNDConfig({ nodePubKey: retInfo?.identity_pubkey })
+        }
         const balance = ret[1].value
         const retListpeers = ret[2].value
 
@@ -395,7 +409,9 @@ async function combineNodeInfoAsync() {
           lightningService.walletBalance(),
           lightningService.listPeers({}),
         ])
-        retInfo = linkCache.get("nodeInfo")
+        retInfo = {
+          identity_pubkey: nodePubKey,
+        }
         const balance = ret[0].value
         const retListpeers = ret[1].value
         logger.info(
@@ -532,7 +548,7 @@ async function wrapperInitWallet(args) {
     throw new Error("Get seed error.")
   }
 
-  const { LINK_DEBUG } = config
+  const { LINK_DEBUG } = getConfig()
   const ret = await walletUnlockerService.initWallet({
     wallet_password: Buffer.from(wallet_password),
     cipher_seed_mnemonic: seed,
@@ -685,7 +701,7 @@ async function nstConnectPeer(args) {
     withinfo,
   } = args
 
-  const { LINK_NOSTR_NODE_NPUBKEY, LINK_NOSTR_NODE_HOST } = config
+  const { LINK_NOSTR_NODE_NPUBKEY, LINK_NOSTR_NODE_HOST } = getConfig()
   const NODE_PUBKEY = pubkey || LINK_NOSTR_NODE_NPUBKEY
   const HOST = host || LINK_NOSTR_NODE_HOST
 
@@ -747,7 +763,7 @@ async function nstConnectPeer(args) {
 async function nstUnlock(args) {
   const { wallet_password, withinfo } = args
 
-  const { LINK_DEBUG } = config
+  const { LINK_DEBUG } = getConfig()
   const lndConfig = getLNDConfigJson()
 
   const sk = lndConfig.wrappersk
@@ -793,7 +809,7 @@ async function nstUnlockForce(args) {
   const { walletUnlockerService } = getWalletService()
   const recovery_window_number = Number(recovery_window) || 2500
 
-  const { LINK_DEBUG } = config
+  const { LINK_DEBUG } = getConfig()
   await walletUnlockerService.unlockWallet({
     wallet_password: Buffer.from(wallet_password),
     recovery_window: recovery_window_number,
@@ -940,7 +956,7 @@ async function nstGetTransactions(args) {
 }
 
 async function startLink() {
-  const { ENABLE_TOR } = config
+  const { ENABLE_TOR } = getConfig()
   const isStartTor = !IS_LOCAL_ENV || ENABLE_TOR
   const ret = {}
   const linkStatus = await startTerminal(isStartTor)

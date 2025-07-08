@@ -3,47 +3,9 @@ const { writeLNDConfig } = require("@business/common")
 const { getConfig } = require("@business/common/getConfig.js")
 const linkEvent = require("@business/utils/linkEvent")
 
-const config = getConfig()
-
-const {
-  LINK_NETWORK,
-  LINK_NAME,
-  LINK_DEBUG,
-  LINK_NOSTR_NODE_NPUBKEY,
-  LINK_NOSTR_NODE_HOST,
-  BITCOIND_RPCHOST,
-  LINK_ORACLE_SERVER_HOST,
-  BITCOIND_RPCUSER,
-  BITCOIND_RPCPASS,
-  BITCOIND_ZMQBLOCK,
-  BITCOIND_ZMQRAWTX,
-  LIT_DIR = config.LINK_DATA_PATH
-    ? `${config.LINK_DATA_PATH}/litd`
-    : "",
-  LND_DATA_DIR = config.LINK_DATA_PATH
-    ? `${config.LINK_DATA_PATH}/lnd/data`
-    : "",
-  LND_TLS_CERT_PATH = config.LINK_DATA_PATH
-    ? `${config.LINK_DATA_PATH}/lnd/tls.cert`
-    : "",
-  LND_TLS_KEY_PATH = config.LINK_DATA_PATH
-    ? `${config.LINK_DATA_PATH}/lnd/tls.key`
-    : "",
-  TAPD_DATA_DIR = config.LINK_DATA_PATH
-    ? `${config.LINK_DATA_PATH}/tapd/data`
-    : "",
-  LND_RPC_PORT = 10009,
-  LND_PEER_LISTEN_PORT = 9735,
-  ENABLE_TOR = false,
-  LIT_TOR_SOCKS_PORT = 9050,
-  LIT_TOR_CONTROL_PORT = 9051,
-  IS_LOCAL_ENV,
-  BINARY_PATH,
-} = config
-
 const services = {
   litd: {
-    command: BINARY_PATH ? `${BINARY_PATH}/litd` : "litd",
+    command: getConfig().BINARY_PATH ? `${getConfig().BINARY_PATH}/litd` : "litd",
     args: null,
     process: null,
   },
@@ -55,6 +17,41 @@ const services = {
 }
 
 async function constructLitdArgs(includeTor = false) {
+  const config = getConfig()
+
+  const {
+    LINK_NETWORK,
+    LINK_NAME,
+    LINK_DEBUG,
+    LINK_NOSTR_NODE_NPUBKEY,
+    LINK_NOSTR_NODE_HOST,
+    BITCOIND_RPCHOST,
+    LINK_ORACLE_SERVER_HOST,
+    BITCOIND_RPCUSER,
+    BITCOIND_RPCPASS,
+    BITCOIND_ZMQBLOCK,
+    BITCOIND_ZMQRAWTX,
+    LIT_DIR = config.LINK_DATA_PATH
+      ? `${config.LINK_DATA_PATH}/litd`
+      : "",
+    LND_DATA_DIR = config.LINK_DATA_PATH
+      ? `${config.LINK_DATA_PATH}/lnd/data`
+      : "",
+    LND_TLS_CERT_PATH = config.LINK_DATA_PATH
+      ? `${config.LINK_DATA_PATH}/lnd/tls.cert`
+      : "",
+    LND_TLS_KEY_PATH = config.LINK_DATA_PATH
+      ? `${config.LINK_DATA_PATH}/lnd/tls.key`
+      : "",
+    TAPD_DATA_DIR = config.LINK_DATA_PATH
+      ? `${config.LINK_DATA_PATH}/tapd/data`
+      : "",
+    LND_RPC_PORT = 10009,
+    LND_PEER_LISTEN_PORT = 9735,
+
+    LIT_TOR_SOCKS_PORT = 9050,
+    LIT_TOR_CONTROL_PORT = 9051,
+  } = config
   const TOR_CONFIG = {
     TOR_SOCKS: `127.0.0.1:${LIT_TOR_SOCKS_PORT}`,
     TOR_CONTROL: `127.0.0.1:${LIT_TOR_CONTROL_PORT}`,
@@ -76,6 +73,8 @@ async function constructLitdArgs(includeTor = false) {
     `--lnd.tlsextradomain=${LINK_NAME}-litd-${LINK_NETWORK}`,
     `--lnd.tlsextradomain=localhost`,
     "--lnd.tlsextraip=127.0.0.1",
+    "--lnd.reset-wallet-transactions",
+
     // `--lnd.externalip=${LND_EXTERNALIP}`,
     `--lnd.rpclisten=0.0.0.0:${LND_RPC_PORT}`,
     `--lnd.listen=0.0.0.0:${LND_PEER_LISTEN_PORT}`,
@@ -157,6 +156,11 @@ async function constructLitdArgs(includeTor = false) {
 }
 
 function checkProcess(name) {
+  const {
+    LINK_NAME,
+    LINK_NETWORK,
+    IS_LOCAL_ENV,
+  } = getConfig()
   return new Promise((resolve, reject) => {
     if (!services[name]) {
       return reject(new Error(`${name} does not exist.`))
@@ -366,6 +370,7 @@ function stopService(name) {
 }
 
 async function startTerminal() {
+  const { ENABLE_TOR } = getConfig()
   const isStartTor = ENABLE_TOR === "true" || ENABLE_TOR === true
 
   const startStatus = await getTerminalStatus()
@@ -391,11 +396,11 @@ async function configTerminal(config = {}) {
     throw new Error("config is empty")
   }
 
-  const { alias, officialAddr } = config
+  const { linkName } = config
 
-  writeLNDConfig({ alias, officialAddr })
+  writeLNDConfig({ linkName })
 
-  const startRet = await startTerminal()
+  const startRet = await restartTerminal()
   return startRet
 }
 async function stopTerminal() {

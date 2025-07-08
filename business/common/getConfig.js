@@ -103,7 +103,7 @@ async function getLnlinkConfigByLinkDataPath(linkDataPath) {
     } = linkConfig
     const ret = {
       LINK_OWNER: owner,
-      LINK_NAME: linkName,
+      LINK_NAME: linkName || "link",
       LINK_NODE_ADDR: nodeAddr,
     }
     const litdRgbConfig = await getSettingFileData(settings)

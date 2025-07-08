@@ -7,7 +7,6 @@ const { setCacheMacaroon } = require("../utils/index")
 const initDb = require("./dbInit")
 const initOwner = require("./initOwner")
 
-const config = getConfig()
 async function init() {
   await initDb()
   initJobListener()
@@ -16,7 +15,7 @@ async function init() {
   await startRGB()
   linkEvent.emit("listenNostrEvent")
 
-  if (config.IS_LOCAL_ENV) {
+  if (getConfig().IS_LOCAL_ENV) {
     setCacheMacaroon("12345678")
   }
 }

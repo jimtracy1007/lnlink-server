@@ -28,10 +28,6 @@ function getLNDConfigJson() {
   if (!fs.existsSync(lndConfigFilePath)) {
     return {}
   }
-  if (linkCache.get("lndConfig")) {
-    return linkCache.get("lndConfig")
-  }
-
   const retObj = JSON.parse(fs.readFileSync(lndConfigFilePath, "utf-8"))
   if (retObj) {
     if (retObj.wrappersk) {
@@ -77,7 +73,7 @@ function getWalletService() {
   const walletStateService = walletInstance.getStateService()
   return { walletUnlockerService, walletStateService }
 }
-async function getWalletState(isFromCache = true) {
+async function getWalletState(isFromCache = false) {
   if (!isFromCache) {
     const { walletStateService } = getWalletService()
     const walletState = await walletStateService.getState()
@@ -123,7 +119,7 @@ async function checkWalletState(expectState = WALLET_STATE_CODE.SERVER_ACTIVE) {
 async function checkTprEnabled() {
   const { taprootMacaroonPath }
     = getConfigFilePath()
-  const state = await getWalletState(true)
+  const state = await getWalletState(false)
   const { taprootMacaroon } = getCacheMacaroon()
   if (
     !taprootMacaroon

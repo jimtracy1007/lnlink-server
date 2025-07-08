@@ -12,7 +12,12 @@ const {
   generateTestSendInvoice,
 } = require("../lightsparkService.js")
 
-const { getTerminalStatus, configTerminal, stopTerminal, restartTerminal } = require("../litdService.js")
+const {
+  getTerminalStatus,
+  configTerminal,
+  stopTerminal,
+  restartTerminal,
+} = require("../litdService.js")
 
 const {
   send,

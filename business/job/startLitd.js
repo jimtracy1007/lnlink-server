@@ -4,8 +4,7 @@ const Logger = require("../utils/log4js")
 const logger = new Logger("job")
 async function startLitd() {
   try {
-    const config = getConfig()
-    if (!config.LINK_READY) {
+    if (!getConfig().LINK_READY) {
       logger.info("lnd job startLitd not setted,skip.")
       return false
     }
