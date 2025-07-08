@@ -275,10 +275,9 @@ async function initConfig() {
   const settingFileData = await getSettingFileData(SETTING_FILE_PATH)
   const processConfig = getProcessConfig()
   const lnlinkConfig = await getLnlinkConfigByLinkDataPath(processConfig.LINK_DATA_PATH || defaultConfig.LINK_DATA_PATH)
-  if (lnlinkConfig.owner) {
-    lnlinkConfig.LINK_OWNER = lnlinkConfig.owner
-    lnlinkConfig.LINK_NAME = lnlinkConfig.linkName || "link"
-  }
+  lnlinkConfig.LINK_NAME = processConfig.LINK_NAME || lnlinkConfig?.linkName || "link"
+  lnlinkConfig.LINK_OWNER = processConfig.LINK_OWNER || lnlinkConfig.owner
+
   let combinedConfig = {
     ...defaultConfig,
     ...settingFileData,
