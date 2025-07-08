@@ -85,7 +85,6 @@ async function getSettingFileData(pathOrSettingJson) {
       BITCOIND_RPCPASS: bitcoindPass,
       BITCOIND_ZMQBLOCK: bitcoindZmqBlock,
       BITCOIND_ZMQRAWTX: bitcoindZmqRawTx,
-      LINK_READY: true,
     }
     return litdRgbConfig
   }
@@ -93,8 +92,10 @@ async function getSettingFileData(pathOrSettingJson) {
 }
 async function getLnlinkConfigByLinkDataPath(linkDataPath) {
   const linkConfigPath = linkDataPath ? `${linkDataPath}/link/linkConfig.json` : "/root/.link/linkConfig.json"
+
   if (fs.existsSync(linkConfigPath)) {
     const linkConfig = JSON.parse(fs.readFileSync(linkConfigPath, "utf-8"))
+
     const {
       owner,
       linkName,
@@ -110,64 +111,12 @@ async function getLnlinkConfigByLinkDataPath(linkDataPath) {
     return {
       ...ret,
       ...litdRgbConfig,
+      LINK_READY: !!settings && Object.keys(settings).length > 0 && !!owner && !!nodeAddr,
     }
   }
   return {}
 }
 
-function isLinkParamsReady(config) {
-  const {
-    LINK_NETWORK,
-    LINK_OWNER,
-    LINK_NOSTR_NODE_HOST,
-    LINK_NOSTR_NODE_NPUBKEY,
-    LINK_UNIVERSE_HOST,
-    LINK_ORACLE_SERVER_HOST,
-    LINK_NOSTR_RELAY_URI,
-    LINK_NOSTR_NPUBKEY,
-    RGB_BITCOIND_RPCHOST,
-    RGB_BITCOIND_RPCUSER,
-    RGB_BITCOIND_RPCPASS,
-    RGB_ELECTRS_HOST,
-    RGB_PROXY_ENDPOINT,
-    RGB_REMOTE_NODE_PUBKEY,
-    RGB_REMOTE_NODE_HOST,
-    BITCOIND_RPCHOST,
-    BITCOIND_RPCUSER,
-    BITCOIND_RPCPASS,
-    BITCOIND_ZMQBLOCK,
-    BITCOIND_ZMQRAWTX,
-  } = config
-  const litdRgbConfig = {
-    LINK_NETWORK,
-    LINK_OWNER,
-    LINK_NOSTR_NODE_HOST,
-    LINK_NOSTR_NODE_NPUBKEY,
-    LINK_UNIVERSE_HOST,
-    LINK_ORACLE_SERVER_HOST,
-    LINK_NOSTR_RELAY_URI,
-    LINK_NOSTR_NPUBKEY,
-    RGB_BITCOIND_RPCHOST,
-    RGB_BITCOIND_RPCUSER,
-    RGB_BITCOIND_RPCPASS,
-    RGB_ELECTRS_HOST,
-    RGB_PROXY_ENDPOINT,
-    RGB_REMOTE_NODE_PUBKEY,
-    RGB_REMOTE_NODE_HOST,
-    BITCOIND_RPCHOST,
-    BITCOIND_RPCUSER,
-    BITCOIND_RPCPASS,
-    BITCOIND_ZMQBLOCK,
-    BITCOIND_ZMQRAWTX,
-  }
-  for (const key in litdRgbConfig) {
-    if (!litdRgbConfig[key]) {
-      console.warn(`${key} is not set`)
-      return false
-    }
-  }
-  return true
-}
 function getProcessConfig() {
   const ENV_KEYS = [
     "CUR_ENV",
@@ -294,8 +243,12 @@ async function assignAvailablePorts(config) {
   ]
 
   const updatedConfig = { ...config }
-
+  const linkCacheConfig = linkCache.get("config")
   for (const key of portKeys) {
+    if (linkCacheConfig && linkCacheConfig[key]) {
+      updatedConfig[key] = linkCacheConfig[key]
+      continue
+    }
     if (updatedConfig[key]) {
       const basePort = Number.parseInt(updatedConfig[key])
       if (!Number.isNaN(basePort)) {
@@ -320,25 +273,25 @@ async function initConfig() {
   const defaultConfig = getDefaultConfig()
   const SETTING_FILE_PATH = defaultConfig.SETTING_FILE_PATH
   const settingFileData = await getSettingFileData(SETTING_FILE_PATH)
-  const lnlinkConfig = await getLnlinkConfigByLinkDataPath(defaultConfig.LINK_DATA_PATH)
+  const processConfig = getProcessConfig()
+  const lnlinkConfig = await getLnlinkConfigByLinkDataPath(processConfig.LINK_DATA_PATH || defaultConfig.LINK_DATA_PATH)
   if (lnlinkConfig.owner) {
     lnlinkConfig.LINK_OWNER = lnlinkConfig.owner
     lnlinkConfig.LINK_NAME = lnlinkConfig.linkName || "link"
   }
-  const processConfig = getProcessConfig()
   let combinedConfig = {
     ...defaultConfig,
     ...settingFileData,
-    ...lnlinkConfig,
     ...processConfig,
+    ...lnlinkConfig,
   }
 
   // Automatically assign available ports
-  if (combinedConfig.ELECTRON_RUN === "true" || combinedConfig.ELECTRON_RUN === true) {
+  if ((combinedConfig.ELECTRON_RUN === "true" || combinedConfig.ELECTRON_RUN === true)) {
     combinedConfig = await assignAvailablePorts(combinedConfig)
   }
 
-  combinedConfig.LINK_READY = isLinkParamsReady(combinedConfig)
+  // combinedConfig.LINK_READY = isLinkParamsReady(combinedConfig, lnlinkConfig)
   combinedConfig.LINK_GRPC_HOST = `localhost:${combinedConfig.LND_RPC_PORT}`
   combinedConfig.ENABLE_TOR = combinedConfig.ENABLE_TOR === "true" || combinedConfig.ENABLE_TOR === true
   console.log("finalConfig", combinedConfig)
