@@ -1,5 +1,5 @@
 const { spawn, exec } = require("node:child_process")
-const { writeLNDConfig } = require("@business/common")
+const { writeLNDConfig, getWalletState } = require("@business/common")
 const { getConfig } = require("@business/common/getConfig.js")
 const linkEvent = require("@business/utils/linkEvent")
 
@@ -157,13 +157,6 @@ async function constructLitdArgs(includeTor = false) {
 }
 
 function checkProcess(name) {
-  const {
-    LINK_NAME,
-    LINK_NETWORK,
-    IS_LOCAL_ENV,
-    BINARY_PATH,
-    LINK_DATA_PATH,
-  } = getConfig()
   return new Promise((resolve, reject) => {
     if (!services[name]) {
       return reject(new Error(`${name} does not exist.`))
@@ -174,53 +167,20 @@ function checkProcess(name) {
       })
     }
     else if (name === "litd") {
-      if (IS_LOCAL_ENV) {
-        // Check process inside Docker container
-        exec(
-          `docker exec ${LINK_NAME}-litd-${LINK_NETWORK} pgrep -f '^${services[name].command}( |$)'`,
-          (_err, stdout) => {
-            if (!stdout.trim()) {
-              resolve("Stopped")
-              return
-            }
-            // Assuming lncli is also available in the container
-            exec(
-              `docker exec ${LINK_NAME}-litd-${LINK_NETWORK} lncli state`,
-              (err) => {
-                if (err) {
-                  console.log(
-                    "litd process exists in docker but service is not responding",
-                  )
-                  resolve("Not Responding")
-                }
-                else {
-                  resolve("Running")
-                }
-              },
-            )
-          },
-        )
-      }
-      else {
-        // Original check for non-Docker environment
-        exec(`pgrep -f '^${services[name].command}( |$)'`, (_err, stdout) => {
-          if (!stdout.trim()) {
-            resolve("Stopped")
-            return
-          }
-          const queryComand = BINARY_PATH ? `${BINARY_PATH}/lncli --tlscertpath ${LINK_DATA_PATH}/lnd/tls.cert` : "lncli"
-          exec(`${queryComand} state`, (err) => {
-            if (err) {
-              console.log("litd process exists but service is not responding")
-              resolve("Not Responding")
-            }
-            else {
-              resolve("Running")
-            }
-          })
+      // Original check for non-Docker environment
+      exec(`pgrep -f '^${services[name].command}( |$)'`, (_err, stdout) => {
+        if (!stdout.trim()) {
+          resolve("Stopped")
+          return
+        }
+        getWalletState().then((_state) => {
+          resolve("Running")
+        }).catch((_err) => {
+          resolve("Not Responding")
         })
-      }
+      })
     }
+
     else {
       exec(`pgrep -f '${services[name].command}'`, (_err, stdout) => {
         resolve(stdout.trim() ? "Running" : "Stopped")
@@ -285,7 +245,6 @@ function startService(name) {
 }
 
 function stopService(name) {
-  const { LINK_NETWORK } = getConfig()
   return new Promise((resolve, reject) => {
     if (!services[name]) {
       return reject(new Error(`${name} does not exist`))
@@ -346,20 +305,13 @@ function stopService(name) {
     }
 
     if (name === "litd") {
-      exec(`lncli --network=${LINK_NETWORK} stop`, async (err, stdout) => {
-        if (!err) {
-          console.log(`${name} stopped gracefully: ${stdout}`)
-          return resolve(true)
-        }
-
-        if (services[name].process) {
-          console.log(`Closing ${name}...`)
-          return resolve(await killProcess(services[name].process))
-        }
-        else {
-          return resolve(await findAndKillProcess(services[name].command))
-        }
-      })
+      if (services[name].process) {
+        console.log(`Closing ${name}...`)
+        return resolve(killProcess(services[name].process))
+      }
+      else {
+        return resolve(findAndKillProcess(services[name].command))
+      }
     }
     else if (name === "tor") {
       if (services[name].process) {

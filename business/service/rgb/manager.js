@@ -36,11 +36,6 @@ async function constructLitdArgs(injectArgs = []) {
 }
 
 function checkProcess(name) {
-  const {
-    LINK_NAME,
-    LINK_NETWORK,
-    IS_LOCAL_ENV,
-  } = getConfig()
   return new Promise((resolve, reject) => {
     if (name === "tor") {
       exec(`pgrep -f '^${services[name].command}$'`, (_err, stdout) => {
@@ -48,22 +43,12 @@ function checkProcess(name) {
       })
     }
     else if (name === "rgb") {
-      if (IS_LOCAL_ENV) {
-        // Check process inside Docker containe
-        exec(
-          `docker exec ${LINK_NAME}-rgb-${LINK_NETWORK} pgrep -f 'rgb-lightning-node'`,
-          (_err, stdout) => {
-            resolve(stdout.trim() ? "Running" : "Stopped")
-          },
-        )
-      }
-      else {
-        // Original check for non-Docker environment
-        exec(`pgrep -f 'rgb-lightning-node'`, (_err, stdout) => {
-          resolve(stdout.trim() ? "Running" : "Stopped")
-        })
-      }
+      // Original check for non-Docker environment
+      exec(`pgrep -f 'rgb-lightning-node'`, (_err, stdout) => {
+        resolve(stdout.trim() ? "Running" : "Stopped")
+      })
     }
+
     else {
       return reject(new Error(`${name} does not exist.`))
     }

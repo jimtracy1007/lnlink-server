@@ -179,7 +179,7 @@ async function getNSTNodeInfo() {
   const version = packageJSON.version
   const taprootAssetsEnabled = await checkTprEnabled().catch(() => false)
 
-  const retRgbState = await getRGBNodeState()
+  const retRgbState = await getRGBNodeState().catch(() => ({ state: 0 }))
 
   const rgbState = retRgbState.state
 
