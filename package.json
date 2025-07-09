@@ -4,8 +4,7 @@
   "private": true,
   "main": "main.js",
   "scripts": {
-    "start:docker:dev": "docker compose --env-file ./docker/.env.test.local -f ./docker-compose.dev.yml up --build",
-    "start:dev": "dotenv -e ./docker/.env.regtest node ./start.js",
+    "start:local": "dotenv -e ./docker/.env.regtest.local node ./start.js",
     "start:docker": "docker compose --env-file ./docker/.env.regtest  -f ./docker-compose-lnnode.yml up --build",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

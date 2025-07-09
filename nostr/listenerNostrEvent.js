@@ -454,15 +454,22 @@ const RECONNECT_DELAY_BASE = 2000 // 基础重连延迟，单位毫秒
 async function listenerNostrEvent() {
   const lndConfig = getLNDConfigJson()
   logger.info("listenerNostrEvent start")
-  if (!lndConfig.owner) {
+  const {
+    LINK_READY,
+    LINK_HTTP_PORT,
+    LINK_LNFI_NODE_SITE_URL,
+    LINK_OWNER,
+    LINK_NODE_ADDR,
+  } = getConfig()
+  if (!LINK_READY) {
     logger.info(`
-          Nostr listenerNostrEvent: click 'http://127.0.0.1:${getConfig().LINK_HTTP_PORT}' to init wallet owner.
+          Nostr listenerNostrEvent: click 'http://127.0.0.1:${LINK_HTTP_PORT}' to init wallet owner.
         `)
     return
   }
   if (!lndConfig.isWalletInitialized) {
     logger.info(`
-      Nostr listenerNostrEvent: click ${getConfig().LINK_LNFI_NODE_SITE_URL.replace(/\/#\/|\/#|\/$/, "")}/#/?owner=${lndConfig.owner}&npub=${lndConfig.nodeAddr} to init wallet.
+      Nostr listenerNostrEvent: click ${LINK_LNFI_NODE_SITE_URL.replace(/\/#\/|\/#|\/$/, "")}/#/?owner=${LINK_OWNER}&npub=${LINK_NODE_ADDR} to init wallet.
     `)
   }
 

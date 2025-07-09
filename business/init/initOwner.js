@@ -37,6 +37,7 @@ async function initOwner() {
       nodeAddr: pubkey,
     }
     if (ELECTRON_RUN === "false" || !ELECTRON_RUN) {
+      console.log("coming-----")
       data.settings = settings
     }
     writeLNDConfig(data)

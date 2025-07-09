@@ -5,7 +5,7 @@ const {
   getConfigFilePath,
   getCacheMacaroon,
 } = require("@business/utils/index")
-const linkEvent = require("@business/utils/linkEvent")
+// const linkEvent = require("@business/utils/linkEvent")
 
 const {
   nip19,
@@ -51,10 +51,10 @@ async function initOwner({
   }
 
   const ret = getLNDConfigJson()
-  if (ret.owner) {
-    linkEvent.emit("listenNostrEvent")
-    linkEvent.emit("initAccount")
-  }
+  // if (ret.owner) {
+  //   linkEvent.emit("listenNostrEvent")
+  //   linkEvent.emit("initAccount")
+  // }
   return ret
 }
 

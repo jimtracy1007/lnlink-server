@@ -2,12 +2,12 @@ const express = require("express")
 
 const router = express.Router()
 const { getConfig, initConfig } = require("@business/common/getConfig.js")
-
 const { getInfo, initOwner } = require("@business/service/proxy/apiProxy.js")
-
 const {
   sendResponse,
 } = require("@business/utils/index")
+
+const linkEvent = require("@business/utils/linkEvent")
 
 // Health check endpoint
 router.get("/health", async (_, res) => {
@@ -41,6 +41,8 @@ router.post("/initOwner", async (req, res) => {
       settings,
     })
     await initConfig()
+    linkEvent.emit("listenNostrEvent")
+    linkEvent.emit("initAccount")
     sendResponse(res, 200, "owner address init success", ret)
   }
   catch (e) {
