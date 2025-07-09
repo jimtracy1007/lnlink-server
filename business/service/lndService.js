@@ -191,9 +191,8 @@ async function getNSTNodeInfo() {
         }),
         new Promise(resolve =>
           setTimeout(() => {
-            console.warn(`listTapdAssets timed out after 10000ms. Returning empty array.`)
             resolve([])
-          }, 10 * 1000),
+          }, 20 * 1000),
         ),
       ])
     : []
@@ -761,7 +760,11 @@ async function nstConnectPeer(args) {
 }
 
 async function nstUnlock(args) {
-  const { wallet_password, withinfo } = args
+  const {
+    wallet_password,
+    recovery_window,
+    withinfo,
+  } = args
 
   const { LINK_DEBUG } = getConfig()
   const lndConfig = getLNDConfigJson()
@@ -781,6 +784,18 @@ async function nstUnlock(args) {
     setCacheMacaroon(decodeWalletPassword)
   }
   else {
+    const unlockArgs = {
+      wallet_password: Buffer.from(decodeWalletPassword),
+
+      stateless_init: !(LINK_DEBUG === "true" || LINK_DEBUG === true),
+    }
+    if (recovery_window) {
+      unlockArgs.recovery_window = Number(recovery_window)
+    }
+    await walletUnlockerService.unlockWallet(unlockArgs)
+    setCacheMacaroon(decodeWalletPassword)
+    linkCache.set("tempPassword", wallet_password)
+    /* if (retUnlock?.admin_macaroon) {
     const retChangePassword = await walletUnlockerService.changePassword({
       current_password: Buffer.from(decodeWalletPassword),
       new_password: Buffer.from(decodeWalletPassword),
@@ -792,7 +807,7 @@ async function nstUnlock(args) {
         decodeWalletPassword,
       )
       linkCache.set("tempPassword", wallet_password)
-    }
+    } */
   }
   const ret = {
     msg: "Unlock success.",
