@@ -10,7 +10,7 @@ const services = {
     process: null,
   },
   tor: {
-    command: "tor",
+    command: getConfig().BINARY_PATH ? `${getConfig().BINARY_PATH}/tor` : "tor",
     args: [],
     process: null,
   },
@@ -74,6 +74,7 @@ async function constructLitdArgs(includeTor = false) {
     `--lnd.tlsextradomain=localhost`,
     "--lnd.tlsextraip=127.0.0.1",
     "--lnd.reset-wallet-transactions",
+    "--lnd.blockcachesize=209715200",
 
     // `--lnd.externalip=${LND_EXTERNALIP}`,
     `--lnd.rpclisten=0.0.0.0:${LND_RPC_PORT}`,
@@ -160,6 +161,8 @@ function checkProcess(name) {
     LINK_NAME,
     LINK_NETWORK,
     IS_LOCAL_ENV,
+    BINARY_PATH,
+    LINK_DATA_PATH,
   } = getConfig()
   return new Promise((resolve, reject) => {
     if (!services[name]) {
@@ -205,8 +208,8 @@ function checkProcess(name) {
             resolve("Stopped")
             return
           }
-
-          exec(`lncli state`, (err) => {
+          const queryComand = BINARY_PATH ? `${BINARY_PATH}/lncli --tlscertpath ${LINK_DATA_PATH}/lnd/tls.cert` : "lncli"
+          exec(`${queryComand} state`, (err) => {
             if (err) {
               console.log("litd process exists but service is not responding")
               resolve("Not Responding")
@@ -387,6 +390,7 @@ async function startTerminal() {
     await startService("litd")
   }
   const endStatus = await getTerminalStatus()
+  console.log("Terminal start success,emit startJobs")
   linkEvent.emit("startJobs")
   return endStatus
 }

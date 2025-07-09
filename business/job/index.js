@@ -240,9 +240,10 @@ async function startLndJobs() {
   try {
     const terminalStatus = await getTerminalStatus()
 
+    const litdStatus = terminalStatus.find(item => item.service_name === "litd")?.status
+    console.log("🚀 ~ startLndJobs ~ terminalStatus:", litdStatus)
     if (
-      terminalStatus.find(item => item.service_name === "litd")?.status
-      === "Running"
+      litdStatus !== "Stopped" && litdStatus !== "Not Responding"
     ) {
       logger.info("Starting litd service...")
 
