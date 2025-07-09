@@ -11,7 +11,9 @@
     "lint:staged": "lint-staged",
     "preinstall": "npx husky",
     "start:electron": "electron .",
-    "dev": "concurrently \"npm run start:dev\" \"npm run start:electron\""
+    "dev": "concurrently \"npm run start:dev\" \"npm run start:electron\"",
+    "rebuild:sqlite3:x64": "npm rebuild sqlite3 --target_arch=x64 --target_platform=darwin --update-binary",
+    "rebuild:sqlite3:arm64": "npm rebuild sqlite3 --target_arch=arm64 --target_platform=darwin --update-binary"
   },
   "_moduleAliases": {
     "@api": "api",
@@ -76,6 +78,7 @@
     "@antfu/eslint-config": "^4.3.0",
     "@commitlint/cli": "^19.7.1",
     "@commitlint/config-conventional": "^19.7.1",
+    "electron-rebuild": "^3.2.9",
     "eslint": "^9.20.1",
     "husky": "^9.1.7",
     "lint-staged": "^15.4.3",
