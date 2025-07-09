@@ -237,7 +237,7 @@ async function parseEvent(event, sk) {
       )
     }
     const decryptContent = await nip04.decrypt(sk, subFrom, content)
-    console.log("🚀 ~ parseEvent ~ decryptContent:", decryptContent, nip19.npubEncode(subFrom), sk)
+    console.log("🚀 ~ parseEvent ~ decryptContent:", decryptContent?.method, nip19.npubEncode(subFrom), sk)
 
     if (event.kind === 23194) {
       const objDecrypt = JSON.parse(decryptContent)

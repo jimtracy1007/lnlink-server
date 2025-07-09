@@ -11,7 +11,7 @@ services:
       - 1.1.1.1
     environment:
       - ENABLE_TOR=${ENABLE_TOR}
-   
+      - LINK_OWNER=${LINK_OWNER}
     restart: always
     volumes:
       - ${LINK_DATA_PATH}/lit:/root/.lit

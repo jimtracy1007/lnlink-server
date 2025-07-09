@@ -7,12 +7,14 @@ const {
   getPublicKey,
   generatePrivateKey,
 } = require("nostr-tools")
+const settings = require("../../setting.json")
 
 const logger = new Logger("init")
 
 async function initOwner() {
   try {
-    const owner = getConfig().LINK_OWNER
+    const { ELECTRON_RUN, LINK_OWNER: owner } = getConfig()
+
     const lndConfig = getLNDConfigJson()
     if (lndConfig?.owner) {
       logger.warn("initOwnerNostrAddr owner is already set,skip")
@@ -33,6 +35,9 @@ async function initOwner() {
       owner,
       wrappersk: sk,
       nodeAddr: pubkey,
+    }
+    if (ELECTRON_RUN === "false" || !ELECTRON_RUN) {
+      data.settings = settings
     }
     writeLNDConfig(data)
     await initConfig()
