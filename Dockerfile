@@ -6,9 +6,9 @@ RUN apk update && apk add --no-cache nodejs npm
 RUN apk --no-cache add tor
 RUN apk add --no-cache curl
 RUN apk add ca-certificates openssl
-
+RUN apk add --no-cache python3 make g++
 RUN adduser -D -u 1000 toruser
-COPY torrc /etc/tor/torrc
+#COPY torrc /etc/tor/torrc
 
 WORKDIR /app
 
@@ -16,7 +16,7 @@ COPY ./package.json ./yarn.lock ./
 
 RUN npm install -g yarn
 
-RUN yarn install --frozen-lockfile
+RUN yarn install --frozen-lockfile --ignore-optional
 
 VOLUME /root/.link
 VOLUME /root/.lit
