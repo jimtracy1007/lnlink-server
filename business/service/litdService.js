@@ -73,8 +73,8 @@ async function constructLitdArgs(includeTor = false) {
     `--lnd.tlsextradomain=${LINK_NAME}-litd-${LINK_NETWORK}`,
     `--lnd.tlsextradomain=localhost`,
     "--lnd.tlsextraip=127.0.0.1",
-    "--lnd.reset-wallet-transactions",
-    "--lnd.blockcachesize=209715200",
+    // "--lnd.reset-wallet-transactions",
+    // "--lnd.blockcachesize=209715200",
 
     // `--lnd.externalip=${LND_EXTERNALIP}`,
     `--lnd.rpclisten=0.0.0.0:${LND_RPC_PORT}`,
