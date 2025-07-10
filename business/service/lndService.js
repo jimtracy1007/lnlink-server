@@ -197,6 +197,8 @@ async function getNSTNodeInfo() {
       ])
     : []
   const readOnlyAccountSk = getReadOnlyAccountSk()
+  const { ELECTRON_RUN } = getConfig()
+  const isElectronRun = ELECTRON_RUN === "true" || ELECTRON_RUN === true
   const data = {
     pubkey: combineInfo?.identity_pubkey,
     // block_height: combineInfo?.block_height || 0,
@@ -216,6 +218,7 @@ async function getNSTNodeInfo() {
     version,
     uri: combineInfo?.uris?.[0],
     peers: combineInfo?.peers,
+    is_app_run: isElectronRun,
     // node_type: lndconfig.nodeType,
     // mining_rate: lndconfig.miningRate,
     taproot_assets_enabled: taprootAssetsEnabled,
