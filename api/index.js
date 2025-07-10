@@ -65,14 +65,15 @@ router.get("/info", async (_, res) => {
     linkStatus.forEach((item) => {
       linkStatusObj[item.service_name] = item.status
     })
-    const { LINK_LNFI_NODE_SITE_URL } = getConfig()
+    const { LINK_LNFI_NODE_SITE_URL, ELECTRON_RUN } = getConfig()
+    const isAppRun = ELECTRON_RUN === "true" || ELECTRON_RUN === true
     sendResponse(res, 200, "success", {
       linkName,
       owner,
       nodeAddr,
       relayUri,
       ...linkStatusObj,
-      manageUrl: `${LINK_LNFI_NODE_SITE_URL.replace(/\/#\/|\/#|\/$/, "")}/#/?owner=${owner}&npub=${nodeAddr}`,
+      manageUrl: `${LINK_LNFI_NODE_SITE_URL.replace(/\/#\/|\/#|\/$/, "")}/#/?owner=${owner}&npub=${nodeAddr}&is_app_run=${isAppRun}`,
       settings,
       isWalletInitialized,
     })
