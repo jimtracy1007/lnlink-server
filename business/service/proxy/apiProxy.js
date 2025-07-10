@@ -77,8 +77,9 @@ async function getInfo() {
 
   const linkStatus = []
   const retTerminalStatus = await getTerminalStatus()
+  console.log("🚀 ~ getInfo ~ retTerminalStatus:", retTerminalStatus)
   const retRGBStatus = await getRGBStatus()
-  const combineStatus = [...new Set([...retTerminalStatus, ...retRGBStatus])]
+  const combineStatus = [...new Set([...retRGBStatus, ...retTerminalStatus])]
   linkStatus.push(...combineStatus)
   return {
     linkName,

@@ -13,11 +13,11 @@ const services = {
     args: null,
     process: null,
   },
-  tor: {
-    command: "tor",
-    args: [],
-    process: null,
-  },
+  // tor: {
+  //   command: "tor",
+  //   args: [],
+  //   process: null,
+  // },
 }
 
 async function constructLitdArgs(injectArgs = []) {

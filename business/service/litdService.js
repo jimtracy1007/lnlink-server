@@ -163,7 +163,7 @@ function checkProcess(name) {
       return reject(new Error(`${name} does not exist.`))
     }
     if (name === "tor") {
-      exec(`pgrep -f '^${services[name].command}$'`, (_err, stdout) => {
+      exec(`pgrep -f '^${services[name].command}.*SOCKSPort'`, (_err, stdout) => {
         resolve(stdout.trim() ? "Running" : "Stopped")
       })
     }
