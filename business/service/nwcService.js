@@ -31,7 +31,7 @@ const {
 const { getOpenedChannelList } = require("./lndService.js")
 const { getAssetDecimal } = require("./tapdService.js")
 
-const { LINK_OFFICIAL_RELAY_URI, LINK_FLASH_SITE_BASE_URL } = getConfig()
+const { LINK_NOSTR_RELAY_URI, LINK_FLASH_SITE_BASE_URL } = getConfig()
 const logger = new Logger("nwc")
 
 async function getLnlinkInfo(args) {
@@ -200,8 +200,8 @@ async function generateLnlink(args) {
     throw new Error("Available balance is not enough")
   }
   const p = nip19.decode(nodeAddr).data
-  const { LINK_OFFICIAL_RELAY_URI } = getConfig()
-  const relay = LINK_OFFICIAL_RELAY_URI
+  const { LINK_NOSTR_RELAY_URI } = getConfig()
+  const relay = LINK_NOSTR_RELAY_URI?.[0]
   const skSalt = `${social_id}${name}${nodeAddr}${dayjs().unix()}`
   const skBuffer = stringToFixedBytes(skSalt, 32)
   const sk
@@ -266,7 +266,7 @@ async function getLnlinkUserList(args) {
   const mapUserList = ret?.list?.map((item) => {
     const temItem = { ...item }
     if (Number(item.account_type) === ACCOUNT_TYPE.FLASH) {
-      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${LINK_OFFICIAL_RELAY_URI}&secret=${item.sk}`
+      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${LINK_NOSTR_RELAY_URI?.[0]}&secret=${item.sk}`
       temItem.flash_account_url = `${LINK_FLASH_SITE_BASE_URL}?lnlink=${temItem.connect_str}`
     }
     return temItem
@@ -303,7 +303,7 @@ async function updateLnlinkUserStatus(args) {
   const mapUserList = retList?.list?.map((item) => {
     const temItem = { ...item }
     if (Number(item.account_type) === ACCOUNT_TYPE.FLASH) {
-      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${LINK_OFFICIAL_RELAY_URI}&secret=${item.sk}`
+      temItem.connect_str = `nostr+walletconnect://${item.node_pubkey}?relay=${LINK_NOSTR_RELAY_URI?.[0]}&secret=${item.sk}`
       temItem.flash_account_url = `${LINK_FLASH_SITE_BASE_URL}?lnlink=${temItem.connect_str}`
     }
     return temItem
