@@ -1,4 +1,5 @@
 const { spawn, exec } = require("node:child_process")
+const fs = require("node:fs")
 const { writeLNDConfig, getWalletState } = require("@business/common")
 const { getConfig } = require("@business/common/getConfig.js")
 const linkEvent = require("@business/utils/linkEvent")
@@ -226,7 +227,48 @@ function startService(name) {
       })
     }
     else if (name === "tor") {
-      const proc = spawn(services[name].command, services[name].args, {
+      const config = getConfig()
+      const {
+        ELECTRON_RUN,
+        LINK_DATA_PATH,
+        LIT_TOR_SOCKS_PORT = 9050,
+        LIT_TOR_CONTROL_PORT = 9051,
+        HTTPS_PROXY,
+      } = config
+
+      const isElectronEnv = ELECTRON_RUN === "true" || ELECTRON_RUN === true
+
+      let dataDirectory
+      if (isElectronEnv && LINK_DATA_PATH) {
+        dataDirectory = `${LINK_DATA_PATH}/tor`
+        if (!fs.existsSync(dataDirectory)) {
+          fs.mkdirSync(dataDirectory, { recursive: true })
+        }
+      }
+      else {
+        dataDirectory = "/root/.tor"
+      }
+
+      const torArgs = [
+        "SOCKSPort",
+        `127.0.0.1:${LIT_TOR_SOCKS_PORT}`,
+        "ControlPort",
+        `127.0.0.1:${LIT_TOR_CONTROL_PORT}`,
+        "CookieAuthentication",
+        "1",
+        "CookieAuthFileGroupReadable",
+        "1",
+        "DataDirectory",
+        dataDirectory,
+        "Log",
+        "notice stdout",
+      ]
+      if (HTTPS_PROXY) {
+        torArgs.push("HTTPSProxy", HTTPS_PROXY)
+      }
+
+      console.log("Tor config", torArgs)
+      const proc = spawn(services[name].command, torArgs, {
         stdio: "pipe",
       })
       services[name].process = proc
@@ -239,6 +281,19 @@ function startService(name) {
           console.log("[tor] is ready")
           resolve(true)
         }
+      })
+
+      proc.stderr.on("data", (data) => {
+        const errorOutput = data.toString()
+        console.error(`[tor] ${errorOutput}`)
+        if (errorOutput.includes("User option") || errorOutput.includes("setuid")) {
+          console.log("[tor] Detected User permission issue, this is normal in Docker")
+        }
+      })
+
+      proc.on("error", (err) => {
+        console.error(`Start tor failed: ${err.message}`)
+        reject(err)
       })
     }
   })
@@ -336,7 +391,7 @@ async function startTerminal() {
 
   services.litd.args = await constructLitdArgs(isStartTor)
   if (torStatus?.status === "Stopped" && isStartTor) {
-    await startService("tor")
+    startService("tor")
   }
   if (litdStatus?.status === "Stopped") {
     await startService("litd")
@@ -351,11 +406,8 @@ async function configTerminal(config = {}) {
   if (Object.keys(config).length === 0) {
     throw new Error("config is empty")
   }
-
   const { linkName } = config
-
   writeLNDConfig({ linkName })
-
   const startRet = await restartTerminal()
   return startRet
 }

@@ -89,49 +89,44 @@ function startService(name) {
         reject(new Error(`Start rgb failed: ${data}`))
       })
     }
-    else if (name === "tor") {
-      const proc = spawn(services[name].command, services[name].args, {
-        stdio: "pipe",
-      })
-      services[name].process = proc
-      proc.stdout.on("data", (data) => {
-        const output = data.toString().replace(/\n+/g, "\n").trim()
-        if (output) {
-          logger.info(`[tor] ${output}`)
-        }
-        if (output.includes("100%")) {
-          Logger.info("[tor] is ready")
-          resolve(true)
-        }
-      })
-      proc.on("error", (err) => {
-        logger.error(`Start tor failed: ${err.message}`)
-        reject(err)
-      })
-      proc.stderr.on("data", (data) => {
-        logger.error(`[tor] ${data}`)
-        reject(new Error(`Start tor failed: ${data}`))
-      })
-    }
+    // else if (name === "tor") {
+    //   const proc = spawn(services[name].command, services[name].args, {
+    //     stdio: "pipe",
+    //   })
+    //   services[name].process = proc
+    //   proc.stdout.on("data", (data) => {
+    //     const output = data.toString().replace(/\n+/g, "\n").trim()
+    //     if (output) {
+    //       logger.info(`[tor] ${output}`)
+    //     }
+    //     if (output.includes("100%")) {
+    //       Logger.info("[tor] is ready")
+    //       resolve(true)
+    //     }
+    //   })
+    //   proc.on("error", (err) => {
+    //     logger.error(`Start tor failed: ${err.message}`)
+    //     reject(err)
+    //   })
+    //   proc.stderr.on("data", (data) => {
+    //     logger.error(`[tor] ${data}`)
+    //     reject(new Error(`Start tor failed: ${data}`))
+    //   })
+    // }
   })
 }
 
 async function startRGB() {
   const startStatus = await getRGBStatus()
-  const { ENABLE_TOR } = getConfig()
-  const isStartTor = ENABLE_TOR === "true" || ENABLE_TOR === true
   const rgbStatus = startStatus.find(item => item.service_name === "rgb")
   // console.log("🚀 ~ startRGB ~ rgbStatus:", rgbStatus)
-  const torStatus = startStatus.find(item => item.service_name === "tor")
+  // const torStatus = startStatus.find(item => item.service_name === "tor")
 
-  if (torStatus?.status === "Stopped" && isStartTor) {
-    await startService("tor")
-  }
   if (rgbStatus?.status === "Stopped") {
     console.log("starting rgb")
     const injectArgs = []
     services.rgb.args = await constructLitdArgs(injectArgs)
-    await startService("rgb", isStartTor)
+    await startService("rgb")
   }
   const endStatus = await getRGBStatus()
   return endStatus

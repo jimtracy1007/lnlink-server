@@ -156,6 +156,7 @@ function getProcessConfig() {
     "BITCOIND_ZMQBLOCK",
     "BITCOIND_ZMQRAWTX",
     "IS_LOCAL_ENV",
+    "HTTPS_PROXY",
   ]
   const processConfig = {}
   ENV_KEYS.forEach((key) => {
