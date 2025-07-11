@@ -164,6 +164,11 @@ async function constructLitdArgs(includeTor = false) {
 }
 
 function checkProcess(name) {
+  const {
+    IS_LOCAL_ENV,
+    LINK_NAME,
+    LINK_NETWORK,
+  } = getConfig()
   return new Promise((resolve, reject) => {
     if (!services[name]) {
       return reject(new Error(`${name} does not exist.`))
@@ -174,18 +179,47 @@ function checkProcess(name) {
       })
     }
     else if (name === "litd") {
-      // Original check for non-Docker environment
-      exec(`pgrep -f '^${services[name].command}( |$)'`, (_err, stdout) => {
-        if (!stdout.trim()) {
-          resolve("Stopped")
-          return
-        }
-        getWalletState().then((_state) => {
-          resolve("Running")
-        }).catch((_err) => {
-          resolve("Not Responding")
+      if (IS_LOCAL_ENV) {
+        // Check process inside Docker container
+        exec(
+          `docker exec ${LINK_NAME}-litd-${LINK_NETWORK} pgrep -f '^${services[name].command}( |$)'`,
+          (_err, stdout) => {
+            if (!stdout.trim()) {
+              resolve("Stopped")
+              return
+            }
+            // Assuming lncli is also available in the container
+            exec(
+              `docker exec ${LINK_NAME}-litd-${LINK_NETWORK} lncli state`,
+              (err) => {
+                if (err) {
+                  console.log(
+                    "litd process exists in docker but service is not responding",
+                  )
+                  resolve("Not Responding")
+                }
+                else {
+                  resolve("Running")
+                }
+              },
+            )
+          },
+        )
+      }
+      else {
+        // Original check for non-Docker environment
+        exec(`pgrep -f '^${services[name].command}( |$)'`, (_err, stdout) => {
+          if (!stdout.trim()) {
+            resolve("Stopped")
+            return
+          }
+          getWalletState().then((_state) => {
+            resolve("Running")
+          }).catch((_err) => {
+            resolve("Not Responding")
+          })
         })
-      })
+      }
     }
 
     else {

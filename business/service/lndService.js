@@ -25,7 +25,6 @@ const {
   decryptNostrString,
   checkTprEnabled,
   getOpenedChannelList,
-  getReadOnlyAccountSk,
 } = require("../common/index.js")
 const {
   getConfigFilePath,
@@ -35,7 +34,9 @@ const {
   setCacheMacaroon,
   storeEnctryptLoopMacaroon,
 } = require("../utils/index.js")
+
 const linkCache = require("../utils/linkCache.js")
+const { getReadOnlyAccountSk } = require("../utils/lnlink.js")
 
 const { sendRegtestBTC } = require("./bitcoinService.js")
 const { getTransactionsByNetwork } = require("./dbService.js")

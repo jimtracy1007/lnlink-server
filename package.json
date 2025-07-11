@@ -4,8 +4,10 @@
   "private": true,
   "main": "main.js",
   "scripts": {
-    "start:local": "dotenv -e ./docker/.env.regtest.local node ./start.js",
-    "start:docker": "docker compose --env-file ./docker/.env.regtest  -f ./docker-compose-lnnode.yml up --build",
+    "start:dev:bin": "dotenv -e ./docker/.env.regtest.bin node ./start.js",
+    "start:dev": "dotenv -e ./docker/.env.regtest.dev nodemon ./start.js",
+    "start:docker:dev": "docker compose --env-file ./docker/.env.regtest.dev  -f ./docker-compose.dev.yml up --build",
+    "start:docker:test": "docker compose --env-file ./docker/.env.regtest.docker  -f ./docker-compose-lnnode.yml up --build",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "lint:staged": "lint-staged",

@@ -6,7 +6,6 @@ const { WALLET_STATE_CODE, WALLET_STATE } = require("@constants/index.js")
 const {
   nip04,
   getPublicKey,
-  generatePrivateKey,
 } = require("nostr-tools")
 
 const LndInstance = require("../service/rpc/lnd/instance.js")
@@ -298,15 +297,7 @@ async function getOpenedChannelList() {
   const channelList = list
   return channelList
 }
-function getReadOnlyAccountSk() {
-  const cacheReadOnlyAccountSk = linkCache.get("readOnlyAccountSk")
-  if (cacheReadOnlyAccountSk) {
-    return cacheReadOnlyAccountSk
-  }
-  const readOnlyAccountSk = generatePrivateKey()
-  linkCache.set("readOnlyAccountSk", readOnlyAccountSk)
-  return readOnlyAccountSk
-}
+
 function checkObjectArgs(obj, requiredKeys = []) {
   for (const key of requiredKeys) {
     if (obj[key] === undefined) {
@@ -338,6 +329,5 @@ module.exports = {
   isTapdInitialized,
   getOpenedChannelList,
   isExistLitd,
-  getReadOnlyAccountSk,
   checkObjectArgs,
 }

@@ -5,13 +5,13 @@ services:
     container_name: ${LINK_NAME}-litd-${LINK_NETWORK}
     hostname: ${LINK_NAME}-litd-${LINK_NETWORK}
     volumes:
-      - ${LINK_DATA_PATH}/lit:/root/.lit
-      - ${LINK_DATA_PATH}/link:/root/.link
-      - ${LINK_DATA_PATH}/lnd:/root/.lnd
-      - ${LINK_DATA_PATH}/loop:/root/.loop
-      - ${LINK_DATA_PATH}/tapd:/root/.tapd
-      - ${LINK_DATA_PATH}/tor:/root/.tor
-      - ${LINK_DATA_PATH}/rgb:/root/.rgb
+      - ./docker/volumes/${LINK_NAME}/lit:/root/.lit
+      - ./docker/volumes/${LINK_NAME}/link:/root/.link
+      - ./docker/volumes/${LINK_NAME}/lnd:/root/.lnd
+      - ./docker/volumes/${LINK_NAME}/loop:/root/.loop
+      - ./docker/volumes/${LINK_NAME}/tapd:/root/.tapd
+      - ./docker/volumes/${LINK_NAME}/tor:/root/.tor
+      - ./docker/volumes/${LINK_NAME}/rgb:/root/.rgb
     expose:
       - "9735"
       - "8443"
@@ -21,6 +21,8 @@ services:
       # - "10029"
     ports:
       - "${LND_RPC_PORT}:10009"
+    # environment:
+    #   - HTTPS_PROXY=host.docker.internal:33210
     command:
       - "lightning-terminal"
       - "--disableui"
@@ -94,7 +96,7 @@ services:
     hostname: ${LINK_NAME}-rgb-local-${LINK_NETWORK}
     restart: "no"
     volumes:
-      - ${LINK_DATA_PATH}/rgb:/rgb-lightning-node
+      - ./docker/volumes/${LINK_NAME}/rgb:/rgb-lightning-node
     ports:
       - "${RGB_LISTENING_PORT}:3001"
     command:

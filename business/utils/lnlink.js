@@ -3,6 +3,7 @@ const crypto = require("node:crypto")
 const { getConfig } = require("@business/common/getConfig.js")
 
 const { getPublicKey } = require("nostr-tools")
+const linkCache = require("./linkCache.js")
 
 function stringToFixedBytes(str, length) {
   const hash = crypto.createHash("sha256")
@@ -27,7 +28,17 @@ function getFlashAccountRegiter() {
     pk,
   }
 }
+function getReadOnlyAccountSk() {
+  const cacheReadOnlyAccountSk = linkCache.get("readOnlyAccountSk")
+  if (cacheReadOnlyAccountSk) {
+    return cacheReadOnlyAccountSk
+  }
+  const sk = stringToFixedBytes(`${getConfig().LINK_OWNER}`).toString("hex")
+  linkCache.set("readOnlyAccountSk", sk)
+  return sk
+}
 module.exports = {
   stringToFixedBytes,
   getFlashAccountRegiter,
+  getReadOnlyAccountSk,
 }
