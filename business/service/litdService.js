@@ -65,6 +65,7 @@ async function constructLitdArgs(includeTor = false) {
   const { TOR_SOCKS, TOR_CONTROL } = TOR_CONFIG
   const args = [
     "--disableui",
+    "--httpslisten=",
     `--network=${LINK_NETWORK}`,
     `--tlsextradomain=${LINK_NAME}-litd-${LINK_NETWORK}`,
     `--tlsextradomain=localhost`,
