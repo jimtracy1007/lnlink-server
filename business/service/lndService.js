@@ -377,7 +377,7 @@ async function combineNodeInfoAsync() {
       && state !== WALLET_STATE_CODE.WAITING_TO_START
     ) {
       const lightningService = getLightningService()
-      const { nodePubKey } = getLNDConfigJson()
+      const { nodePubKey, settings } = getLNDConfigJson()
       if (!nodePubKey) {
         const ret = await Promise.allSettled([
           lightningService.getInfo(),
@@ -392,6 +392,16 @@ async function combineNodeInfoAsync() {
         }
         const balance = ret[1].value
         const retListpeers = ret[2].value
+        const peers = retListpeers?.peers || []
+
+        const mapPeers = peers.map((peer) => {
+          const isLnfiPeer = peer.pub_key === settings?.officialLndPeer
+          return {
+            pub_key: peer.pub_key,
+            alias: isLnfiPeer ? "Lnfi" : `${peer.pub_key}@${peer.address}`,
+            address: peer.address,
+          }
+        })
 
         const errors = ret
           ?.filter(p => p.status === "rejected")
@@ -404,7 +414,7 @@ async function combineNodeInfoAsync() {
         retInfo = {
           ...retInfo,
           balance,
-          peers: retListpeers?.peers || [],
+          peers: mapPeers,
         }
       }
       else {
