@@ -4,11 +4,16 @@ const { getConfig } = require("@business/common/getConfig.js")
 const Logger = require("@business/utils/log4js")
 const logger = new Logger("rgb")
 
+function getBinaryName(baseName) {
+  const isWindows = process.platform === "win32"
+  return isWindows ? `${baseName}.exe` : baseName
+}
+
 const services = {
   rgb: {
     command: getConfig().BINARY_PATH
-      ? `${getConfig().BINARY_PATH}/rgb-lightning-node`
-      : "rgb-lightning-node",
+      ? `${getConfig().BINARY_PATH}/${getBinaryName("rgb-lightning-node")}`
+      : getBinaryName("rgb-lightning-node"),
     baseArgs: [getConfig().LINK_DATA_PATH ? `${getConfig().LINK_DATA_PATH}/rgb` : "/root/.rgb"],
     args: null,
     process: null,

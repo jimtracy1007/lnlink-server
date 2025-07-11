@@ -4,14 +4,19 @@ const { writeLNDConfig, getWalletState } = require("@business/common")
 const { getConfig } = require("@business/common/getConfig.js")
 const linkEvent = require("@business/utils/linkEvent")
 
+function getBinaryName(baseName) {
+  const isWindows = process.platform === "win32"
+  return isWindows ? `${baseName}.exe` : baseName
+}
+
 const services = {
   litd: {
-    command: getConfig().BINARY_PATH ? `${getConfig().BINARY_PATH}/litd` : "litd",
+    command: getConfig().BINARY_PATH ? `${getConfig().BINARY_PATH}/${getBinaryName("litd")}` : getBinaryName("litd"),
     args: null,
     process: null,
   },
   tor: {
-    command: getConfig().BINARY_PATH ? `${getConfig().BINARY_PATH}/tor` : "tor",
+    command: getConfig().BINARY_PATH ? `${getConfig().BINARY_PATH}/${getBinaryName("tor")}` : getBinaryName("tor"),
     args: [],
     process: null,
   },
