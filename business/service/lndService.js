@@ -378,72 +378,49 @@ async function combineNodeInfoAsync() {
     ) {
       const lightningService = getLightningService()
       const { nodePubKey, settings } = getLNDConfigJson()
-      if (!nodePubKey) {
-        const ret = await Promise.allSettled([
-          lightningService.getInfo(),
-          lightningService.walletBalance(),
-          lightningService.listPeers({}),
-        ])
-        retInfo = ret[0].value
-        // linkCache.set("nodeInfo", ret[0].value)
+      const ret = await Promise.allSettled([
+        !nodePubKey ? lightningService.getInfo() : Promise.resolve({ identity_pubkey: nodePubKey }),
+        lightningService.walletBalance(),
+        lightningService.listPeers({}),
+      ])
 
-        if (retInfo?.identity_pubkey !== nodePubKey) {
-          writeLNDConfig({ nodePubKey: retInfo?.identity_pubkey })
-        }
-        const balance = ret[1].value
-        const retListpeers = ret[2].value
-        const peers = retListpeers?.peers || []
+      const [infoResult, balanceResult, peersResult] = ret
+      const nodeInfo = infoResult.value
+      const balance = balanceResult.value
+      const retListpeers = peersResult.value
 
-        const mapPeers = peers.map((peer) => {
-          const isLnfiPeer = peer.pub_key === settings?.officialLndPeer
-          return {
-            pub_key: peer.pub_key,
-            alias: isLnfiPeer ? "Lnfi" : `${peer.pub_key}@${peer.address}`,
-            address: peer.address,
-          }
-        })
-
-        const errors = ret
-          ?.filter(p => p.status === "rejected")
-          ?.map(p => p.reason)
-        if (errors && errors.length > 0) {
-          logger.error(
-            `Lnd lndService combineNodeInfoAsync ~ errors:${JSON.stringify(errors)}`,
-          )
-        }
-        retInfo = {
-          ...retInfo,
-          balance,
-          peers: mapPeers,
-        }
+      if (!nodePubKey && nodeInfo?.identity_pubkey) {
+        writeLNDConfig({ nodePubKey: nodeInfo.identity_pubkey })
       }
-      else {
-        const ret = await Promise.allSettled([
-          lightningService.walletBalance(),
-          lightningService.listPeers({}),
-        ])
-        retInfo = {
-          identity_pubkey: nodePubKey,
-        }
-        const balance = ret[0].value
-        const retListpeers = ret[1].value
-        logger.info(
-          `LND lndService combineNodeInfoAsync peer:${retListpeers?.peers?.map(item => item.pub_key)}`,
-        )
-        const errors = ret
-          ?.filter(p => p.status === "rejected")
-          ?.map(p => p.reason)
-        if (errors && errors.length > 0) {
-          logger.error(
-            `LND lndService combineNodeInfoAsync peer error:${JSON.stringify(errors)}`,
-          )
-        }
 
-        retInfo = {
-          ...retInfo,
-          balance,
-          peers: retListpeers?.peers || [],
+      const peers = retListpeers?.peers || []
+      const mapPeers = peers.map((peer) => {
+        const isLnfiPeer = peer.pub_key === settings?.officialLndPeer
+        return {
+          pub_key: peer.pub_key,
+          alias: isLnfiPeer ? "Lnfi" : `${peer.pub_key}@${peer.address}`,
+          address: peer.address,
         }
+      })
+
+      logger.info(
+        `LND lndService combineNodeInfoAsync peer:${peers.map(item => item.pub_key)}`,
+      )
+
+      const errors = ret
+        ?.filter(p => p.status === "rejected")
+        ?.map(p => p.reason)
+      if (errors && errors.length > 0) {
+        logger.error(
+          `LND lndService combineNodeInfoAsync errors:${JSON.stringify(errors)}`,
+        )
+      }
+
+      retInfo = {
+        identity_pubkey: nodeInfo?.identity_pubkey || nodePubKey,
+        ...nodeInfo,
+        balance,
+        peers: mapPeers,
       }
     }
     if (
