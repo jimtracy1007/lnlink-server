@@ -1,4 +1,4 @@
-FROM lnfi/rgb-lightning-node:0.1.6 as rgbbuilder
+FROM lnfi/rgb-lightning-node:0.1.8 as rgbbuilder
 
 FROM lightninglabs/lightning-terminal:v0.14.0-alpha
 
