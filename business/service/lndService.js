@@ -167,6 +167,13 @@ async function getNSTChannelList() {
 
 async function getNSTNodeInfo() {
   const lndconfig = getLNDConfigJson()
+  const {
+    ELECTRON_RUN,
+    LINK_NAME,
+    LINK_NETWORK,
+    LINK_OWNER,
+    LINK_NODE_ADDR,
+  } = getConfig()
   const combineInfo = await combineNodeInfoAsync()
   const terminalStatus = await getTerminalStatus()
   const rgbStatus = await getRGBStatus()
@@ -198,30 +205,26 @@ async function getNSTNodeInfo() {
       ])
     : []
   const readOnlyAccountSk = getReadOnlyAccountSk()
-  const { ELECTRON_RUN } = getConfig()
+
   const isElectronRun = ELECTRON_RUN === "true" || ELECTRON_RUN === true
   const data = {
     pubkey: combineInfo?.identity_pubkey,
-    // block_height: combineInfo?.block_height || 0,
-    // synced_to_chain: combineInfo?.synced_to_chain || false,
-    name: lndconfig?.linkName,
+    name: LINK_NAME,
     status: {
       state: combineInfo?.state,
       rgb_state: rgbState,
       ...linkStatusObj,
-      // registe: lndconfig.registe,
       is_wallet_initialized: lndconfig.isWalletInitialized,
     },
-    owner: lndconfig?.owner,
-    node_addr: lndconfig.nodeAddr,
+    owner: LINK_OWNER,
+    node_addr: LINK_NODE_ADDR,
     balance: combineInfo?.balance,
     channel_list: combineInfo?.channelList,
     version,
     uri: combineInfo?.uris?.[0],
     peers: combineInfo?.peers,
     is_app_run: isElectronRun,
-    // node_type: lndconfig.nodeType,
-    // mining_rate: lndconfig.miningRate,
+    network: LINK_NETWORK,
     taproot_assets_enabled: taprootAssetsEnabled,
     taproot_asset_list,
     read_only_account_sk: readOnlyAccountSk,

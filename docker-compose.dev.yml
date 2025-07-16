@@ -91,7 +91,7 @@ services:
         max-file: "3" # number of files or file count
         max-size: "50m" # file size
   rgb:
-    image: lnfi/rgb-lightning-node:0.1.6
+    image: lnfi/rgb-lightning-node:0.1.8
     container_name: ${LINK_NAME}-rgb-${LINK_NETWORK}
     hostname: ${LINK_NAME}-rgb-local-${LINK_NETWORK}
     restart: "no"

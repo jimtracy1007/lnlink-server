@@ -1,9 +1,9 @@
+const { getLNDConfigJson } = require("@business/common/index")
+
 const {
   AccountTokenAuthProvider,
   LightsparkClient,
 } = require("@lightsparkdev/lightspark-sdk")
-
-const { getLNDConfigJson } = require("../../../common/index")
 
 class LightsparkClientInstance {
   static instance

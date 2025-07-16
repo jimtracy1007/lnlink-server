@@ -7,7 +7,12 @@ const { getLNDConfigJson, writeLNDConfig } = require("../common/index")
 const LightsparkClientInstance = require("./rpc/lightspark/instance")
 
 async function setClientIdAndSecret(args) {
-  const { client_id, node_id, client_secret, node_password } = args
+  const {
+    client_id,
+    node_id,
+    client_secret,
+    node_password,
+  } = args
   if (!client_id || !client_secret) {
     throw new Error("client_id and client_secret are required.")
   }
