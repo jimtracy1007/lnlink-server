@@ -1,20 +1,31 @@
-FROM lnfi/rgb-lightning-node:0.1.8 as rgbbuilder
 
-FROM lightninglabs/lightning-terminal:v0.14.0-alpha
+FROM lightninglabs/lightning-terminal:v0.14.0-alpha as terminal_builder
 
-RUN apk update && apk add --no-cache nodejs npm
-RUN apk --no-cache add tor
-RUN apk add --no-cache curl
-RUN apk add ca-certificates openssl
-RUN apk add --no-cache python3 make g++
-RUN adduser -D -u 1000 toruser
-#COPY torrc /etc/tor/torrc
+FROM lnfi/rgb-lightning-node:0.1.9 as rgb_builder
+
+FROM node:22-bullseye
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    tor \
+    python3 \
+    make \
+    g++ \
+    musl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=terminal_builder /bin/litd /usr/local/bin/
+
+
+COPY --from=rgb_builder /usr/bin/rgb-lightning-node /usr/bin/
+
+
+RUN adduser --system --group --no-create-home toruser
 
 WORKDIR /app
 
 COPY ./package.json ./yarn.lock ./
 
-RUN npm install -g yarn
 
 RUN yarn install --frozen-lockfile --ignore-optional
 
@@ -26,9 +37,10 @@ VOLUME /root/.loop
 VOLUME /root/.tor
 VOLUME /root/.logs
 VOLUME /root/.rgb
+
 COPY ./ ./
 
-COPY --from=rgbbuilder /usr/bin/rgb-lightning-node /usr/bin/rgb-lightning-node
+RUN chmod +x /usr/bin/rgb-lightning-node /usr/local/bin/*
 
 EXPOSE 8443 10009 9735 8090 3001 9736
 

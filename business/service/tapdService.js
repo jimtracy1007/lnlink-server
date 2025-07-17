@@ -19,15 +19,10 @@ const {
   getPayFeeLimit,
   withChecks,
 } = require("../common/index.js")
-const {
-  storeEnctryptTaprMacaroon,
-} = require("../utils/index.js")
+const { storeEnctryptTaprMacaroon } = require("../utils/index.js")
 const linkCache = require("../utils/linkCache.js")
 const Logger = require("../utils/log4js.js")
-const {
-  insertTransaction,
-  getLNDOwner,
-} = require("./dbService.js")
+const { insertTransaction, getLNDOwner } = require("./dbService.js")
 
 const { LINK_UNIVERSE_HOST, LINK_NOSTR_NODE_NPUBKEY } = getConfig()
 const logger = new Logger("tapd")
@@ -53,7 +48,7 @@ async function bakeTaprootMacaroon(args) {
   if (!secret && !origin_secret) {
     throw new Error("secret is required.")
   }
-  const password = origin_secret || await decryptNostrString(secret)
+  const password = origin_secret || (await decryptNostrString(secret))
 
   if (checkStateRet) {
     const lightningService = getLightningService()
@@ -125,7 +120,9 @@ async function bakeTaprootMacaroon(args) {
     if (bakeMacarnoonRet?.macaroon) {
       const bufferBakeMacaroon = Buffer.from(bakeMacarnoonRet?.macaroon, "hex")
 
-      logger.info(`TapdService bufferBakeMacaroon length:${bufferBakeMacaroon?.length}`)
+      logger.info(
+        `TapdService bufferBakeMacaroon length:${bufferBakeMacaroon?.length}`,
+      )
       storeEnctryptTaprMacaroon(bufferBakeMacaroon, `${password}`)
       if (bufferBakeMacaroon.length) {
         enabled = true
@@ -171,14 +168,16 @@ const getAssetDecimal = withChecks(async (assetId) => {
       proof_type: 1,
     })
 
-    retDecimal = retLevels?.leaves?.[0]?.asset?.decimal_display?.decimal_display
+    retDecimal
+      = retLevels?.leaves?.[0]?.asset?.decimal_display?.decimal_display
   }
   else {
     const retLevels = await universeService.assetLeaves({
       asset_id: Buffer.from(assetId, "hex"),
       proof_type: 1,
     })
-    retDecimal = retLevels?.leaves?.[0]?.asset?.decimal_display?.decimal_display
+    retDecimal
+      = retLevels?.leaves?.[0]?.asset?.decimal_display?.decimal_display
   }
   cacheAssetDecimal[assetId] = retDecimal
   linkCache.set("cacheAssetDecimal", cacheAssetDecimal)
@@ -214,7 +213,9 @@ const calculateBalanceFromUtxos = withChecks(async () => {
       utxos = await tprService.listUtxos(requestWithScriptType)
     }
     catch (error) {
-      logger.error(`TapdService.calculateBalanceFromUtxos error:${error.message}`)
+      logger.error(
+        `TapdService.calculateBalanceFromUtxos error:${error.message}`,
+      )
       const fallbackRequest = {
         include_leased: true,
       }
@@ -234,14 +235,17 @@ const calculateBalanceFromUtxos = withChecks(async () => {
             const isSpent = asset.is_spent
             const isLeased = !!asset.lease_owner
 
-            const isChannelRelated = scriptKeyType === "SCRIPT_KEY_CHANNEL"
-              || scriptKeyType === "SCRIPT_KEY_CHANNEL_COMMITMENT"
-              || scriptKeyType === "SCRIPT_KEY_CHANNEL_HTLC"
+            const isChannelRelated
+              = scriptKeyType === "SCRIPT_KEY_CHANNEL"
+                || scriptKeyType === "SCRIPT_KEY_CHANNEL_COMMITMENT"
+                || scriptKeyType === "SCRIPT_KEY_CHANNEL_HTLC"
+                || (scriptKeyType === "UNKNOWN" && asset.script_key_has_script_path)
 
-              || (scriptKeyType === "UNKNOWN" && asset.script_key_has_script_path)
-
-            const isPendingState = isLeased && !isChannelRelated
-              && (scriptKeyType === "UNKNOWN" || scriptKeyType === "SCRIPT_KEY_PENDING")
+            const isPendingState
+              = isLeased
+                && !isChannelRelated
+                && (scriptKeyType === "UNKNOWN"
+                  || scriptKeyType === "SCRIPT_KEY_PENDING")
 
             if (assetId) {
               if (!balanceMap[assetId]) {
@@ -255,16 +259,20 @@ const calculateBalanceFromUtxos = withChecks(async () => {
                 }
               }
 
-              balanceMap[assetId].totalBalance = balanceMap[assetId].totalBalance.plus(amount)
+              balanceMap[assetId].totalBalance
+                = balanceMap[assetId].totalBalance.plus(amount)
 
               if (isChannelRelated) {
-                balanceMap[assetId].channelBalance = balanceMap[assetId].channelBalance.plus(amount)
+                balanceMap[assetId].channelBalance
+                  = balanceMap[assetId].channelBalance.plus(amount)
               }
               else if (isPendingState) {
-                balanceMap[assetId].pendingBalance = balanceMap[assetId].pendingBalance.plus(amount)
+                balanceMap[assetId].pendingBalance
+                  = balanceMap[assetId].pendingBalance.plus(amount)
               }
               else {
-                balanceMap[assetId].availableBalance = balanceMap[assetId].availableBalance.plus(amount)
+                balanceMap[assetId].availableBalance
+                  = balanceMap[assetId].availableBalance.plus(amount)
               }
 
               balanceMap[assetId].utxos.push({
@@ -287,7 +295,9 @@ const calculateBalanceFromUtxos = withChecks(async () => {
     return balanceMap
   }
   catch (error) {
-    logger.error(`TapdService.calculateBalanceFromUtxos error:${error.message}`)
+    logger.error(
+      `TapdService.calculateBalanceFromUtxos error:${error.message}`,
+    )
     return {}
   }
 })
@@ -296,25 +306,26 @@ const listTprBalances = withChecks(async (args) => {
   const tprService = getTprService()
   const { asset_id, include_channel_assets = true } = args
 
-  const request = typeof asset_id === "boolean"
-    ? {
-        asset_id,
+  const request
+    = typeof asset_id === "boolean"
+      ? {
+          asset_id,
 
-        script_key_type: include_channel_assets
-          ? {
-              all_types: true,
-            }
-          : undefined,
-      }
-    : {
-        asset_id: Boolean(asset_id),
-        asset_filter: Buffer.from(asset_id, "hex"),
-        script_key_type: include_channel_assets
-          ? {
-              all_types: true,
-            }
-          : undefined,
-      }
+          script_key_type: include_channel_assets
+            ? {
+                all_types: true,
+              }
+            : undefined,
+        }
+      : {
+          asset_id: Boolean(asset_id),
+          asset_filter: Buffer.from(asset_id, "hex"),
+          script_key_type: include_channel_assets
+            ? {
+                all_types: true,
+              }
+            : undefined,
+        }
 
   const retListBalances = await tprService.listBalances(request)
 
@@ -344,16 +355,30 @@ const listTprBalances = withChecks(async (args) => {
       Object.entries(apiBalances).forEach(([assetId, apiBalance]) => {
         if (combinedBalances[assetId]) {
           const apiBalanceValue = new Decimal(apiBalance.balance || 0)
-          const utxoTotal = new Decimal(combinedBalances[assetId].balance.total)
+          const utxoTotal = new Decimal(
+            combinedBalances[assetId].balance.total,
+          )
 
           if (apiBalanceValue.gt(utxoTotal)) {
             const newDeposit = apiBalanceValue.minus(utxoTotal)
-            const currentAvailable = new Decimal(combinedBalances[assetId].balance.available)
-            const currentChannel = new Decimal(combinedBalances[assetId].balance.channel)
-            const currentPending = new Decimal(combinedBalances[assetId].balance.pending)
+            const currentAvailable = new Decimal(
+              combinedBalances[assetId].balance.available,
+            )
+            const currentChannel = new Decimal(
+              combinedBalances[assetId].balance.channel,
+            )
+            const currentPending = new Decimal(
+              combinedBalances[assetId].balance.pending,
+            )
 
-            combinedBalances[assetId].balance.available = currentAvailable.plus(newDeposit).toString()
-            combinedBalances[assetId].balance.total = currentAvailable.plus(newDeposit).plus(currentChannel).plus(currentPending).toString()
+            combinedBalances[assetId].balance.available = currentAvailable
+              .plus(newDeposit)
+              .toString()
+            combinedBalances[assetId].balance.total = currentAvailable
+              .plus(newDeposit)
+              .plus(currentChannel)
+              .plus(currentPending)
+              .toString()
           }
           combinedBalances[assetId].dataSource = "combined"
           combinedBalances[assetId].apiBalance = apiBalanceValue.toString()
@@ -591,7 +616,7 @@ const queryRateTick = withChecks(async (args) => {
 })
 
 const listAssets = withChecks(
-  async (args = { page_index: 0, page_size: 10 }) => {
+  async (args = { page_index: 0, page_size: 20 }) => {
     const { page_index, page_size } = args
     const limit = page_size
     const offset = page_index * page_size
@@ -605,32 +630,31 @@ const listAssets = withChecks(
     })
     const universeRoots = retListAsset.universe_roots || []
 
-    const assetsList = Object.entries(universeRoots).map(
-      async ([, value]) => {
-        const assetId = value.id?.asset_id || Object.keys(value.amounts_by_asset_id)[0]
+    const assetsList = Object.entries(universeRoots).map(async ([, value]) => {
+      const assetId
+        = value.id?.asset_id || Object.keys(value.amounts_by_asset_id)[0]
 
-        const decimal = await getAssetDecimal(assetId)
+      const decimal = await getAssetDecimal(assetId)
 
-        const balanceInfo = balances?.[assetId]?.balance
-        const availableBalance = new Decimal(balanceInfo?.available || 0)
-        const channelBalance = new Decimal(balanceInfo?.channel || 0)
-        const pendingBalance = new Decimal(balanceInfo?.pending || 0)
-        const totalBalance = new Decimal(balanceInfo?.total || 0)
+      const balanceInfo = balances?.[assetId]?.balance
+      const availableBalance = new Decimal(balanceInfo?.available || 0)
+      const channelBalance = new Decimal(balanceInfo?.channel || 0)
+      const pendingBalance = new Decimal(balanceInfo?.pending || 0)
+      const totalBalance = new Decimal(balanceInfo?.total || 0)
 
-        return {
-          id: assetId,
-          asset_name: value?.asset_name,
-          decimal,
-          balance: availableBalance.toString(),
-          balance_details: {
-            available: availableBalance.toString(),
-            channel: channelBalance.toString(),
-            pending: pendingBalance.toString(),
-            total: totalBalance.toString(),
-          },
-        }
-      },
-    )
+      return {
+        id: assetId,
+        asset_name: value?.asset_name,
+        decimal,
+        balance: availableBalance.toString(),
+        balance_details: {
+          available: availableBalance.toString(),
+          channel: channelBalance.toString(),
+          pending: pendingBalance.toString(),
+          total: totalBalance.toString(),
+        },
+      }
+    })
     const assetsRet = await Promise.allSettled(assetsList)
 
     const retAssetsList = assetsRet
@@ -664,7 +688,10 @@ const listAssets = withChecks(
 const decodeAssetPayReq = withChecks(async (args) => {
   const tapChannelService = getTapchannelService()
   const { invoice, asset_id } = args
-  const retDecodeAssetPayReq = await tapChannelService.decodeAssetPayReq({ pay_req_string: invoice, asset_id: Buffer.from(asset_id, "hex") })
+  const retDecodeAssetPayReq = await tapChannelService.decodeAssetPayReq({
+    pay_req_string: invoice,
+    asset_id: Buffer.from(asset_id, "hex"),
+  })
   return retDecodeAssetPayReq
 })
 
