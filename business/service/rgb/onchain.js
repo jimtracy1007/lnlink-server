@@ -35,7 +35,7 @@ async function newAddress() {
 }
 
 async function getBTCBalance() {
-  const ret = await rgbClient.onchain.getBTCBalance({
+  const ret = await rgbClient.onchain.getBtcBalance({
     skip_sync: false,
   })
   return ret
