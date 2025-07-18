@@ -3,7 +3,7 @@ const { getConfig } = require("@business/common/getConfig.js")
 
 const Logger = require("@business/utils/log4js")
 const logger = new Logger("rgb")
-
+const linkEvent = require("@business/utils/linkEvent")
 function getBinaryName(baseName) {
   const isWindows = process.platform === "win32"
   return isWindows ? `${baseName}.exe` : baseName
@@ -140,9 +140,6 @@ function startService(name) {
 async function startRGB() {
   const startStatus = await getRGBStatus()
   const rgbStatus = startStatus.find(item => item.service_name === "rgb")
-  // console.log("🚀 ~ startRGB ~ rgbStatus:", rgbStatus)
-  // const torStatus = startStatus.find(item => item.service_name === "tor")
-
   if (rgbStatus?.status === "Stopped") {
     console.log("starting rgb")
     const injectArgs = []
@@ -150,6 +147,9 @@ async function startRGB() {
     await startService("rgb")
   }
   const endStatus = await getRGBStatus()
+  if (endStatus.find(item => item.service_name === "rgb")?.status === "Running") {
+    linkEvent.emit("rgbStart")
+  }
   return endStatus
 }
 
