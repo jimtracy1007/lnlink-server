@@ -2,13 +2,13 @@ const { checkObjectArgs } = require("@business/common")
 const { getConfig } = require("@business/common/getConfig.js")
 const {
   getLNDConfigJson,
-  getReadOnlyAccountSk,
   decryptNostrString,
 } = require("@business/common/index")
 const Logger = require("@business/utils/log4js.js")
 const packageJSON = require("@package.json")
 const rgbClient = require("./client")
 const logger = new Logger("rgb")
+const { getReadOnlyAccountSk } = require("@business/utils/lnlink")
 const { getConfigFilePath } = require("@business/utils/path")
 const { getRGBStatus } = require("./manager")
 
