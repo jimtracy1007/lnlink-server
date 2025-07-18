@@ -26,6 +26,7 @@ async function sendBTC({
     fee_rate,
     skip_sync,
   })
+  refreshTransfers({ skip_sync: false })
   return ret
 }
 
@@ -51,6 +52,7 @@ async function createRgbInvoice({
     duration_seconds,
     min_confirmations,
   })
+  refreshTransfers({ skip_sync: false })
   return ret
 }
 
@@ -75,6 +77,7 @@ async function payRgbInvoice({
     skip_sync,
     transport_endpoints,
   })
+  refreshTransfers({ skip_sync: false })
   return ret
 }
 
@@ -122,6 +125,7 @@ async function createUtxos({
   }
   checkObjectArgs(createUtxosArgs, ["up_to", "num", "size", "fee_rate", "skip_sync"])
   const ret = await rgbClient.onchain.createUtxos(createUtxosArgs)
+  refreshTransfers({ skip_sync: false })
   return ret
 }
 
