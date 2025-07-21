@@ -14,7 +14,11 @@ const services = {
     command: getConfig().BINARY_PATH
       ? `${getConfig().BINARY_PATH}/${getBinaryName("rgb-lightning-node")}`
       : getBinaryName("rgb-lightning-node"),
-    baseArgs: [getConfig().LINK_DATA_PATH ? `${getConfig().LINK_DATA_PATH}/rgb` : "/root/.rgb"],
+    baseArgs: [
+      getConfig().LINK_DATA_PATH
+        ? `${getConfig().LINK_DATA_PATH}/rgb`
+        : "/root/.rgb",
+    ],
     args: null,
     process: null,
   },
@@ -26,10 +30,7 @@ const services = {
 }
 
 async function constructLitdArgs(injectArgs = []) {
-  const {
-    LINK_NETWORK,
-    RGB_LDK_PEER_LISTENING_PORT = 9736,
-  } = getConfig()
+  const { LINK_NETWORK, RGB_LDK_PEER_LISTENING_PORT = 9736 } = getConfig()
   const args = [
     `--daemon-listening-port=3001`,
     `--network=${LINK_NETWORK}`,
@@ -64,12 +65,16 @@ function checkProcess(name) {
       }
       else {
         // Original check for non-Docker environment
-        exec(`pgrep -f 'rgb-lightning-node'`, (_err, stdout) => {
-          resolve(stdout.trim() ? "Running" : "Stopped")
+        exec(`ps aux | grep 'rgb-lightning-node' | grep -v grep`, (_err, stdout) => {
+          if (stdout && stdout.trim()) {
+            resolve("Running")
+          }
+          else {
+            resolve("Stopped")
+          }
         })
       }
     }
-
     else {
       return reject(new Error(`${name} does not exist.`))
     }
@@ -147,7 +152,9 @@ async function startRGB() {
     await startService("rgb")
   }
   const endStatus = await getRGBStatus()
-  if (endStatus.find(item => item.service_name === "rgb")?.status === "Running") {
+  if (
+    endStatus.find(item => item.service_name === "rgb")?.status === "Running"
+  ) {
     linkEvent.emit("rgbStart")
   }
   return endStatus

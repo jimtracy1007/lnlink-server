@@ -3,7 +3,7 @@ FROM lightninglabs/lightning-terminal:v0.14.0-alpha as terminal_builder
 
 FROM lnfi/rgb-lightning-node:0.1.9 as rgb_builder
 
-FROM node:22-bullseye
+FROM node:22-bookworm
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
