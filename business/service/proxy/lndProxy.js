@@ -30,6 +30,7 @@ const {
   nstInitWallet,
   nstSendCoins,
   nstCloseChannel,
+  listPeers,
   nstConnectPeer,
   nstUnlock,
   nstBakeNode,
@@ -50,6 +51,8 @@ const {
 // taprootassets
 const {
   newTprAddr,
+  decodeAddr,
+  listAssets,
   bakeTaprootMacaroon,
   sendTprAsset,
   syncUniverse,
@@ -133,6 +136,13 @@ function lndProxy() {
         readonly: false,
       }
     },
+    listPeers: withCheckWallet(() => {
+      return {
+        method: listPeers,
+        argNames: [],
+        readonly: true,
+      }
+    }, WALLET_STATE_CODE.SERVER_ACTIVE),
     walletBalance: withCheckWallet(() => {
       return {
         method: getLightningService().walletBalance,
@@ -147,6 +157,14 @@ function lndProxy() {
         readonly: true,
       }
     }, WALLET_STATE_CODE.SERVER_ACTIVE),
+    decodeAddr: withCheckWallet(() => {
+      return {
+        method: decodeAddr,
+        argNames: ["addr"],
+        readonly: false,
+      }
+    }, WALLET_STATE_CODE.SERVER_ACTIVE),
+
     stopLitd: async () => {
       return {
         method: stopTerminal,
@@ -161,7 +179,6 @@ function lndProxy() {
         readonly: false,
       }
     },
-    // -------rgb
     // -------channel
     addInvoice: withCheckWallet(() => {
       return {
@@ -252,6 +269,14 @@ function lndProxy() {
         readonly: false,
       }
     }, WALLET_STATE_CODE.SERVER_ACTIVE),
+    listAssets: withCheckWallet(() => {
+      return {
+        method: listAssets,
+        argNames: ["page_index", "page_size"],
+        readonly: true,
+      }
+    }, WALLET_STATE_CODE.SERVER_ACTIVE),
+
     syncUniverse: withCheckWallet(() => {
       return {
         method: syncUniverse,

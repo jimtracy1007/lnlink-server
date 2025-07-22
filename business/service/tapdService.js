@@ -695,9 +695,19 @@ const decodeAssetPayReq = withChecks(async (args) => {
   return retDecodeAssetPayReq
 })
 
+async function decodeAddr(args) {
+  const tprService = getTprService()
+  const { addr } = args
+  const retDecodeAddr = await tprService.decodeAddr({
+    addr,
+  })
+  return retDecodeAddr
+}
+
 module.exports = {
   bakeTaprootMacaroon,
   newTprAddr,
+  decodeAddr,
   listTprBalances,
   listAssets,
   sendTprAsset,

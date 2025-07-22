@@ -361,7 +361,21 @@ async function getNSTNodeConfig() {
     }
   }
 }
-
+async function listPeers() {
+  const lightningService = getLightningService()
+  const { settings } = getLNDConfigJson()
+  const peersResult = await lightningService.listPeers({})
+  const peers = peersResult?.peers || []
+  const mapPeers = peers.map((peer) => {
+    const isLnfiPeer = peer.pub_key === settings?.officialLndPeer
+    return {
+      pub_key: peer.pub_key,
+      alias: isLnfiPeer ? "Lnfi" : `${peer.pub_key}@${peer.address}`,
+      address: peer.address,
+    }
+  })
+  return mapPeers
+}
 async function combineNodeInfoAsync() {
   let retInfo = {}
   try {
@@ -991,6 +1005,7 @@ module.exports = {
   getNSTClosedChannelList,
   nstOpenChannel,
   getNSTNodeConfig,
+  listPeers,
   // registerNode,
   wrapperInitWallet,
   nstInitWallet,
