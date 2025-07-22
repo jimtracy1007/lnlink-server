@@ -57,6 +57,24 @@ function taprootAssetService(client) {
   }
 
   /**
+   * DecodeAddr decode a Taproot Asset address into a partial asset message that
+   * represents the asset it wants to receive.
+   * @param {object} request - The request object.
+   * @param {string} request.addr - The address.
+   * @returns {Promise<object>} The response object.
+   */
+  const decodeAddr = (request) => {
+    return new Promise((resolve, reject) => {
+      client.decodeAddr(request, (err, response) => {
+        if (err) {
+          reject(err)
+        }
+        resolve(convertBuffers(response))
+      })
+    })
+  }
+
+  /**
    * Sends an asset.
    * @param {object} request - The request object.
    * @param {string} request.tap_addrs - The tap addresses.
@@ -111,6 +129,7 @@ function taprootAssetService(client) {
     getInfo,
     listBalances,
     newAddr,
+    decodeAddr,
     sendAsset,
     listAssets,
     fetchAssetMeta,
