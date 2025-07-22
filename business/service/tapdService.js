@@ -698,6 +698,7 @@ const decodeAssetPayReq = withChecks(async (args) => {
 async function decodeAddr(args) {
   const tprService = getTprService()
   const { addr } = args
+  console.log("decodeAddr--------->", addr)
   const retDecodeAddr = await tprService.decodeAddr({
     addr,
   })

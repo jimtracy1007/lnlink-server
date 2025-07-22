@@ -17,6 +17,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 
 COPY --from=terminal_builder /bin/litd /usr/local/bin/
+COPY --from=terminal_builder /bin/lncli /usr/local/bin/
+COPY --from=terminal_builder /bin/tapcli /usr/local/bin/
 COPY --from=rgb_builder /usr/bin/rgb-lightning-node /usr/bin/
 RUN chmod +x /usr/bin/rgb-lightning-node /usr/local/bin/*
 
