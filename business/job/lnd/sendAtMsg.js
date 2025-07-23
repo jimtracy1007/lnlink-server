@@ -1,7 +1,7 @@
 const { Buffer } = require("node:buffer")
 const { getLNDConfigJson } = require("@business/common/index")
 
-const { getNSTNodeInfo } = require("@business/service/lndService")
+const { getNodeInfo } = require("@business/service/lndService")
 
 const Logger = require("@business/utils/log4js")
 const { execSendMessage } = require("@nostr/nostrPool")
@@ -10,7 +10,7 @@ const { nip19 } = require("nostr-tools")
 const logger = new Logger("job")
 async function sendAtMessage() {
   logger.info(`Job SendAtMessageToOfficial start`)
-  const nodeInfo = await getNSTNodeInfo()
+  const nodeInfo = await getNodeInfo()
   const lndConfig = getLNDConfigJson()
   const to = nip19.decode(lndConfig.officialAddr).data
   const sk = lndConfig.wrappersk

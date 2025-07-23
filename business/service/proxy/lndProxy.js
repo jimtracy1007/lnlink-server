@@ -20,23 +20,23 @@ const {
 } = require("../litdService.js")
 
 const {
-  send,
-  receive,
-  getNSTNodeInfo,
+  createLnInvoice,
+  sendPaymentSync,
+  getNodeInfo,
   getNodeState,
-  getNSTChannelList,
-  nstOpenChannel,
-  nstGenseed,
-  nstInitWallet,
-  nstSendCoins,
-  nstCloseChannel,
+  getChannelList,
+  openChannel,
+  genseed,
+  initWallet,
+  sendCoins,
+  closeChannel,
   listPeers,
-  nstConnectPeer,
-  nstUnlock,
-  nstBakeNode,
-  nstSignMessage,
+  connectPeer,
+  unlock,
+  bakeNode,
+  signMessage,
   nstVerifyMessage,
-  nstGetTransactions,
+  getTransactions,
   newAddress,
   startLink,
 } = require("../lndService.js")
@@ -75,7 +75,7 @@ function lndProxy() {
     // -----node
     getInfo: async () => {
       return {
-        method: getNSTNodeInfo,
+        method: getNodeInfo,
         argNames: [],
         readonly: true,
       }
@@ -89,35 +89,35 @@ function lndProxy() {
     },
     genseed: withCheckWallet(() => {
       return {
-        method: nstGenseed,
+        method: genseed,
         argNames: [],
         readonly: false,
       }
     }, WALLET_STATE_CODE.NON_EXISTING),
     initWallet: withCheckWallet(() => {
       return {
-        method: nstInitWallet,
+        method: initWallet,
         argNames: ["password", "withinfo", "cipher_seed_mnemonic"],
         readonly: false,
       }
     }, WALLET_STATE_CODE.NON_EXISTING),
     unlock: async () => {
       return {
-        method: nstUnlock,
+        method: unlock,
         argNames: ["wallet_password"],
         readonly: false,
       }
     },
     sendCoins: withCheckWallet (() => {
       return {
-        method: nstSendCoins,
+        method: sendCoins,
         argNames: ["addr", "amount", "sat_per_vbyte", "send_all"],
         readonly: false,
       }
     }, WALLET_STATE_CODE.SERVER_ACTIVE),
     signMessage: withCheckWallet(() => {
       return {
-        method: nstSignMessage,
+        method: signMessage,
         argNames: ["msg"],
         readonly: false,
       }
@@ -131,7 +131,7 @@ function lndProxy() {
     }, [WALLET_STATE_CODE.RPC_ACTIVE, WALLET_STATE_CODE.SERVER_ACTIVE]),
     bakeNode: async () => {
       return {
-        method: nstBakeNode,
+        method: bakeNode,
         argNames: [],
         readonly: false,
       }
@@ -203,14 +203,14 @@ function lndProxy() {
     }, WALLET_STATE_CODE.SERVER_ACTIVE),
     listChannels: withCheckWallet(() => {
       return {
-        method: getNSTChannelList,
+        method: getChannelList,
         argNames: [],
         readonly: true,
       }
     }, [WALLET_STATE_CODE.RPC_ACTIVE, WALLET_STATE_CODE.SERVER_ACTIVE]),
     openChannel: withCheckWallet(() => {
       return {
-        method: nstOpenChannel,
+        method: openChannel,
         argNames: [
           "host",
           "node_pubkey",
@@ -226,7 +226,7 @@ function lndProxy() {
     }, WALLET_STATE_CODE.SERVER_ACTIVE),
     closeChannel: withCheckWallet(() => {
       return {
-        method: nstCloseChannel,
+        method: closeChannel,
         argNames: [
           "channel_point_str",
           "force",
@@ -239,7 +239,7 @@ function lndProxy() {
     }, WALLET_STATE_CODE.SERVER_ACTIVE),
     connectPeer: withCheckWallet(() => {
       return {
-        method: nstConnectPeer,
+        method: connectPeer,
         argNames: ["pubkey", "host", "perm", "timeout"],
         readonly: false,
       }
@@ -247,7 +247,7 @@ function lndProxy() {
     // send to nostrassets
     send: withCheckWallet(() => {
       return {
-        method: send,
+        method: sendPaymentSync,
         argNames: ["invoice"],
         readonly: false,
       }
@@ -255,7 +255,7 @@ function lndProxy() {
     // receive from nostrassets
     receive: withCheckWallet(() => {
       return {
-        method: receive,
+        method: createLnInvoice,
         argNames: ["memo", "value"],
         readonly: false,
       }
@@ -377,7 +377,7 @@ function lndProxy() {
     }, [WALLET_STATE_CODE.SERVER_ACTIVE, WALLET_STATE_CODE.RPC_ACTIVE]),
     getTransactions: withCheckWallet(() => {
       return {
-        method: nstGetTransactions,
+        method: getTransactions,
         argNames: [],
         readonly: true,
       }

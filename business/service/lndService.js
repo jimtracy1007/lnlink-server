@@ -76,7 +76,7 @@ async function newAddress(args) {
   return address
 }
 
-async function getNSTClosedChannelList() {
+async function getClosedChannelList() {
   const lightningService = getLightningService()
   const channelClosedListRet = await lightningService.closedChannels({})
   const list = channelClosedListRet?.channels?.map((channel) => {
@@ -112,7 +112,7 @@ function covertChannel({ channel }) {
     },
   }
 }
-async function getNSTChannelList() {
+async function getChannelList() {
   const nodeState = await getWalletState(true)
   const { isMacaroonDecrypted } = getCacheMacaroon()
   if (nodeState !== 4 || !isMacaroonDecrypted) {
@@ -126,13 +126,13 @@ async function getNSTChannelList() {
   const rets = await Promise.allSettled([
     getOpenedChannelList(),
     lightningService.pendingChannels({}),
-    getNSTClosedChannelList(),
+    getClosedChannelList(),
   ])
   const errors = rets
     ?.filter(p => p.status === "rejected")
     ?.map(p => p.reason)
   if (errors && errors.length > 0) {
-    logger.error(`getNSTChannelList ~ errors:${JSON.stringify(errors)}`)
+    logger.error(`getChannelList ~ errors:${JSON.stringify(errors)}`)
   }
   const channelList = rets[0].value
   const channelPendingListRet = rets[1].value
@@ -165,7 +165,7 @@ async function getNSTChannelList() {
   }
 }
 
-async function getNSTNodeInfo() {
+async function getNodeInfo() {
   const lndconfig = getLNDConfigJson()
   const {
     ELECTRON_RUN,
@@ -245,7 +245,7 @@ async function getNodeState() {
   }
 }
 
-async function getNSTPendingChannelList() {
+async function getPendingChannelList() {
   const lightningService = getLightningService()
   const channelPendingListRet = await lightningService.pendingChannels({})
   return channelPendingListRet
@@ -261,7 +261,7 @@ async function isConnectPeer({ node_pubkey }) {
   )
 }
 
-async function send(args) {
+async function sendPaymentSync(args) {
   const {
     invoice,
     withinfo,
@@ -281,12 +281,12 @@ async function send(args) {
   }
   const ret = await lightningService.sendPaymentSync(paymentRequest)
   if (withinfo) {
-    const nodeinfo = await getNSTNodeInfo()
+    const nodeinfo = await getNodeInfo()
     ret.nodeInfo = nodeinfo
   }
   return ret
 }
-async function receive(args) {
+async function createLnInvoice(args) {
   const { memo, value } = args
 
   const lightningService = getLightningService()
@@ -294,7 +294,7 @@ async function receive(args) {
   return invoice
 }
 
-async function nstOpenChannel(args) {
+async function openChannel(args) {
   const {
     node_pubkey,
     amount,
@@ -345,22 +345,12 @@ async function nstOpenChannel(args) {
   }
 
   if (withinfo) {
-    const nodeinfo = await getNSTNodeInfo()
+    const nodeinfo = await getNodeInfo()
     ret.nodeInfo = nodeinfo
   }
   return ret
 }
 
-async function getNSTNodeConfig() {
-  const lndconfigJson = getLNDConfigJson()
-  if (lndconfigJson) {
-    return {
-      username: lndconfigJson.username,
-      owner: lndconfigJson.owner,
-      nodeAddr: lndconfigJson.nodeAddr,
-    }
-  }
-}
 async function listPeers() {
   const lightningService = getLightningService()
   const { settings } = getLNDConfigJson()
@@ -445,7 +435,7 @@ async function combineNodeInfoAsync() {
       && isMacaroonDecrypted
       && state !== WALLET_STATE_CODE.WAITING_TO_START
     ) {
-      const channelList = await getNSTChannelList()
+      const channelList = await getChannelList()
       retInfo = { ...retInfo, channelList }
     }
     retInfo = {
@@ -459,7 +449,7 @@ async function combineNodeInfoAsync() {
   }
 }
 
-async function getNodeInfo() {
+async function getInfo() {
   const lightningService = getLightningService()
   const nodeInfo = await lightningService.getInfo()
   linkCache.set("nodeInfo", nodeInfo)
@@ -470,11 +460,11 @@ async function getCacheNodeInfo(refresh = true) {
     const cacheInfo = linkCache.get("nodeInfo")
     if (cacheInfo?.identity_pubkey) {
       if (refresh) {
-        getNodeInfo()
+        getInfo()
       }
       return cacheInfo
     }
-    const retInfo = await getNodeInfo()
+    const retInfo = await getInfo()
     return retInfo
   }
   catch (e) {
@@ -570,7 +560,7 @@ async function wrapperInitWallet(args) {
   return ret
 }
 
-async function nstGenseed() {
+async function genseed() {
   const { walletUnlockerService } = getWalletService()
   const cacheSeed = linkCache.get("cipherSeedMnemonic")
   if (cacheSeed) {
@@ -586,7 +576,7 @@ async function nstGenseed() {
   }
   throw new Error("Get seed error.")
 }
-async function nstInitWallet(args) {
+async function initWallet(args) {
   const {
     password,
     withinfo,
@@ -634,12 +624,12 @@ async function nstInitWallet(args) {
     cipherSeedMnemonic,
   }
   if (withinfo) {
-    ret.nodeInfo = await getNSTNodeInfo()
+    ret.nodeInfo = await getNodeInfo()
   }
   return ret
 }
 
-async function nstSendCoins(args) {
+async function sendCoins(args) {
   const {
     addr,
     amount,
@@ -665,41 +655,28 @@ async function nstSendCoins(args) {
 
   const ret = await lightningService.sendCoins(req)
   if (withinfo) {
-    const nodeinfo = await getNSTNodeInfo()
+    const nodeinfo = await getNodeInfo()
     ret.nodeInfo = nodeinfo
   }
   return ret
 }
 
-async function nstCloseChannel(args) {
+async function closeChannel(args) {
   const lightningService = getLightningService()
   const { withinfo, ...params } = args
 
   const closeRequest = {
     ...params,
   }
-
-  /* const { address } = await lightningService.newAddress({ type: 4 })
-
-  const retEstimateFee = await lightningService.estimateFee({
-    AddrToAmount: {
-      [address]: 10000000
-    },
-    target_conf: 1
-  });
-
-  if (Number(closeRequest.sat_per_vbyte) < Number(retEstimateFee?.sat_per_vbyte)) {
-    closeRequest.sat_per_vbyte = retEstimateFee?.sat_per_vbyte
-  } */
   const closeRet = await lightningService.closeChannel(closeRequest)
   if (withinfo) {
-    const nodeinfo = await getNSTNodeInfo()
+    const nodeinfo = await getNodeInfo()
     closeRet.nodeInfo = nodeinfo
   }
   return closeRet
 }
 
-async function nstConnectPeer(args) {
+async function connectPeer(args) {
   const {
     pubkey,
     host,
@@ -723,7 +700,7 @@ async function nstConnectPeer(args) {
     }
   }
   else {
-    logger.info("Lnd lndService nstConnectPeer")
+    logger.info("Lnd lndService connectPeer")
     await lightningService
       .connectPeer({
         addr: {
@@ -761,13 +738,13 @@ async function nstConnectPeer(args) {
   }
 
   if (withinfo) {
-    const nodeinfo = await getNSTNodeInfo()
+    const nodeinfo = await getNodeInfo()
     ret.nodeInfo = nodeinfo
   }
   return ret
 }
 
-async function nstUnlock(args) {
+async function unlock(args) {
   const {
     wallet_password,
     recovery_window,
@@ -821,13 +798,13 @@ async function nstUnlock(args) {
     msg: "Unlock success.",
   }
   if (withinfo) {
-    const nodeinfo = await getNSTNodeInfo()
+    const nodeinfo = await getNodeInfo()
     ret.nodeInfo = nodeinfo
   }
   return ret
 }
 
-async function nstUnlockForce(args) {
+async function unlockForce(args) {
   const { wallet_password, recovery_window } = args
   const { walletUnlockerService } = getWalletService()
   const recovery_window_number = Number(recovery_window) || 2500
@@ -845,7 +822,7 @@ async function nstUnlockForce(args) {
   }
 }
 
-async function nstBakeNode(args) {
+async function bakeNode(args) {
   const { withinfo } = args
   const {
     channelBackupPath,
@@ -882,13 +859,13 @@ async function nstBakeNode(args) {
   if (withinfo) {
     await sleep(3000)
 
-    const nodeinfo = await getNSTNodeInfo()
+    const nodeinfo = await getNodeInfo()
     ret.nodeInfo = nodeinfo
   }
   return ret
 }
 
-async function nstRestoreNode(args) {
+async function restoreNode(args) {
   const { withinfo } = args
   const lightningService = getLightningService()
   // const { channelBackupPath } = getConfigFilePath();
@@ -926,13 +903,13 @@ async function nstRestoreNode(args) {
     nodeRestore: tarRet,
   }
   if (withinfo) {
-    const nodeinfo = await getNSTNodeInfo()
+    const nodeinfo = await getNodeInfo()
     ret.nodeInfo = nodeinfo
   }
   return ret
 }
 
-async function nstRestoreChannels() {
+async function restoreChannels() {
   const lightningService = getLightningService()
   const { channelBackupPath } = getConfigFilePath()
   const channelBackup = fs.readFileSync(channelBackupPath)
@@ -945,7 +922,7 @@ async function nstRestoreChannels() {
   }
 }
 
-async function nstSignMessage(args) {
+async function signMessage(args) {
   const { msg } = args
   const lightningService = getLightningService()
   const ret = await lightningService.signMessage({
@@ -963,7 +940,7 @@ async function nstVerifyMessage(args) {
   return ret
 }
 
-async function nstGetTransactions(args) {
+async function getTransactions(args) {
   const {
     network,
     type,
@@ -986,7 +963,7 @@ async function startLink() {
   ret.linkStatus = linkStatus
   const stateRet = await retryUntilSuccess(getWalletState, [false], "getWalletState", 10, 1000, logger)
   if (stateRet !== undefined) {
-    const nodeinfo = await getNSTNodeInfo()
+    const nodeinfo = await getNodeInfo()
     ret.nodeInfo = nodeinfo
   }
   return ret
@@ -995,36 +972,35 @@ async function startLink() {
 module.exports = {
   startLink,
   getWalletState,
-  send,
-  receive,
-  getNSTNodeInfo,
+  sendPaymentSync,
+  createLnInvoice,
+  getNodeInfo,
   getNodeState,
-  getNSTChannelList,
+  getChannelList,
   getOpenedChannelList,
-  getNSTPendingChannelList,
-  getNSTClosedChannelList,
-  nstOpenChannel,
-  getNSTNodeConfig,
+  getPendingChannelList,
+  getClosedChannelList,
+  openChannel,
   listPeers,
   // registerNode,
   wrapperInitWallet,
-  nstInitWallet,
-  nstGenseed,
+  initWallet,
+  genseed,
   isConnectPeer,
-  nstSendCoins,
-  nstCloseChannel,
-  nstConnectPeer,
-  nstUnlock,
-  nstUnlockForce,
-  nstBakeNode,
-  nstRestoreNode,
-  nstRestoreChannels,
+  sendCoins,
+  closeChannel,
+  connectPeer,
+  unlock,
+  unlockForce,
+  bakeNode,
+  restoreNode,
+  restoreChannels,
   // registerLnd,
   bakeLoopMacaroon,
-  nstSignMessage,
+  signMessage,
   nstVerifyMessage,
   getCacheNodeInfo,
   getReadOnlyAccountSk,
-  nstGetTransactions,
+  getTransactions,
   newAddress,
 }
