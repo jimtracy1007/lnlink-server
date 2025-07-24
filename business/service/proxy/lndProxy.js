@@ -1,7 +1,7 @@
 const { WALLET_STATE_CODE } = require("@constants/index.js")
 const { getLightningService, checkWalletState } = require("../../common/index.js")
 
-const { sendMsgToAgent } = require("../aiService.js")
+// const { sendMsgToAgent } = require("../aiService.js")
 
 const {
   getLightSparkBalance,
@@ -448,13 +448,13 @@ function lndProxy() {
       }
     },
     // ai
-    aiAssistant: withCheckWallet(() => {
+  /*   aiAssistant: withCheckWallet(() => {
       return {
         method: sendMsgToAgent,
         argNames: ["message"],
         readonly: false,
       }
-    }, WALLET_STATE_CODE.SERVER_ACTIVE),
+    }, WALLET_STATE_CODE.SERVER_ACTIVE), */
   }
 }
 module.exports = lndProxy
