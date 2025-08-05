@@ -35,7 +35,14 @@ function buildUpdateQuery(tableName, updateFields, whereFields) {
   return { sql, values }
 }
 async function insertEvent(event) {
-  const { kind, created_at, tags, content, pubkey, id } = event
+  const {
+    kind,
+    created_at,
+    tags,
+    content,
+    pubkey,
+    id,
+  } = event
   const to = tags?.find(item => item[0] === "p")?.[1]
   const ret = await db.insert(
     "insert into \"nostr_events\" (eventId,content,kind,created_at,tags,`from`,`to`) values (?,?,?,?,?,?,?)",
@@ -43,7 +50,11 @@ async function insertEvent(event) {
   )
   return ret?.changes || 0
 }
-async function updateEvent(id, { replayEventId, status, replayErr }) {
+async function updateEvent(id, {
+  replayEventId,
+  status,
+  replayErr,
+}) {
   let updateSql = ""
   let args = []
   if (replayEventId) {
@@ -69,7 +80,11 @@ async function getUnReplayEvents(limit = 5) {
   )
   return ret
 }
-async function insertNWC({ pubkey, sk, relay }) {
+async function insertNWC({
+  pubkey,
+  sk,
+  relay,
+}) {
   const ret = await db.insert(
     "insert into \"nwcsks\" (pubkey, sk,relay) values (?,?,?)",
     [pubkey, sk, relay],
@@ -245,7 +260,14 @@ async function updateTransactionByFilter({
   if (type === "incoming") {
     const { sql, values } = buildUpdateQuery(
       "lnlink_transactions",
-      { create_at, status, expire_at, description_hash, settled_at, preimage },
+      {
+        create_at,
+        status,
+        expire_at,
+        description_hash,
+        settled_at,
+        preimage,
+      },
       { add_index, type },
     )
     const ret = await db.update(sql, values)
@@ -272,7 +294,11 @@ async function updateTransactionByFilter({
   }
 }
 
-async function getTransactions({ limit, offset, type }) {
+async function getTransactions({
+  limit,
+  offset,
+  type,
+}) {
   let filter = "where 1=1"
   if (type) {
     filter += ` and "type" = "${type}"`
@@ -538,7 +564,12 @@ from lnlink_users lu join lnlink_orders lo on lu.id = lo.user_id join lnlink_tra
   return ret
 }
 async function getTransactionsByNetwork(args) {
-  const { network, type, page_index, page_size } = args
+  const {
+    network,
+    type,
+    page_index,
+    page_size,
+  } = args
   if (network === "lightning") {
     const { list, total } = await getTransactionsByFilter({
       limit: page_size,

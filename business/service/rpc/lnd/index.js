@@ -7,7 +7,12 @@ const singerService = require("./singerService.js")
 const walletKitService = require("./walletkitService.js")
 
 class LND {
-  constructor({ host, macaroonFilePath, macaroonStr, certFilePath }) {
+  constructor({
+    host,
+macaroonFilePath,
+macaroonStr,
+certFilePath,
+  }) {
     this.host = host
     this.macaroonFilePath = macaroonFilePath
     this.certFilePath = certFilePath

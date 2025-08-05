@@ -196,7 +196,14 @@ function lightningService(client) {
     peer = null,
     peer_alias_lookup = false,
   }) => {
-    const request = { active_only, inactive_only, public_only, private_only, peer, peer_alias_lookup }
+    const request = {
+      active_only,
+      inactive_only,
+      public_only,
+      private_only,
+      peer,
+      peer_alias_lookup,
+    }
     return new Promise((resolve, reject) => {
       client.listChannels(request, (err, response) => {
         if (err) {
@@ -278,9 +285,20 @@ function lightningService(client) {
    * @param {string} options.channel_point_str - The channel point string in the format "funding_txid:output_index".
    * @returns {Promise<object>} A promise that resolves with the result of closing the channel.
    */
-  const closeChannel = ({ channel_point_str, force = false, no_wait = false, delivery_address, sat_per_vbyte, target_conf }) => {
+  const closeChannel = ({
+    channel_point_str,
+    force = false,
+    no_wait = false,
+    delivery_address,
+    sat_per_vbyte,
+    target_conf,
+  }) => {
     const [funding_txid_str, output_index] = channel_point_str.split(":")
-    const request = { channel_point: { funding_txid_str, output_index: Number.parseInt(output_index) }, force, no_wait }
+    const request = {
+      channel_point: { funding_txid_str, output_index: Number.parseInt(output_index) },
+      force,
+      no_wait,
+    }
     if (sat_per_vbyte & !force) {
       request.sat_per_vbyte = sat_per_vbyte
     }

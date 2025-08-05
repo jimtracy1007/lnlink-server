@@ -6,7 +6,12 @@ const taprootAssetService = require("./taprootAssetService.js")
 const universeService = require("./universeService.js")
 
 class TaprootAsset {
-  constructor({ host, macaroonFilePath, macaroonStr, certFilePath }) {
+  constructor({
+    host,
+macaroonFilePath,
+macaroonStr,
+certFilePath,
+  }) {
     this.host = host
     this.macaroonFilePath = macaroonFilePath
     this.certFilePath = certFilePath

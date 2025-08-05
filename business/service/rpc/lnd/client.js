@@ -22,7 +22,12 @@ const loaderOptions = {
 process.env.GRPC_SSL_CIPHER_SUITES = "HIGH+ECDSA"
 const clientCache = {}
 
-function getClient(clientType = CLIENT_TYPE.LN, { host, macaroonFilePath, macaroonStr, certFilePath }) {
+function getClient(clientType = CLIENT_TYPE.LN, {
+  host,
+  macaroonFilePath,
+  macaroonStr,
+  certFilePath,
+}) {
   const cacheKey = `${clientType}:${host}`
   if (clientCache[cacheKey]) {
     return clientCache[cacheKey]
