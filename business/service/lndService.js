@@ -1,0 +1,1006 @@
+const { Buffer } = require("node:buffer")
+const fs = require("node:fs")
+const path = require("node:path")
+const { getConfig } = require("@business/common/getConfig.js")
+
+const { getNodeState: getRGBNodeState } = require("@business/service/rgb")
+
+const { retryUntilSuccess } = require("@business/utils/executeWithRetry.js")
+const { IS_LOCAL_ENV } = require("@constants/index")
+const {
+  WALLET_STATE_CODE,
+} = require("@constants/index.js")
+const packageJSON = require("@package.json")
+const {
+  nip04,
+  getPublicKey,
+} = require("nostr-tools")
+const {
+  getWalletService,
+  getWalletState,
+  getLightningService,
+  writeLNDConfig,
+  getLNDConfigJson,
+  checkWalletState,
+  decryptNostrString,
+  checkTprEnabled,
+  getOpenedChannelList,
+} = require("../common/index.js")
+const {
+  getConfigFilePath,
+  sleep,
+  getCacheMacaroon,
+  storeEnctryptAdminMacaroon,
+  setCacheMacaroon,
+  storeEnctryptLoopMacaroon,
+} = require("../utils/index.js")
+
+const linkCache = require("../utils/linkCache.js")
+const { getReadOnlyAccountSk } = require("../utils/lnlink.js")
+
+const { sendRegtestBTC } = require("./bitcoinService.js")
+const { getTransactionsByNetwork } = require("./dbService.js")
+
+const {
+  getTerminalStatus,
+  startTerminal,
+} = require("./litdService.js")
+
+const {
+  getRGBStatus,
+} = require("./rgb")
+
+const {
+  listAssets: listTapdAssets,
+} = require("./tapdService.js")
+
+const exec = require("node:child_process").exec
+const Logger = require("../utils/log4js.js")
+
+const logger = new Logger("lnd")
+
+async function newAddress(args) {
+  const { type } = args
+
+  const { LINK_NETWORK } = getConfig()
+  if (type === null || type === undefined) {
+    throw new Error("type is required")
+  }
+  const lightningService = getLightningService()
+  const address = await lightningService.newAddress({
+    type,
+  })
+  if (LINK_NETWORK === "regtest") {
+    await sendRegtestBTC(address.address, 0.5)
+  }
+  return address
+}
+
+async function getClosedChannelList() {
+  const lightningService = getLightningService()
+  const channelClosedListRet = await lightningService.closedChannels({})
+  const list = channelClosedListRet?.channels?.map((channel) => {
+    const obj = {
+      channelId: channel.chan_id,
+      closeTx: channel.closing_tx_hash,
+      remotePubkey: channel.remote_pubkey,
+      channelPoint: channel.channel_point,
+      capacity: channel.capacity,
+      close_type: channel.close_type,
+      settledBalance: channel.settled_balance,
+      open_initiator: channel.open_initiator,
+      close_initiator: channel.close_initiator,
+    }
+
+    return obj
+  })
+  const channelList = list
+  return channelList
+}
+
+function covertChannel({ channel }) {
+  let tempCustomChannelData = ""
+  if (channel.custom_channel_data) {
+    tempCustomChannelData = JSON.parse(
+      Buffer.from(channel.custom_channel_data, "hex").toString("utf-8"),
+    )
+  }
+  return {
+    channel: {
+      ...channel,
+      custom_channel_data: tempCustomChannelData,
+    },
+  }
+}
+async function getChannelList() {
+  const nodeState = await getWalletState(true)
+  const { isMacaroonDecrypted } = getCacheMacaroon()
+  if (nodeState !== 4 || !isMacaroonDecrypted) {
+    return {
+      open_channel_list: [],
+      pending_channel_list: [],
+      closed_channel_list: [],
+    }
+  }
+  const lightningService = getLightningService()
+  const rets = await Promise.allSettled([
+    getOpenedChannelList(),
+    lightningService.pendingChannels({}),
+    getClosedChannelList(),
+  ])
+  const errors = rets
+    ?.filter(p => p.status === "rejected")
+    ?.map(p => p.reason)
+  if (errors && errors.length > 0) {
+    logger.error(`getChannelList ~ errors:${JSON.stringify(errors)}`)
+  }
+  const channelList = rets[0].value
+  const channelPendingListRet = rets[1].value
+  const closedChannelList = rets[2].value
+
+  const {
+    pending_open_channels,
+    pending_closing_channels,
+    waiting_close_channels,
+    pending_force_closing_channels,
+  } = channelPendingListRet
+
+  const mapPendingOpenChannels = pending_open_channels?.map(covertChannel)
+  const mapPendingClosingChannels
+    = pending_closing_channels?.map(covertChannel)
+  const mapWaitingCloseChannels = waiting_close_channels?.map(covertChannel)
+  const mapPendingForceClosingChannels
+    = pending_force_closing_channels?.map(covertChannel)
+  const channelPendingList = {
+    pending_open_channels: mapPendingOpenChannels,
+    pending_closing_channels: mapPendingClosingChannels,
+    waiting_close_channels: mapWaitingCloseChannels,
+    pending_force_closing_channels: mapPendingForceClosingChannels,
+  }
+
+  return {
+    open_channel_list: channelList,
+    pending_channel_list: channelPendingList,
+    closed_channel_list: closedChannelList,
+  }
+}
+
+async function getNodeInfo() {
+  const lndconfig = getLNDConfigJson()
+  const {
+    ELECTRON_RUN,
+    LINK_NAME,
+    LINK_NETWORK,
+    LINK_OWNER,
+    LINK_NODE_ADDR,
+  } = getConfig()
+  const combineInfo = await combineNodeInfoAsync()
+  const terminalStatus = await getTerminalStatus()
+  const rgbStatus = await getRGBStatus()
+  const linkStatusObj = {}
+  terminalStatus.forEach((item) => {
+    linkStatusObj[item.service_name] = item.status
+  })
+  rgbStatus.forEach((item) => {
+    linkStatusObj[item.service_name] = item.status
+  })
+  const version = packageJSON.version
+  const taprootAssetsEnabled = await checkTprEnabled().catch(() => false)
+
+  const retRgbState = await getRGBNodeState().catch(() => ({ state: 0 }))
+
+  const rgbState = retRgbState.state
+
+  const taproot_asset_list = taprootAssetsEnabled
+    ? await Promise.race([
+        listTapdAssets().catch((e) => {
+          console.error("listTapdAssets error:", e.message)
+          return []
+        }),
+        new Promise(resolve =>
+          setTimeout(() => {
+            resolve([])
+          }, 20 * 1000),
+        ),
+      ])
+    : []
+  const readOnlyAccountSk = getReadOnlyAccountSk()
+
+  const isElectronRun = ELECTRON_RUN === "true" || ELECTRON_RUN === true
+  const data = {
+    pubkey: combineInfo?.identity_pubkey,
+    name: LINK_NAME,
+    status: {
+      state: combineInfo?.state,
+      rgb_state: rgbState,
+      ...linkStatusObj,
+      is_wallet_initialized: lndconfig.isWalletInitialized,
+    },
+    owner: LINK_OWNER,
+    node_addr: LINK_NODE_ADDR,
+    balance: combineInfo?.balance,
+    channel_list: combineInfo?.channelList,
+    version,
+    uri: combineInfo?.uris?.[0],
+    peers: combineInfo?.peers,
+    is_app_run: isElectronRun,
+    network: LINK_NETWORK,
+    taproot_assets_enabled: taprootAssetsEnabled,
+    taproot_asset_list,
+    read_only_account_sk: readOnlyAccountSk,
+  }
+  return data
+}
+
+async function getNodeState() {
+  const terminalStatus = await getTerminalStatus()
+  const linkStatusObj = {}
+  terminalStatus.forEach((item) => {
+    linkStatusObj[item.service_name] = item.status
+  })
+  const nodeState = linkStatusObj?.litd === "Running" ? await getWalletState(true) : 0
+  return {
+    state: nodeState,
+    ...linkStatusObj,
+  }
+}
+
+async function getPendingChannelList() {
+  const lightningService = getLightningService()
+  const channelPendingListRet = await lightningService.pendingChannels({})
+  return channelPendingListRet
+}
+
+async function isConnectPeer({ node_pubkey }) {
+  const { LINK_NOSTR_NODE_NPUBKEY } = getConfig()
+  const NODE_PUBKEY = node_pubkey || LINK_NOSTR_NODE_NPUBKEY
+  const lightningService = getLightningService()
+  const retListpeers = await lightningService.listPeers({})
+  return (
+    retListpeers?.peers?.findIndex(peer => peer.pub_key === NODE_PUBKEY) > -1
+  )
+}
+
+async function sendPaymentSync(args) {
+  const {
+    invoice,
+    withinfo,
+    outgoing_chan_id = "",
+  } = args
+  const lightningService = getLightningService()
+  const paymentRequest = {
+    payment_request: invoice,
+    allow_self_payment: true,
+    fee_limit: {
+      fixed: 1000,
+    },
+  }
+  if (outgoing_chan_id) {
+    paymentRequest.outgoing_chan_id = Number(outgoing_chan_id) // deprecated
+    paymentRequest.outgoing_chan_ids = [Number(outgoing_chan_id)]
+  }
+  const ret = await lightningService.sendPaymentSync(paymentRequest)
+  if (withinfo) {
+    const nodeinfo = await getNodeInfo()
+    ret.nodeInfo = nodeinfo
+  }
+  return ret
+}
+async function createLnInvoice(args) {
+  const { memo, value } = args
+
+  const lightningService = getLightningService()
+  const invoice = await lightningService.addInvoice({ memo, value })
+  return invoice
+}
+
+async function openChannel(args) {
+  const {
+    node_pubkey,
+    amount,
+    sat_per_vbyte,
+    fund_max,
+    zero_conf_enable,
+    withinfo,
+    push_sat,
+  } = args
+
+  const lightningService = getLightningService()
+
+  const { LINK_NOSTR_NODE_NPUBKEY } = getConfig()
+  const NODE_PUBKEY = node_pubkey || LINK_NOSTR_NODE_NPUBKEY
+
+  const hadConnect = await isConnectPeer({ node_pubkey: NODE_PUBKEY })
+  let ret
+  if (!hadConnect) {
+    ret = {
+      isConnected: false,
+    }
+  }
+  else {
+    const request = {
+      node_pubkey: NODE_PUBKEY,
+      local_funding_amount: amount,
+      min_confs: 1,
+    }
+    if (zero_conf_enable) {
+      request.target_conf = 0
+      request.zero_conf = true
+      request.commitment_type = 3
+      request.push_sat = 100000
+    }
+    if (sat_per_vbyte) {
+      request.sat_per_vbyte = sat_per_vbyte
+    }
+    if (fund_max) {
+      request.fund_max = fund_max
+      request.local_funding_amount = "0"
+    }
+    if (push_sat) {
+      request.push_sat = push_sat
+    }
+    ret = await lightningService.openChannelSync(request)
+    ret.isConnected = true
+    logger.info(`openChannelSync ret--->, ${JSON.stringify(request)}, ${JSON.stringify(ret)}`)
+  }
+
+  if (withinfo) {
+    const nodeinfo = await getNodeInfo()
+    ret.nodeInfo = nodeinfo
+  }
+  return ret
+}
+
+async function listPeers() {
+  const lightningService = getLightningService()
+  const { settings } = getLNDConfigJson()
+  const peersResult = await lightningService.listPeers({})
+  const peers = peersResult?.peers || []
+  const mapPeers = peers.map((peer) => {
+    const isLnfiPeer = peer.pub_key === settings?.officialLndPeer
+    return {
+      pub_key: peer.pub_key,
+      alias: isLnfiPeer ? "Lnfi" : `${peer.pub_key}@${peer.address}`,
+      address: peer.address,
+    }
+  })
+  return mapPeers
+}
+async function combineNodeInfoAsync() {
+  let retInfo = {}
+  try {
+    const { isMacaroonDecrypted } = getCacheMacaroon()
+    let state = await getWalletState(false)
+    logger.info(`LND lndService combineNodeInfoAsync state:${state}`)
+    if (state > WALLET_STATE_CODE.UNLOCKED) {
+      if (!isMacaroonDecrypted) {
+        state = WALLET_STATE_CODE.LOCKED
+      }
+    }
+
+    if (
+      state > WALLET_STATE_CODE.UNLOCKED
+      && isMacaroonDecrypted
+      && state !== WALLET_STATE_CODE.WAITING_TO_START
+    ) {
+      const lightningService = getLightningService()
+      const { nodePubKey, settings } = getLNDConfigJson()
+      const ret = await Promise.allSettled([
+        !nodePubKey ? lightningService.getInfo() : Promise.resolve({ identity_pubkey: nodePubKey }),
+        lightningService.walletBalance(),
+        lightningService.listPeers({}),
+      ])
+
+      const [infoResult, balanceResult, peersResult] = ret
+      const nodeInfo = infoResult.value
+      const balance = balanceResult.value
+      const retListpeers = peersResult.value
+
+      if (!nodePubKey && nodeInfo?.identity_pubkey) {
+        writeLNDConfig({ nodePubKey: nodeInfo.identity_pubkey })
+      }
+
+      const peers = retListpeers?.peers || []
+      const mapPeers = peers.map((peer) => {
+        const isLnfiPeer = peer.pub_key === settings?.officialLndPeer
+        return {
+          pub_key: peer.pub_key,
+          alias: isLnfiPeer ? "Lnfi" : `${peer.pub_key}@${peer.address}`,
+          address: peer.address,
+        }
+      })
+
+      logger.info(
+        `LND lndService combineNodeInfoAsync peer:${peers.map(item => item.pub_key)}`,
+      )
+
+      const errors = ret
+        ?.filter(p => p.status === "rejected")
+        ?.map(p => p.reason)
+      if (errors && errors.length > 0) {
+        logger.error(
+          `LND lndService combineNodeInfoAsync errors:${JSON.stringify(errors)}`,
+        )
+      }
+
+      retInfo = {
+        identity_pubkey: nodeInfo?.identity_pubkey || nodePubKey,
+        ...nodeInfo,
+        balance,
+        peers: mapPeers,
+      }
+    }
+    if (
+      state === WALLET_STATE_CODE.SERVER_ACTIVE
+      && isMacaroonDecrypted
+      && state !== WALLET_STATE_CODE.WAITING_TO_START
+    ) {
+      const channelList = await getChannelList()
+      retInfo = { ...retInfo, channelList }
+    }
+    retInfo = {
+      ...retInfo,
+      state,
+    }
+    return retInfo
+  }
+  catch (e) {
+    logger.error(`LND lndService combineNodeInfoAsync peer combineNodeInfo err--->${e.message}`)
+  }
+}
+
+async function getInfo() {
+  const lightningService = getLightningService()
+  const nodeInfo = await lightningService.getInfo()
+  linkCache.set("nodeInfo", nodeInfo)
+  return nodeInfo
+}
+async function getCacheNodeInfo(refresh = true) {
+  try {
+    const cacheInfo = linkCache.get("nodeInfo")
+    if (cacheInfo?.identity_pubkey) {
+      if (refresh) {
+        getInfo()
+      }
+      return cacheInfo
+    }
+    const retInfo = await getInfo()
+    return retInfo
+  }
+  catch (e) {
+    logger.error(`LND lndService getCacheInfo err--->${e.message}`)
+  }
+}
+
+// async function registerLnd() {
+
+// }
+
+// async function registerNode() {
+//   let registerRet = null
+//   registerRet = await registerLnd().catch((e) => {
+//     logger.warn(`LND lndService registerNode error ${e.message}`)
+//   })
+//   logger.info(`LND lndService registerNode ${registerRet ? JSON.stringify(registerRet) : ""}`)
+//   if (!registerRet) {
+//     registerRet = {
+//       code: 500,
+//       message: "Wallet not ready or locked",
+//     }
+//   }
+//   return registerRet
+// }
+async function bakeLoopMacaroon(args) {
+  await checkWalletState(WALLET_STATE_CODE.RPC_ACTIVE)
+  const { secret, origin_secret } = args
+  if (!secret && !origin_secret) {
+    throw new Error("secret is required.")
+  }
+  const password = origin_secret || await decryptNostrString(secret)
+
+  const lightningService = getLightningService()
+
+  const permissions = [
+    { entity: "uri", action: "/looprpc.SwapClient/GetInfo" },
+    { entity: "uri", action: "/looprpc.SwapClient/LoopOut" },
+    { entity: "uri", action: "/looprpc.SwapClient/LoopIn" },
+    { entity: "uri", action: "/looprpc.SwapClient/ListSwaps" },
+    { entity: "uri", action: "/looprpc.SwapClient/SwapInfo" },
+    { entity: "uri", action: "/looprpc.SwapClient/AbandonSwap" },
+    { entity: "uri", action: "/looprpc.SwapClient/Monitor" },
+    { entity: "uri", action: "/looprpc.SwapClient/LoopOutTerms" },
+    { entity: "uri", action: "/looprpc.SwapClient/LoopOutQuote" },
+    { entity: "uri", action: "/looprpc.SwapClient/GetLoopInTerms" },
+    { entity: "uri", action: "/looprpc.SwapClient/GetLoopInQuote" },
+  ]
+  const bakeMacaroonRequest = {
+    permissions,
+    root_key_id: "18441921392371827000",
+  }
+  const bakeMacarnoonRet = await lightningService.bakeMacaroon(
+    bakeMacaroonRequest,
+  )
+  if (bakeMacarnoonRet?.macaroon) {
+    const bufferBakeMacaroon = Buffer.from(bakeMacarnoonRet?.macaroon, "hex")
+
+    storeEnctryptLoopMacaroon(bufferBakeMacaroon, password)
+  }
+}
+
+async function wrapperInitWallet(args) {
+  const { walletUnlockerService } = getWalletService()
+  const { wallet_password, cipher_seed_mnemonic } = args
+  if (!cipher_seed_mnemonic) {
+    const genSeedRet = await walletUnlockerService.genSeed({})
+    if (genSeedRet?.cipher_seed_mnemonic) {
+      const seedMnemonic = genSeedRet?.cipher_seed_mnemonic
+      linkCache.set("cipherSeedMnemonic", seedMnemonic)
+    }
+  }
+  else {
+    linkCache.set("cipherSeedMnemonic", cipher_seed_mnemonic)
+  }
+  const seed = linkCache.get("cipherSeedMnemonic")
+  if (!seed) {
+    throw new Error("Get seed error.")
+  }
+
+  const { LINK_DEBUG } = getConfig()
+  const ret = await walletUnlockerService.initWallet({
+    wallet_password: Buffer.from(wallet_password),
+    cipher_seed_mnemonic: seed,
+    stateless_init: !(LINK_DEBUG === "true" || LINK_DEBUG === true),
+  })
+  logger.info(
+    `LND lndService initWallet RPC response ->macaroon length:${ret?.admin_macaroon?.length}`,
+  )
+  if (ret?.admin_macaroon) {
+    storeEnctryptAdminMacaroon(ret?.admin_macaroon, wallet_password)
+  }
+  return ret
+}
+
+async function genseed() {
+  const { walletUnlockerService } = getWalletService()
+  const cacheSeed = linkCache.get("cipherSeedMnemonic")
+  if (cacheSeed) {
+    return { cipherSeedMnemonic: cacheSeed }
+  }
+
+  const genSeedRet = await walletUnlockerService.genSeed({})
+
+  if (genSeedRet?.cipher_seed_mnemonic) {
+    const cipher_seed_mnemonic = genSeedRet?.cipher_seed_mnemonic
+    linkCache.set("cipherSeedMnemonic", cipher_seed_mnemonic)
+    return { cipherSeedMnemonic: cipher_seed_mnemonic }
+  }
+  throw new Error("Get seed error.")
+}
+async function initWallet(args) {
+  const {
+    password,
+    withinfo,
+    cipher_seed_mnemonic,
+    origin_password,
+  } = args
+  if (!password && !origin_password) {
+    throw new Error("Password is null.")
+  }
+  let passwordToStr = ""
+  let seed
+
+  const lndConfig = getLNDConfigJson()
+  if (password) {
+    const decodeWalletPassword = await decryptNostrString(password)
+    passwordToStr = decodeWalletPassword.toString()
+  }
+  if (origin_password) {
+    passwordToStr = `${origin_password}`
+  }
+  if (cipher_seed_mnemonic) {
+    seed = JSON.parse(await decryptNostrString(cipher_seed_mnemonic))
+  }
+
+  if (passwordToStr && passwordToStr.length < 8) {
+    throw new Error("Password length must be at least 8 characters.")
+  }
+  const { isInitOwner, isMacaroonDecrypted } = getCacheMacaroon()
+  if (!isInitOwner) {
+    throw new Error("Please call initOwner first.")
+  }
+  if (isMacaroonDecrypted) {
+    throw new Error("You have already initialized.")
+  }
+  await wrapperInitWallet({
+    wallet_password: passwordToStr,
+    cipher_seed_mnemonic: seed,
+  })
+  linkCache.set("tempPassword", password)
+  lndConfig.isWalletInitialized = true
+  writeLNDConfig(lndConfig)
+  const cipherSeedMnemonic = linkCache.get("cipherSeedMnemonic")
+  const ret = {
+    message: "Init wallet success.",
+    cipherSeedMnemonic,
+  }
+  if (withinfo) {
+    ret.nodeInfo = await getNodeInfo()
+  }
+  return ret
+}
+
+async function sendCoins(args) {
+  const {
+    addr,
+    amount,
+    sat_per_vbyte,
+    send_all,
+    withinfo,
+  } = args
+
+  const lightningService = getLightningService()
+
+  const req = {
+    addr,
+  }
+  if (amount) {
+    req.amount = amount
+  }
+  if (sat_per_vbyte) {
+    req.sat_per_vbyte = Number(sat_per_vbyte)
+  }
+  if (send_all) {
+    req.send_all = send_all
+  }
+
+  const ret = await lightningService.sendCoins(req)
+  if (withinfo) {
+    const nodeinfo = await getNodeInfo()
+    ret.nodeInfo = nodeinfo
+  }
+  return ret
+}
+
+async function closeChannel(args) {
+  const lightningService = getLightningService()
+  const { withinfo, ...params } = args
+
+  const closeRequest = {
+    ...params,
+  }
+  const closeRet = await lightningService.closeChannel(closeRequest)
+  if (withinfo) {
+    const nodeinfo = await getNodeInfo()
+    closeRet.nodeInfo = nodeinfo
+  }
+  return closeRet
+}
+
+async function connectPeer(args) {
+  const {
+    pubkey,
+    host,
+    perm,
+    timeout,
+    withinfo,
+  } = args
+
+  const { LINK_NOSTR_NODE_NPUBKEY, LINK_NOSTR_NODE_HOST } = getConfig()
+  const NODE_PUBKEY = pubkey || LINK_NOSTR_NODE_NPUBKEY
+  const HOST = host || LINK_NOSTR_NODE_HOST
+
+  const lightningService = getLightningService()
+  let ret = false
+  const retryMax = 20
+  const ifConnected = await isConnectPeer({ node_pubkey: NODE_PUBKEY })
+
+  if (ifConnected) {
+    ret = {
+      isConnected: true,
+    }
+  }
+  else {
+    logger.info("Lnd lndService connectPeer")
+    await lightningService
+      .connectPeer({
+        addr: {
+          pubkey: NODE_PUBKEY,
+          host: HOST,
+        },
+        perm: perm || false,
+        timeout: timeout || 30,
+      })
+      .catch((e) => {
+        logger.error(`Lnd lndService connectPeer error ${e.message}`)
+      })
+
+    let cur = 0
+    while (true) {
+      cur++
+      if (cur > retryMax) {
+        ret = {
+          isConnected: false,
+        }
+        break
+      }
+      const isConnected = await isConnectPeer({ node_pubkey: NODE_PUBKEY })
+      if (isConnected) {
+        ret = {
+          isConnected: true,
+        }
+        break
+      }
+      else {
+        await sleep(1000)
+        continue
+      }
+    }
+  }
+
+  if (withinfo) {
+    const nodeinfo = await getNodeInfo()
+    ret.nodeInfo = nodeinfo
+  }
+  return ret
+}
+
+async function unlock(args) {
+  const {
+    wallet_password,
+    recovery_window,
+    withinfo,
+  } = args
+
+  const { LINK_DEBUG } = getConfig()
+  const lndConfig = getLNDConfigJson()
+
+  const sk = lndConfig.wrappersk
+  const from = getPublicKey(getPublicKey(sk))
+
+  const password = await nip04.decrypt(sk, from, wallet_password)
+  const decodeWalletPassword = password
+  const { walletUnlockerService } = getWalletService()
+
+  const state = await getWalletState(true)
+  if (
+    state > WALLET_STATE_CODE.UNLOCKED
+    && state < WALLET_STATE_CODE.WAITING_TO_START
+  ) {
+    setCacheMacaroon(decodeWalletPassword)
+  }
+  else {
+    const unlockArgs = {
+      wallet_password: Buffer.from(decodeWalletPassword),
+
+      stateless_init: !(LINK_DEBUG === "true" || LINK_DEBUG === true),
+    }
+    if (recovery_window) {
+      unlockArgs.recovery_window = Number(recovery_window)
+    }
+    await walletUnlockerService.unlockWallet(unlockArgs)
+    setCacheMacaroon(decodeWalletPassword)
+    linkCache.set("tempPassword", wallet_password)
+    /* if (retUnlock?.admin_macaroon) {
+    const retChangePassword = await walletUnlockerService.changePassword({
+      current_password: Buffer.from(decodeWalletPassword),
+      new_password: Buffer.from(decodeWalletPassword),
+      stateless_init: !(LINK_DEBUG === "true" || LINK_DEBUG === true),
+    })
+    if (retChangePassword?.admin_macaroon) {
+      storeEnctryptAdminMacaroon(
+        retChangePassword?.admin_macaroon,
+        decodeWalletPassword,
+      )
+      linkCache.set("tempPassword", wallet_password)
+    } */
+  }
+  const ret = {
+    msg: "Unlock success.",
+  }
+  if (withinfo) {
+    const nodeinfo = await getNodeInfo()
+    ret.nodeInfo = nodeinfo
+  }
+  return ret
+}
+
+async function unlockForce(args) {
+  const { wallet_password, recovery_window } = args
+  const { walletUnlockerService } = getWalletService()
+  const recovery_window_number = Number(recovery_window) || 2500
+
+  const { LINK_DEBUG } = getConfig()
+  await walletUnlockerService.unlockWallet({
+    wallet_password: Buffer.from(wallet_password),
+    recovery_window: recovery_window_number,
+    stateless_init: !(LINK_DEBUG === "true" || LINK_DEBUG === true),
+  })
+
+  setCacheMacaroon(wallet_password)
+  return {
+    msg: "Unlock success.",
+  }
+}
+
+async function bakeNode(args) {
+  const { withinfo } = args
+  const {
+    channelBackupPath,
+    lndNodeOriginPath,
+    targetNodeBackupPath,
+  }
+    = getConfigFilePath()
+  const lightningService = getLightningService()
+  const response = await lightningService.exportAllChannelBackups({})
+  fs.writeFileSync(
+    channelBackupPath,
+    response.multi_chan_backup.multi_chan_backup,
+  )
+  await lightningService.stopDaemon({})
+  const dir = path.dirname(lndNodeOriginPath)
+  const base = path.basename(lndNodeOriginPath)
+  const cmdStr = `cd ${dir} && tar -zcvf ${targetNodeBackupPath} ${base}`
+  const promiseTar = new Promise((resolve, reject) => {
+    exec(cmdStr, (err) => {
+      if (err) {
+        reject(err)
+      }
+      else {
+        resolve("success.")
+      }
+    })
+  })
+
+  const bakeNodeFile = await promiseTar
+  const ret = {
+    channelBakeup: "success.",
+    nodeBackup: bakeNodeFile,
+  }
+  if (withinfo) {
+    await sleep(3000)
+
+    const nodeinfo = await getNodeInfo()
+    ret.nodeInfo = nodeinfo
+  }
+  return ret
+}
+
+async function restoreNode(args) {
+  const { withinfo } = args
+  const lightningService = getLightningService()
+  // const { channelBackupPath } = getConfigFilePath();
+  // const channelBackup = fs.readFileSync(channelBackupPath);
+
+  // const hex = channelBackup.toString('hex')
+
+  /* const response = await lightningService.restoreChannelBackups({
+        multi_chan_backup: Buffer.from(hex, 'hex')
+    });
+    logger.info('response', response) */
+  // stop node
+  await lightningService.stopDaemon({}).catch((e) => {
+    logger.error(`Lnd lndService stopDaemon error ${e.message}`)
+  })
+
+  const { basePath, targetNodeBackupPath } = getConfigFilePath()
+
+  const cmdStr = `tar -zxvf ${targetNodeBackupPath} -C ${basePath}`
+
+  const promiseTar = new Promise((resolve, reject) => {
+    exec(cmdStr, (err) => {
+      if (err) {
+        reject(err)
+      }
+      else {
+        resolve("success.")
+      }
+    })
+  })
+
+  const tarRet = await promiseTar
+  const ret = {
+    // channelRestore: response,
+    nodeRestore: tarRet,
+  }
+  if (withinfo) {
+    const nodeinfo = await getNodeInfo()
+    ret.nodeInfo = nodeinfo
+  }
+  return ret
+}
+
+async function restoreChannels() {
+  const lightningService = getLightningService()
+  const { channelBackupPath } = getConfigFilePath()
+  const channelBackup = fs.readFileSync(channelBackupPath)
+  const hex = channelBackup.toString("hex")
+  const response = await lightningService.restoreChannelBackups({
+    multi_chan_backup: Buffer.from(hex, "hex"),
+  })
+  return {
+    channelRestore: response,
+  }
+}
+
+async function signMessage(args) {
+  const { msg } = args
+  const lightningService = getLightningService()
+  const ret = await lightningService.signMessage({
+    msg: Buffer.from(`${msg}`),
+  })
+  return ret
+}
+async function nstVerifyMessage(args) {
+  const { msg, signature } = args
+  const lightningService = getLightningService()
+  const ret = await lightningService.verifyMessage({
+    msg: Buffer.from(`${msg}`),
+    signature,
+  })
+  return ret
+}
+
+async function getTransactions(args) {
+  const {
+    network,
+    type,
+    page_index,
+    page_size,
+  } = args
+  return await getTransactionsByNetwork({
+    network,
+    type,
+    page_index,
+    page_size,
+  })
+}
+
+async function startLink() {
+  const { ENABLE_TOR } = getConfig()
+  const isStartTor = !IS_LOCAL_ENV || ENABLE_TOR
+  const ret = {}
+  const linkStatus = await startTerminal(isStartTor)
+  ret.linkStatus = linkStatus
+  const stateRet = await retryUntilSuccess(getWalletState, [false], "getWalletState", 10, 1000, logger)
+  if (stateRet !== undefined) {
+    const nodeinfo = await getNodeInfo()
+    ret.nodeInfo = nodeinfo
+  }
+  return ret
+}
+
+module.exports = {
+  startLink,
+  getWalletState,
+  sendPaymentSync,
+  createLnInvoice,
+  getNodeInfo,
+  getNodeState,
+  getChannelList,
+  getOpenedChannelList,
+  getPendingChannelList,
+  getClosedChannelList,
+  openChannel,
+  listPeers,
+  // registerNode,
+  wrapperInitWallet,
+  initWallet,
+  genseed,
+  isConnectPeer,
+  sendCoins,
+  closeChannel,
+  connectPeer,
+  unlock,
+  unlockForce,
+  bakeNode,
+  restoreNode,
+  restoreChannels,
+  // registerLnd,
+  bakeLoopMacaroon,
+  signMessage,
+  nstVerifyMessage,
+  getCacheNodeInfo,
+  getReadOnlyAccountSk,
+  getTransactions,
+  newAddress,
+}

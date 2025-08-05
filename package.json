@@ -1,15 +1,36 @@
 {
-  "name": "lnd-nostr-wrapper",
-  "version": "1.2.2",
+  "name": "ln-link",
+  "version": "3.0.2",
   "private": true,
+  "main": "main.js",
   "scripts": {
-    "start:local": "dotenv -e .env.local nodemon ./bin/www",
-    "start:dev": "dotenv -e .env.local.dev nodemon ./bin/www"
+    "start:dev:bin": "dotenv -e ./docker/.env.regtest.bin node ./start.js",
+    "start:dev": "dotenv -e ./docker/.env.regtest.dev node ./start.js",
+    "start:docker:dev": "docker compose --env-file ./docker/.env.regtest.dev  -f ./docker-compose.dev.yml up --build",
+    "start:docker:test": "docker compose --env-file ./docker/.env.regtest.docker  -f ./docker-compose-lnnode.yml up --build",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "lint:staged": "lint-staged",
+    "preinstall": "npx husky",
+    "start:electron": "electron .",
+    "dev": "concurrently \"npm run start:dev\" \"npm run start:electron\"",
+    "rebuild:sqlite3:x64": "npm rebuild sqlite3 --target_arch=x64 --target_platform=darwin --update-binary",
+    "rebuild:sqlite3:arm64": "npm rebuild sqlite3 --target_arch=arm64 --target_platform=darwin --update-binary",
+    "rebuild:sqlite3:win:x64": "npm rebuild sqlite3 --target_arch=x64 --target_platform=win32 --update-binary"
+  },
+  "_moduleAliases": {
+    "@api": "api",
+    "@constants": "constants",
+    "@business": "business",
+    "@nostr": "nostr",
+    "@package.json": "./package.json"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.10.8",
     "@grpc/proto-loader": "^0.7.9",
+    "@lightsparkdev/lightspark-sdk": "^1.8.9",
     "@noble/secp256k1": "^2.0.0",
+    "app-root-path": "^3.1.0",
     "axios": "^1.7.2",
     "bitcoin-core": "^4.2.0",
     "bitcoinjs-lib": "^6.1.5",
@@ -23,22 +44,47 @@
     "dotenv": "^16.4.5",
     "dotenv-cli": "^7.3.0",
     "ecpair": "^2.1.0",
+    "ethers": "^6.13.5",
     "express": "^4.18.2",
+    "fetch-h2": "^3.0.2",
+    "form-data": "^4.0.2",
     "http-errors": "~1.6.3",
+    "http2-wrapper": "^2.2.1",
     "jest": "^29.6.2",
     "log4js": "^6.9.1",
     "long": "^5.2.3",
+    "module-alias": "^2.2.3",
     "morgan": "~1.9.1",
     "node-cache": "^5.1.2",
-    "nostr-tools": "^2.6.0",
+    "node-cron": "^3.0.3",
+    "nostr-tools": "1.17.0",
     "pug": "^2.0.4",
     "request": "^2.88.2",
+    "rgb-api-sdk": "^1.0.5",
     "sqlite": "^5.1.1",
-    "sqlite3": "^5.1.7",
+    "sqlite3": "5.1.6",
     "tiny-secp256k1": "^2.2.3",
-    "ws": "^8.17.0"
+    "typescript": "^5.7.3",
+    "ws": "^8.18.0"
+  },
+  "lint-staged": {
+    "*.ts": [
+      "eslint --fix",
+      "git add"
+    ],
+    "*.js": [
+      "eslint --fix",
+      "git add"
+    ]
   },
   "devDependencies": {
+    "@antfu/eslint-config": "^4.3.0",
+    "@commitlint/cli": "^19.7.1",
+    "@commitlint/config-conventional": "^19.7.1",
+    "electron-rebuild": "^3.2.9",
+    "eslint": "^9.20.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.4.3",
     "nodemon": "^3.0.3",
     "protobufjs": "^7.2.5"
   },

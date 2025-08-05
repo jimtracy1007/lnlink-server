@@ -1,0 +1,49 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+skinparam backgroundColor #EEEBDC
+skinparam handwritten true
+
+title
+ <u>LNNode Active Flow</u>
+ Buyer : The user who purchase LNNode
+ User : The user who use LNNode
+end title
+actor Buyer
+actor User
+
+box "BNBChain" #green
+activate "Smart Contract"
+end box  
+
+box "LNNode-Official" #LightBlue
+activate "Frontend"
+activate "Backend"
+activate "TAP-Node"
+activate "RGB-Node"
+end box
+
+box "User-Node" #yellow
+activate "Node-Service"
+end box
+
+== Bind User Flow ==
+Buyer -> "Smart Contract": Bind Manage Evm and Nostr address
+"Smart Contract" -> Buyer: Bind success
+
+
+== Bind Generate License Flow ==
+User -> "Frontend": Generate License
+"Frontend" -> "Backend": Multi-sig License
+"Backend" -> "Frontend": Generate License
+"Frontend" -> "User": Show License
+
+== Bind License Flow ==
+
+User -> "Frontend": Request Bind License
+"Frontend" -> "Node-Service": Request Bind License
+"Node-Service" -> "Backend": Request Bind License
+"Backend" -> "Node-Service": Bind Success
+"Node-Service" -> "Frontend": Show Bind License
+"Frontend" -> "User": Show Bind License
+
+@enduml

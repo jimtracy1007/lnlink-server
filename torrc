@@ -1,0 +1,6 @@
+SOCKSPort 127.0.0.1:9050
+Log notice stdout
+ControlPort 127.0.0.1:9051
+CookieAuthentication 0
+DataDirectory /root/.tor
+User root

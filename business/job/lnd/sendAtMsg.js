@@ -1,0 +1,42 @@
+const { Buffer } = require("node:buffer")
+const { getLNDConfigJson } = require("@business/common/index")
+
+const { getNodeInfo } = require("@business/service/lndService")
+
+const Logger = require("@business/utils/log4js")
+const { execSendMessage } = require("@nostr/nostrPool")
+const { nip19 } = require("nostr-tools")
+
+const logger = new Logger("job")
+async function sendAtMessage() {
+  logger.info(`Job SendAtMessageToOfficial start`)
+  const nodeInfo = await getNodeInfo()
+  const lndConfig = getLNDConfigJson()
+  const to = nip19.decode(lndConfig.officialAddr).data
+  const sk = lndConfig.wrappersk
+  const kind = 1
+  const nodepubkey = nodeInfo?.pubkey
+  const walletBalance = nodeInfo?.balance?.confirmed_balance || 0
+  const openChannelList = nodeInfo?.channelList?.openChannelList || []
+  const peers = nodeInfo?.peers?.map(item => item.pub_key) || []
+
+  const preSendMsg = {
+    nodepubkey,
+    walletBalance,
+    openChannelList,
+    peers,
+  }
+  const message = ` ${Buffer.from(JSON.stringify(preSendMsg)).toString(
+    "base64",
+  )} \r\n #[0]`
+
+  await execSendMessage({
+    message,
+    sendToNostrAddress: to,
+    kind,
+    robotPrivatekey: sk,
+  })
+  logger.info(`Job SendAtMessageToOfficial result: success`)
+}
+
+module.exports = sendAtMessage

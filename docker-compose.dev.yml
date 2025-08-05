@@ -1,0 +1,114 @@
+name: lnnode-${LINK_NETWORK}
+services:
+  lit:
+    image: lightninglabs/lightning-terminal:v0.14.0-alpha
+    container_name: ${LINK_NAME}-litd-${LINK_NETWORK}
+    hostname: ${LINK_NAME}-litd-${LINK_NETWORK}
+    volumes:
+      - ./docker/volumes/${LINK_NAME}/lit:/root/.lit
+      - ./docker/volumes/${LINK_NAME}/link:/root/.link
+      - ./docker/volumes/${LINK_NAME}/lnd:/root/.lnd
+      - ./docker/volumes/${LINK_NAME}/loop:/root/.loop
+      - ./docker/volumes/${LINK_NAME}/tapd:/root/.tapd
+      - ./docker/volumes/${LINK_NAME}/tor:/root/.tor
+      - ./docker/volumes/${LINK_NAME}/rgb:/root/.rgb
+    expose:
+      - "9735"
+      - "8443"
+      # - "8442"
+      - "10009"
+      # - "10010"
+      # - "10029"
+    ports:
+      - "${LND_RPC_PORT}:10009"
+    # environment:
+    #   - HTTPS_PROXY=host.docker.internal:33210
+    command:
+      - "lightning-terminal"
+      - "--disableui"
+      - "--network=${LINK_NETWORK}"
+      - "--tlsextradomain=${LINK_NAME}-litd-${LINK_NETWORK}"
+      - "--tlsextraip=127.0.0.1"
+      - "--lnd-mode=integrated"
+      - "--lnd.bitcoin.active"
+      - "--lnd.bitcoin.${LINK_NETWORK}"
+      - "--lnd.bitcoin.node=bitcoind"
+      - "--lnd.alias=${LINK_NAME}"
+      - "--lnd.tlsextradomain=${LINK_NAME}-litd-${LINK_NETWORK}"
+      - "--lnd.tlsextradomain=localhost"
+      - "--lnd.tlsextraip=127.0.0.1"
+      - "--lnd.rpclisten=0.0.0.0:10009"
+      - "--lnd.listen=0.0.0.0:9735"
+      - "--lnd.debuglevel=debug"
+      - "--lnd.rpcmiddleware.enable"
+      - "--lnd.protocol.wumbo-channels"
+      - "--lnd.maxpendingchannels=10"
+      - "--lnd.protocol.option-scid-alias"
+      - "--lnd.protocol.zero-conf"
+      - "--lnd.protocol.simple-taproot-chans"
+      - "--lnd.protocol.simple-taproot-overlay-chans"
+      - "--lnd.protocol.custom-message=17"
+      - "--lnd.allow-circular-route"
+      - "--lnd.accept-keysend"
+      - "--lnd.addpeer=${LINK_NOSTR_NODE_NPUBKEY}@${LINK_NOSTR_NODE_HOST}"
+
+      - "--lnd.bitcoind.rpchost=${BITCOIND_RPCHOST}"
+      - "--lnd.bitcoind.rpcuser=${BITCOIND_RPCUSER}"
+      - "--lnd.bitcoind.rpcpass=${BITCOIND_RPCPASS}"
+      - "--lnd.bitcoind.zmqpubrawblock=${BITCOIND_ZMQBLOCK}"
+      - "--lnd.bitcoind.zmqpubrawtx=${BITCOIND_ZMQRAWTX}"
+
+      - "--autopilot.disable"
+
+      - "--taproot-assets-mode=integrated"
+   
+      - "--taproot-assets.tlsextradomain=localhost"
+      - "--taproot-assets.tlsextraip=127.0.0.1"
+      - "--taproot-assets.universe.public-access=r"
+      - "--taproot-assets.universe.sync-all-assets"
+      - "--taproot-assets.allow-public-uni-proof-courier"
+      - "--taproot-assets.allow-public-stats"
+      - "--taproot-assets.experimental.rfq.priceoracleaddress=rfqrpc://${LINK_ORACLE_SERVER_HOST}"
+   
+
+      - "--faraday-mode=disable"
+      - "--faraday.min_monitored=24h"
+      - "--faraday.connect_bitcoin"
+      - "--faraday.bitcoin.host=${BITCOIND_RPCHOST}"
+      - "--faraday.bitcoin.user=${BITCOIND_RPCUSER}"
+      - "--faraday.bitcoin.password=${BITCOIND_RPCPASS}"
+      - "--faraday.debuglevel=info"
+
+      - "--loop-mode=disable"
+    
+
+      - "--pool-mode=disable"
+    networks:
+      - lnfi_network
+    logging:
+      driver: "json-file"
+      options:
+        max-file: "3" # number of files or file count
+        max-size: "50m" # file size
+  rgb:
+    image: lnfi/rgb-lightning-node:0.1.8
+    container_name: ${LINK_NAME}-rgb-${LINK_NETWORK}
+    hostname: ${LINK_NAME}-rgb-local-${LINK_NETWORK}
+    restart: "no"
+    volumes:
+      - ./docker/volumes/${LINK_NAME}/rgb:/rgb-lightning-node
+    ports:
+      - "${RGB_LISTENING_PORT}:3001"
+    command:
+      - "rgb-lightning-node"
+      - "--network=${LINK_NETWORK}"
+      - "--daemon-listening-port=3001"
+      - "--ldk-peer-listening-port=9735"
+      - "--max-media-upload-size-mb=5"
+      
+    networks:
+      - lnfi_network
+
+networks:
+  lnfi_network:
+    external: true
