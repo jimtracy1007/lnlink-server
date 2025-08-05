@@ -1,0 +1,19 @@
+{
+  "bitcoindIndex": "regtest.lnfi.network:50001",
+  "bitcoindPass": "lnfi_pass12GA",
+  "bitcoindRpcHost": "regtest.lnfi.network",
+  "bitcoindRpcPort": "18443",
+  "bitcoindUser": "lnfi_user",
+  "bitcoindZmqBlock": "tcp://regtest.lnfi.network:28334",
+  "bitcoindZmqRawTx": "tcp://regtest.lnfi.network:28335",
+  "network": "regtest",
+  "nostrRelays": ["wss://relay01.lnfi.network", "wss://relay02.lnfi.network"],
+  "officialLndPeer": "027d2f1be71dc24c60b15070489d4ef274dd6aac236d02c67c76d6935defba56a6",
+  "officialLndPeerHost": "regtest.lnfi.network:9735",
+  "officialNostrPubKey": "npub1me48869w43j30cfry9ayz9dsdl4gj54xppgk9krrv7g6hsq7psuqp3yusn",
+  "officialRgbPeer": "03b7153e278882e48e690acd0743305cbada86b131ab3388ccd782b45b02f064ef",
+  "officialRgbPeerHost": "regtest.lnfi.network:9736",
+  "officialUniverseServer": "regtest.lnfi.network:10009",
+  "priceOracle": "bridge-oracle.ln.exchange",
+  "rgbProxy": "rpc://regtest.lnfi.network:5000/json-rpc"
+}

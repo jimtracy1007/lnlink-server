@@ -1,0 +1,48 @@
+name: lnnode-${LINK_NETWORK}
+services:
+  lit:
+    image: lnfi/lnnode:0.1.2
+    build:
+      dockerfile: ./Dockerfile
+    container_name: ${LINK_NAME}-litd-${LINK_NETWORK}
+    hostname: ${LINK_NAME}-litd-${LINK_NETWORK}
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    environment:
+      - ENABLE_TOR=${ENABLE_TOR}
+      - LINK_OWNER=${LINK_OWNER}
+    restart: always
+    volumes:
+      - ${LINK_DATA_PATH}/lit:/root/.lit
+      - ${LINK_DATA_PATH}/lnd:/root/.lnd
+      - ${LINK_DATA_PATH}/loop:/root/.loop
+      - ${LINK_DATA_PATH}/tapd:/root/.tapd
+      - ${LINK_DATA_PATH}/link:/root/.link
+      - ${LINK_DATA_PATH}/tor:/root/.tor
+      - ${LINK_DATA_PATH}/logs:/root/.logs
+      - ${LINK_DATA_PATH}/rgb:/root/.rgb
+    expose:
+      - "9735"
+      - "8443"
+      - "10009"
+      - "8090"
+      - "3001"
+      - "9736"
+    # ports:
+      # - "${LIT_PORT_HTTPS}:8443"
+      # - "${LIT_PORT_LND}:10009"
+      # - "${LINK_HTTP_PORT}:8090"
+      # - "${RGB_LISTENING_PORT}:3001"
+      # - "${RGB_LDK_PEER_LISTENING_PORT}:9736"
+    networks:
+      - lnfi_network
+    logging:
+      driver: "json-file"
+      options:
+        max-file: "3" # Number of files or file count
+        max-size: "50m" # File size limit
+
+networks:
+  lnfi_network:
+    external: true

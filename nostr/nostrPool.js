@@ -1,0 +1,184 @@
+const {
+  nip04,
+  finishEvent: finalizeEvent,
+  SimplePool,
+  getPublicKey,
+} = require("nostr-tools")
+const ws = require("ws")
+
+globalThis.WebSocket = ws
+const dayjs = require("dayjs")
+
+const pool = new SimplePool({ getTimeout: 20 * 1000 })
+
+const { getConfig } = require("@business/common/getConfig.js")
+
+const { LINK_NOSTR_RELAY_URI } = getConfig()
+
+const relays = [...LINK_NOSTR_RELAY_URI]
+
+async function buildEvent({
+  message,
+  kind = 4,
+  targetPubkey,
+  privateKey,
+  tags,
+}) {
+  if (!message) {
+    throw new Error("No message provided.")
+  }
+  let ciphertext = ""
+  if (kind === 4 || kind === 23195 || kind === 24133) {
+    ciphertext = await nip04.encrypt(privateKey, targetPubkey, message)
+  }
+  else {
+    ciphertext = message
+  }
+  const created_at = dayjs().unix()
+  const event = {
+    content: ciphertext,
+    kind,
+    tags,
+    created_at,
+  }
+
+  return finalizeEvent(event, privateKey)
+}
+async function execSendMessage({
+  message,
+  sendToNostrAddress,
+  robotPrivatekey,
+  kind = 4,
+  replayEventId,
+}) {
+  const tags = sendToNostrAddress
+    ? [
+        ["p", sendToNostrAddress],
+      ]
+    : []
+  if (replayEventId) {
+    tags.push(["e", replayEventId])
+  }
+  const event = await buildEvent({
+    message,
+    kind,
+    targetPubkey: sendToNostrAddress,
+    privateKey: robotPrivatekey,
+    tags,
+  })
+  await Promise.any(pool.publish(relays, event))
+  return event
+}
+
+async function execSendMessageAndReturn({
+  message,
+  sendToNostrAddress,
+  robotPrivatekey,
+  kind = 4,
+}) {
+  const tags = sendToNostrAddress
+    ? [
+        ["p", sendToNostrAddress],
+        ["r", "json"],
+      ]
+    : []
+  const event = await buildEvent({
+    message,
+    kind,
+    targetPubkey: sendToNostrAddress,
+    privateKey: robotPrivatekey,
+    tags,
+  })
+
+  await Promise.any(pool.publish(relays, event))
+
+  const p = getPublicKey(robotPrivatekey)
+
+  const filter = {
+    "since": event.created_at - 50,
+    "kinds": [4],
+    "#e": [event.id],
+    "#p": [p],
+  }
+
+  const retEvent = await pool.get(relays, filter, { maxWait: 5000 }).catch((e) => {
+    console.log("e.message---->", e.message)
+    return null
+  })
+
+  if (!retEvent) {
+    return null
+  }
+  const content = retEvent.content
+  let result = null
+  const decryptContent = await nip04.decrypt(robotPrivatekey, sendToNostrAddress, content).catch((e) => {
+    console.error("decryptContent error", e.message)
+  })
+
+  if (decryptContent) {
+    try {
+      result = JSON.parse(decryptContent)
+    }
+    catch (error) {
+      console.log("🚀 ~ execSendMessageAndReturn ~ error:", error)
+      return null
+    }
+    return result
+  }
+}
+
+async function setProfile({ name, wrappersk }) {
+  await execSendMessage({
+    message: JSON.stringify({
+      name,
+      // picture: 'https://image.nostr.build/b7625112f6c55f096f79eb23faa21e5c10d5e0c3dc63d9fc91f821186a7a029e.png',
+    }),
+    kind: 0,
+    robotPrivatekey: wrappersk,
+  })
+}
+
+function publish(newEvent) {
+  return pool.publish(relays, newEvent)
+}
+
+function normalizeURL(url) {
+  const p = new URL(url)
+  p.pathname = p.pathname.replace(/\/+/g, "/")
+  if (p.pathname.endsWith("/"))
+    p.pathname = p.pathname.slice(0, -1)
+  if ((p.port === "80" && p.protocol === "ws:") || (p.port === "443" && p.protocol === "wss:"))
+    p.port = ""
+  p.searchParams.sort()
+  p.hash = ""
+  return p.toString()
+}
+async function monitorRelays(pool, relays, relayConnect) {
+  while (true) {
+    for (const url of relays) {
+      const relay = pool._conn[normalizeURL(url)]
+      if (!relay || relay.status !== WebSocket.OPEN) {
+        console.log(`Relay ${url} disconnected, reconnecting...`)
+        try {
+          await pool.ensureRelay(url)
+          console.log(`Reconnected to relay ${url}`)
+          await relayConnect()
+        }
+        catch (error) {
+          console.error(`Failed to reconnect to relay ${url}`, error)
+        }
+      }
+    }
+    await new Promise(resolve => setTimeout(resolve, 5000))
+  }
+}
+
+module.exports = {
+  relays,
+  pool,
+  publish,
+  execSendMessage,
+  execSendMessageAndReturn,
+  setProfile,
+  monitorRelays,
+}
